@@ -2,7 +2,7 @@
 
 # Tenbyo
 
-128×64の1bit OLED(0.96インチSSD1306、1.3インチSH1106)専用UIキット。
+ESP32、Raspberry Pi、Arduinoで使える、128×64の1bit OLED(0.96インチSSD1306、1.3インチSH1106)専用UIキット。
 
 ![日本語表示](extras/images/japanese.png)
 
@@ -12,15 +12,52 @@
 
 > **0.4.0は実機で未確認。** 描画と通信内容は、PC上の模擬コントローラーで検証している。各ボードでのビルドはCIで確認する。
 
+## 使える環境
+
+| 環境 | ヘッダー | 始め方 |
+|---|---|---|
+| ESP32、ESP8266、Raspberry Pi Pico、Arduinoの各ボード(Arduino IDE) | `TenbyoI2C.h`、`TenbyoSPI.h` | [始め方](#始め方) |
+| ESP32(ESP-IDF 5.3以降) | `TenbyoIDF.h` | [ESP-IDF](#esp-idf) |
+| Raspberry Pi(Linux) | `TenbyoLinux.h` | [Raspberry Pi](#raspberry-pilinux) |
+
+部品と画面遷移は素のC++17で、どの環境でも同じ。違うのはパネルのドライバーとボタンの読み取りだけ。
+
 ## 始め方
 
 [このリポジトリのZIP](https://github.com/koedame/Tenbyo/archive/refs/heads/main.zip)をダウンロードし、Arduino IDEの **スケッチ → ライブラリをインクルード → .ZIP形式のライブラリをインストール...** で選ぶ。次に **ファイル → スケッチ例 → Tenbyo → HelloMenu** を開き、ピン番号を基板に合わせる。日本語の完成例は `HotPlate`。
+
+## ESP-IDFとRaspberry Pi
+
+どちらのヘッダーにも、I2C接続のパネル(`SSD1306_I2C`、`SH1106_I2C`)とボタンの読み取りが入っている。SPI接続と、割り込みで読む `Encoder` はArduino環境のみ。
+
+### ESP-IDF
+
+プロジェクトの `components` に置く。
+
+```sh
+git clone https://github.com/koedame/Tenbyo components/Tenbyo
+```
+
+`main/CMakeLists.txt` に `REQUIRES Tenbyo` を足し、`TenbyoIDF.h` を読み込んで、`SSD1306_I2C oled(21, 22);` のようにSDA、SCLの順でピンを渡す。[`extras/esp-idf`](extras/esp-idf) がそのまま書き込める見本。
+
+### Raspberry Pi(Linux)
+
+パネルを3.3V、GND、GPIO 2(SDA)、GPIO 3(SCL)に、ボタン3個をGNDとGPIO 17(上)、27(下)、22(OK)の間につなぐ。
+
+```sh
+sudo raspi-config nonint do_i2c 0
+git clone https://github.com/koedame/Tenbyo && cd Tenbyo
+g++ -std=c++17 -O2 -Isrc src/*.cpp extras/raspberry-pi/main.cpp -o hello
+./hello
+```
+
+I2Cは標準で100kHzで、全画面の書き換えに約0.1秒かかる。400kHzにするには `/boot/firmware/config.txt` に `dtparam=i2c_arm_baudrate=400000` を足して再起動する。Raspberry Pi 5でボタンを読めないときは、`buttons.begin({17, 27, 22}, "/dev/gpiochip4")` を試す。
 
 ## 選べるもの
 
 | | 選択肢 |
 |---|---|
-| パネル | `SSD1306_I2C`、`SH1106_I2C`(`TenbyoI2C.h`)、`SSD1306_SPI`、`SH1106_SPI`(`TenbyoSPI.h`) |
+| パネル | `SSD1306_I2C`、`SH1106_I2C`(`TenbyoI2C.h`、`TenbyoIDF.h`、`TenbyoLinux.h`)、`SSD1306_SPI`、`SH1106_SPI`(`TenbyoSPI.h`) |
 | 既存ドライバ | `showU8g2()`、`showAdafruit()`(`TenbyoAdapters.h`) |
 | 入力 | `keys.buttons()`(3または4ボタン)、`keys.encoder()`(ロータリーエンコーダ)、`keys.single()`(1ボタン) |
 | テーマ | `theme::link`(標準)、`theme::band`(最も目立つ)、`theme::quiet`(点灯が最少) |

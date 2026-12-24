@@ -1,6 +1,6 @@
 ---
 name: tenbyo
-description: Build user interfaces for 128x64 monochrome OLED panels (SSD1306, SH1106) in Arduino sketches with the Tenbyo library. Use when a sketch needs menus, settings pages, number or text entry, charts, gauges, alerts or QR codes on such a panel, or when a sketch already includes Tenbyo.h.
+description: Build user interfaces for 128x64 monochrome OLED panels (SSD1306, SH1106) on ESP32, Raspberry Pi and Arduino boards with the Tenbyo C++ library. Use when a sketch, an ESP-IDF project or a Raspberry Pi program needs menus, settings pages, number or text entry, charts, gauges, alerts or QR codes on such a panel, or when the code already includes Tenbyo.h.
 ---
 
 # Tenbyo
@@ -15,20 +15,26 @@ do not guess names. If the library is not on this machine, get it from https://g
 - The board has more than 2 KB of RAM. An Arduino Uno R3 cannot run it. `Shell` needs about 3.3 KB plus the screens.
 - Version 0.4.0 has not been tried on real hardware. Tell the user this.
 
+- Find out which platform the project uses before choosing headers: the Arduino core, ESP-IDF 5.3 or later, or Linux on
+  a Raspberry Pi. A Raspberry Pi Pico is not a Linux board; it uses the Arduino core.
+
 ## Choose the headers
 
 | Need | Header |
 |---|---|
-| I2C panel: `SSD1306_I2C`, `SH1106_I2C` | `TenbyoI2C.h` |
-| SPI panel: `SSD1306_SPI`, `SH1106_SPI` | `TenbyoSPI.h` |
+| I2C panel on the Arduino core: `SSD1306_I2C`, `SH1106_I2C` | `TenbyoI2C.h` |
+| The same I2C panels on ESP-IDF, plus `buttonPin(pin)` and `pressed(pin)` | `TenbyoIDF.h` |
+| The same I2C panels on Linux, plus `Buttons` | `TenbyoLinux.h` |
+| SPI panel, Arduino core only: `SSD1306_SPI`, `SH1106_SPI` | `TenbyoSPI.h` |
 | Draw through U8g2 or Adafruit_SSD1306 | `TenbyoAdapters.h` |
-| `pressed(pin)` and `Encoder` | `TenbyoInput.h` |
+| `pressed(pin)` and `Encoder`, Arduino core only | `TenbyoInput.h` |
 | Time, IP, PIN and text editors | `TenbyoEntry.h` |
 | Screen stack, alerts, idle stages, settings from a table | `TenbyoShell.h` |
 | QR codes, up to 53 bytes | `TenbyoQR.h` |
 
 Start from the closest sketch in `examples/`: `HelloMenu` for one screen, `Station` for a whole product with `Shell`,
-`RotaryEncoder` and `OneButton` for other inputs.
+`RotaryEncoder` and `OneButton` for other inputs. For ESP-IDF start from `extras/esp-idf`, for a Raspberry Pi with Linux
+from `extras/raspberry-pi/main.cpp`. The drawing code from the sketches works there unchanged.
 
 ## Frame loop
 
@@ -63,5 +69,6 @@ settings table.
 
 ## Check the result
 
-Compile the sketch for the user's board, for example `arduino-cli compile --fqbn <board> <sketch>`. Say that it was
+Compile for the user's board, for example `arduino-cli compile --fqbn <board> <sketch>`, `idf.py build`, or
+`g++ -std=c++17 -Isrc src/*.cpp main.cpp` from the library folder on a Raspberry Pi. Say that it was
 compiled, not that it works on the panel, unless someone has seen it on the panel.

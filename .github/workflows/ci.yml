@@ -26,6 +26,39 @@ jobs:
           for s in "$RUNNER_TEMP"/sketches/*.ino; do
             g++ -std=c++17 -Wall -Wextra -Werror -fsyntax-only -Iextras/test/mock -Isrc -include Arduino.h -x c++ "$s"
           done
+  raspberry-pi:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: g++ -std=c++17 -O2 -Wall -Wextra -Werror -Isrc src/*.cpp extras/raspberry-pi/main.cpp -o hello
+  esp-idf:
+    name: esp-idf (${{ matrix.idf }}, ${{ matrix.target }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - idf: v5.3.6
+            target: esp32
+            digest: sha256:cee52f0c4fdaf088992a7a739f5993154e95cf1d3ab61c24f5b40e6d56a3a070
+          - idf: v6.1.1
+            target: esp32s3
+            digest: sha256:2b4f966c37eaedc19542b0637a5f850b2eff9478d8e858192aa0073d92c2dc91
+    container: espressif/idf:${{ matrix.idf }}@${{ matrix.digest }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - shell: bash
+        working-directory: extras/esp-idf
+        run: |
+          . "$IDF_PATH/export.sh"
+          idf.py set-target ${{ matrix.target }}
+          idf.py build
   lint:
     runs-on: ubuntu-latest
     timeout-minutes: 10
