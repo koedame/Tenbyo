@@ -37,7 +37,7 @@ pre{margin:0;overflow:auto;background:#232327;color:var(--silk);padding:20px;fon
 .keys .turn{background:none;border:2px solid #85858c;font-size:24px;line-height:1}.keys .turn::before{content:none}.keys .turn:active{background:#3a3a3f}
 .keys button.on::before{transform:translateY(3px);box-shadow:0 1px 0 #77797e}.keys .knob.on::before{transform:rotate(var(--a,0deg)) scale(.94)}
 .opts{display:grid;gap:10px;margin-top:26px}.row{display:grid;grid-template-columns:4.6em minmax(0,1fr);align-items:center;font-size:15px}
-.themes{display:flex;flex-wrap:wrap;gap:12px;margin-block:6px 8px}.themes button{padding:0;border:0;background:none;text-align:left;font-size:14px;line-height:1.4;width:128px}
+.themes{display:flex;flex-wrap:wrap;align-items:flex-start;gap:12px;margin-block:6px 8px}.themes button{padding:0;border:0;background:none;text-align:left;font-size:14px;line-height:1.4;width:128px}
 .themes canvas{width:128px;height:64px;outline:3px solid transparent;outline-offset:2px}.themes [aria-pressed=true] canvas{outline-color:var(--ink)}.themes b{display:block;margin-top:9px;font-size:15px}
 .seg{display:flex;flex-wrap:wrap;gap:6px}
 .seg button{min-height:44px;padding:0 13px;border:2px solid var(--ink);background:none;border-radius:6px;font-weight:500}
