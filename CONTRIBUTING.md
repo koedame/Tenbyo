@@ -8,7 +8,7 @@ bus you used, and add a photo if something looks wrong.
 - Run `sh extras/test/run.sh`. It needs only a C++17 compiler.
 - If you meant to change how something looks, update the reference with
   `sh extras/test/run.sh golden > extras/test/golden.txt` and say so in the pull request.
-- Do not edit generated files by hand: `src/TenbyoFont.h`, `ExtraFont.h`, `WebFont.h` and `extras/web/index.html`.
+- Do not edit generated files by hand: `src/TenbyoFont.h`, `ExtraFont.h`, `WebFont.h` and `extras/web/kit.js`.
 - Do not add code, fonts or images copied from another project unless the license allows it. Say where they come from.
 - Keep one change per pull request.
 

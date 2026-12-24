@@ -1,4 +1,5 @@
-extras/web/index.html linguist-generated
+extras/web/kit.js linguist-generated
+extras/web/package-lock.json linguist-generated
 extras/web/WebFont.h linguist-generated
 src/TenbyoFont.h linguist-generated
 examples/*/ExtraFont.h linguist-generated

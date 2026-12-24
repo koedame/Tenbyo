@@ -1,0 +1,102 @@
+{
+ "lang": "en", "path": "/", "japanese": 0, "locale": "en_US",
+ "other": {"lang": "ja", "path": "/ja/", "label": "日本語"},
+ "title": "Tenbyo: a UI kit for 128×64 OLED panels, for Arduino",
+ "description": "Finished screen parts for SSD1306 and SH1106 OLED panels on Arduino: 30 components, 3 themes, buttons or a rotary encoder. Try them in the browser.",
+ "nav": {"components": "Components", "start": "Get started", "agents": "AI agents"},
+ "lead": "A UI kit for 128×64 monochrome OLED panels, for Arduino. Thirty components, plus the screen transitions and settings pages that turn them into a product.",
+ "cta": "Get started", "agentLink": "Set up your AI coding agent",
+ "status": "Version 0.4.0. Not tried on real hardware yet.",
+ "noscript": "The screens on this page need JavaScript.",
+ "panel": {"label": "OLED screen. Use the up and down arrow keys and Enter", "screen": "Screen of the sample product", "hint": "This runs the same C++ drawing code as a board. Press the keys under the screen, or use ↑ ↓ Enter."},
+ "options": {
+  "product": ["Product", ["Air sensor", "Hot plate"]],
+  "themes": ["Theme", [["link", "Default. About 25% lit"], ["band", "Boldest. About 45% lit"], ["quiet", "Least burn-in. About 10% lit"]]],
+  "input": ["Input", ["3 buttons", "Encoder", "1 button"]],
+  "language": ["Text", ["English", "日本語"]],
+  "tint": ["Panel", ["White", "Blue", "Yellow + blue"]]
+ },
+ "keys": {
+  "up": "Up", "down": "Down", "ok": "OK, hold for back", "okLabel": "OK. Hold to go back",
+  "left": "Turn left", "right": "Turn right", "knob": "Press, hold for back", "knobLabel": "Press the knob. Hold to go back",
+  "one": "Press: next. Hold: select. Double press: back", "oneLabel": "Button"
+ },
+ "real": "About actual size (21.74 mm wide). It varies with your display settings.",
+ "components": {"title": "Components", "lead": "Drawn in the theme, text and panel colour you chose above.", "sample": "Sample: {}"},
+ "groups": [
+  ["Choose", [
+   [1, "List", "Scrolls when there are more than four rows. The right edge takes a switch, a value, a radio mark or a submenu mark.", "list.move(k.step, 7);\nlist.draw(c, items, 7, dt)"],
+   [14, "Long labels", "A label that does not fit starts to scroll one second after it is selected. Built into the list.", "marquee(c, x, y, w, text, ms)"],
+   [12, "Launcher", "The way in to each function, one large icon at a time.", "carousel.draw(c, items, 5, dt)"],
+   [2, "Switch", "Filled when on, outlined when off. Still readable on the inverted, selected row.", "Item(\"Sound\", Icon::Bell, &on)"],
+   [17, "Side by side", "Two or three options, picked in place.", "choice(c, 21, labels, 3, sel)"]]],
+  ["Enter", [
+   [3, "Ruler", "The needle stays and the scale moves. Beyond the limits it turns into a chequered wall.", "ruler(c, v, 60, 280, 5, \"℃\")"],
+   [27, "Text", "Pick one character at a time with the dial. The character set can be replaced.", "text.begin(buf, sizeof buf);\nif (text.update(k) == Entry::Done) …"],
+   [24, "Time and date", "Each field has its own range. The digits are large whenever they fit.", "fields.begin(f, 2, \":\")"],
+   [25, "IP address", "The same part switches to small digits when there are many.", "fields.begin(f, 4, \"...\")"],
+   [26, "PIN", "Shows only the digit being set and masks the others.", "fields.begin(f, 4, \"   \", true)"],
+   [6, "Hold to confirm", "Fills while the key is held and drains when it is released. For actions that cannot be undone.", "if (hold.update(k.okHeld, dt)) erase();"]]],
+  ["Show", [
+   [0, "Header", "Title and status in one row. Its look follows the theme.", "header(c, \"Wiring\", \"3/8\", Icon::Bolt)"],
+   [13, "Status and rows", "Battery, charging and signal strength. Below, labels joined to their values by dots.", "header(c, \"Status\", Status(\"12:34\", 80, 3));\nrow(c, 0, \"Uptime\", \"3d 4h\")"],
+   [4, "Readout and trend", "A large number with a sparkline. The dotted line is the reference value.", "readout(c, 1, 18, ppm, \"ppm\");\nspark(c, 1, 49, 125, 14, hist, 32, 170)"],
+   [21, "Bars", "One bar is solid and the rest are chequered.", "bars(c, 1, 20, 126, 43, v, 12, sel)"],
+   [22, "Gauges", "Top: a value against its target range. Bottom: how far it is from the centre.", "gauge(c, 1, 27, 126, v, .35, .65);\nbalance(c, 1, 54, 126, pan)"],
+   [5, "Profile curve", "The temperature curve is the progress bar. The time that has passed is filled in.", "profile(c, knots, 6, sec, \"℃\")"],
+   [8, "Meter", "Few cells for steps, many for a continuous value.", "meter(c, 1, 30, 126, 6, level)"],
+   [29, "Picture", "Your own image, converted to 1-bit with the included tool.", "c.image(76, 8, MOON_W, MOON_H, MOON)"],
+   [11, "4 type sizes", "The two sizes of numerals were drawn for this kit.", "c.text(1, 0, \"123\", font::numL)"],
+   [10, "69 icons", "8×8 px, also at 2× and 3×. You can add your own.", "c.icon(x, y, Icon::Flame, Ink::On, 2)"]]],
+  ["Tell", [
+   [15, "Busy", "For waits of unknown length. There is a small one for the header too.", "busy(c, \"Connecting\", ms);\nspinner(c, 119, 3, ms)"],
+   [7, "Toast", "Rises 16 px from the bottom and goes away by itself.", "toast.show(\"Saved\")"],
+   [16, "Message", "Wraps by itself and scrolls up and down.", "message.draw(c, text, dt)"],
+   [18, "Alarm", "Takes the whole screen. The moving stripes catch the eye from a distance.", "alarm(c, Icon::Warn, \"Overheat\", \"…\", ms)"],
+   [19, "Empty state", "Says that there is nothing here yet.", "empty(c, Icon::Folder, \"No records yet\")"],
+   [20, "Key hints", "What each button does, along the bottom edge. Page dots in the middle.", "softkeys(c, \"Back\", nullptr, \"Next\");\npager(c, 42, page, 4)"]]],
+  ["Connect and protect", [
+   [28, "QR code", "Up to 53 bytes. It can also build the text for joining a Wi-Fi network.", "wifiText(s, sizeof s, ssid, pass);\nqr.make(s); qr.draw(c, 64)"],
+   [23, "Log", "Keeps the last 16 lines and scrolls back through them.", "log.add(\"ntp: synced\"); log.draw(c)"],
+   [9, "Burn-in guard", "After a while without input, only the value stays and it moves around. Sped up here.", "drift(c, idleMs, 264, \"℃\", 1)"]]]
+ ],
+ "size": {
+  "title": "One pixel is about 0.17 mm", "lead": "Text that reads well enlarged can be too small on the panel. Every size here was chosen from its physical size.",
+  "header": "Header", "row": "Row {}",
+  "rules": [["The top 16 px are for the header", "Yellow and blue panels change colour at row 16. With the header ending there, the layout works on every panel."],
+            ["Four rows of 12 px for the body", "10 px text with 1 px above and below. That uses all of the remaining 48 px."],
+            ["Kanji need at least 10 px", "At 8 px they lose too many strokes to read. The 8 px font is for Latin letters, numerals and kana."]],
+  "type": ["Small 8px", "Body 10px", "Numerals 17px", "Numerals 27px"], "typeLabel": "Height of each type size on a 0.96-inch panel"
+ },
+ "settings": {
+  "title": "Settings pages come from a table", "lead": "Each type opens its own editor. The saved mark and the hold to confirm are included. The settings of the air sensor above are made this way.",
+  "code": "const Setting table[] = {\n  Setting::text(\"Name\", Icon::Pin, name, sizeof name),\n  Setting::number(\"Volume\", Icon::Speaker, &volume, 0, 10),\n  Setting::choice(\"Unit\", Icon::Temp, &unit, units, 2),\n  Setting::time(\"Report at\", Icon::Bell, &minutes),\n  Setting::flag(\"Auto upload\", Icon::Upload, &upload),\n  Setting::action(\"Reset\", Icon::Trash, wipe, \"Settings will be lost.\"),\n};\nForm settings(\"Settings\", table, 6);",
+  "rules": [["Moving between screens", "Screens are stacked. Going in and coming back slide in opposite directions."],
+            ["Alerts on any screen", "An alert interrupts whatever is shown. OK returns to where you were."],
+            ["When nobody touches it", "The panel dims, then shows the burn-in guard, then switches off. The press that wakes it does nothing else."],
+            ["Sound or vibration", "Your function is called on every move, OK, back and alert."]]
+ },
+ "start": {
+  "title": "Get started",
+  "steps": ["Download the <a href=\"https://github.com/koedame/Tenbyo/archive/refs/heads/main.zip\">ZIP of the library</a>.",
+            "In the Arduino IDE, choose <b>Sketch → Include Library → Add .ZIP Library...</b> and select it.",
+            "Connect the panel to the board's I2C pins (SDA, SCL), 3.3 V and GND. Connect each button between a pin and GND. No resistors are needed.",
+            "Choose your parts below, copy the sketch and set the pin numbers to match your wiring."],
+  "panel": "Panel and connection", "input": "Input", "copy": "Copy the sketch",
+  "panels": ["SSD1306, I2C (most 0.96-inch panels)", "SSD1306, SPI", "SH1106, I2C (most 1.3-inch panels)", "SH1106, SPI", "I already use U8g2", "I already use Adafruit_SSD1306"],
+  "dark": "If the panel stays dark, check the wiring, then try the other I2C address: <code>SSD1306_I2C oled(Wire, 0x3D);</code>"
+ },
+ "agents": {
+  "title": "For AI coding agents", "lead": "The repository includes a skill that teaches an agent how to build screens with Tenbyo. In Claude Code:",
+  "copy": "Copy the commands", "other": "For other agents, copy <a href=\"https://github.com/koedame/Tenbyo/blob/main/skills/tenbyo/SKILL.md\">SKILL.md</a> into the agent's skills directory. This page is also available as <a href=\"{md}\">Markdown</a>."
+ },
+ "facts": {"title": "Requirements", "items": [
+  ["2 to 4 KB of RAM", "About 2 KB for the components, or about 3.3 KB plus your screens with transitions. An Arduino Uno R3 (2 KB) cannot run it."],
+  ["Up to about 32 KB of flash", "Every feature and the Latin fonts, compiled for Cortex-M0+. The linker normally drops what you do not use."],
+  ["Compiled for six boards", "ESP32, ESP8266, Raspberry Pi Pico (two cores), Arduino MKR Zero and Arduino Uno R4 WiFi."],
+  ["Japanese and other scripts are added", "The Latin fonts are built in. A font tool adds just the characters your sketch uses."],
+  ["Not tried on real hardware yet", "Drawing and bus traffic were tested on a PC against a simulated controller. <a href=\"https://github.com/koedame/Tenbyo/issues\">Reports from real panels</a> are welcome."]]},
+ "footer": {"license": "The code is under the <a href=\"https://github.com/koedame/Tenbyo/blob/main/LICENSE\">MIT license</a>. The 8px and 10px glyphs are converted from Fusion Pixel Font (TakWolf) under the <a href=\"/OFL.txt\">SIL OFL 1.1</a>. Readings and network activity in the samples are simulated.",
+  "name": "The name comes from 点描 (“ten-byo”), Japanese for pointillism: pictures made of dots.", "by": "Made by <a href=\"https://koeda.me/\">koedame</a>"},
+ "copied": "Copied", "selected": "Selected. Press Ctrl+C to copy"
+}

@@ -18,6 +18,14 @@ jobs:
         with:
           persist-credentials: false
       - run: sh extras/test/run.sh
+      - name: Build the website and compile the sketches it offers
+        run: |
+          python3 extras/web/site.py
+          mkdir -p "$RUNNER_TEMP/sketches"
+          node extras/web/test.mjs "$RUNNER_TEMP/sketches"
+          for s in "$RUNNER_TEMP"/sketches/*.ino; do
+            g++ -std=c++17 -Wall -Wextra -Werror -fsyntax-only -Iextras/test/mock -Isrc -include Arduino.h -x c++ "$s"
+          done
   lint:
     runs-on: ubuntu-latest
     timeout-minutes: 10

@@ -1,0 +1,23 @@
+name: Audit
+
+# Checks the website's deploy tool against the npm advisories. A new advisory can appear without a change here.
+on:
+  pull_request:
+    paths: ["extras/web/package-lock.json", ".github/workflows/audit.yml"]
+  schedule:
+    - cron: "41 3 * * 2"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  npm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: npm audit --package-lock-only --audit-level=high
+        working-directory: extras/web
