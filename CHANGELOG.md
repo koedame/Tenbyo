@@ -1,0 +1,23 @@
+# Changelog
+
+## 0.4.0
+- Renamed from KomaUI to Tenbyo. Headers are now `Tenbyo*.h` and the namespace is `tenbyo`. No other changes to the library.
+- First public version.
+
+## 0.3.0
+- 18 more component demos: launcher, status bar, rows, scrolling labels, busy, message, choice, alarm, empty state, key hints, bars, gauges, log, field and text entry, QR codes, images.
+- `TenbyoShell.h`: screen stack, alerts, idle stages and settings pages generated from a table.
+- 53 more icons, custom icons, scaled icons, `extras/mkimage.py`.
+- Four-key input with a separate Back key.
+- `Station` example.
+
+## 0.2.0
+- Renamed from Oled96 to KomaUI.
+- Themes: `link`, `band`, `quiet`.
+- Input: three buttons, rotary encoder, single button.
+- Panels: SSD1306 and SH1106 over I2C or SPI, plus U8g2 and Adafruit_SSD1306 adapters.
+- Built-in Latin-1 font, with a tool that adds only the characters a sketch uses.
+- Implied decimals for `readout`, `ruler` and `drift`.
+
+## 0.1.0
+- First sample.

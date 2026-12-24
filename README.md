@@ -1,0 +1,194 @@
+<div align="center">
+
+English | [日本語](README.ja.md)
+
+# Tenbyo
+
+**A UI kit for 128×64 monochrome OLED panels, for Arduino.**
+
+![Thirty small OLED screens drawn with Tenbyo: lists, switches, gauges, charts, a QR code, text entry and more](extras/images/components.png)
+
+[![CI](https://github.com/koedame/Tenbyo/actions/workflows/ci.yml/badge.svg)](https://github.com/koedame/Tenbyo/actions/workflows/ci.yml)
+![Panels: SSD1306, SH1106](https://img.shields.io/badge/panels-SSD1306%20%7C%20SH1106-1f6feb)
+![License: MIT and OFL-1.1](https://img.shields.io/badge/license-MIT%20%2B%20OFL--1.1-1f6feb)
+
+[Quick start](#quick-start) · [For AI agents](#for-ai-agents) · [Components](#components) · [Whole products](#whole-products) · [Requirements](#requirements)
+
+</div>
+
+Tenbyo gives you finished screen parts for 0.96" SSD1306 and 1.3" SH1106 panels, drawn for displays with no grey and tiny pixels (about 0.17 mm on a 0.96" panel). It is not another graphics library: you can keep U8g2 or Adafruit_SSD1306 as the driver. *Tenbyo* (点描, "ten-byo") is Japanese for pointillism: pictures made of dots.
+
+> [!WARNING]
+> Version 0.4.0 has not been tried on real hardware yet. Drawing and bus traffic are tested on a PC against a simulated controller, and the examples are compiled for six board targets in CI.
+
+## Highlights
+
+- **30 components.** Lists, a launcher, number and text entry, charts, gauges, alerts, QR codes and more.
+- **3 themes.** `link`, `band` and `quiet` light about 25%, 45% and 10% of the pixels on the sample screens.
+- **3 kinds of input.** Buttons, a rotary encoder, or a single button.
+- **About 2 KB of RAM.** That is the canvas and the panel driver together. Only the columns that changed are sent.
+- **Japanese and other scripts.** A font tool adds just the characters your sketch uses.
+
+## Quick start
+
+You need the Arduino IDE and a board with more than 2 KB of RAM (see [Requirements](#requirements)).
+
+1. Download the [ZIP of this repository](https://github.com/koedame/Tenbyo/archive/refs/heads/main.zip).
+2. In the Arduino IDE, choose **Sketch → Include Library → Add .ZIP Library...** and select it.
+3. Connect the panel to the board's I2C pins (SDA, SCL), 3.3 V and GND. Connect three buttons between a pin and GND; no resistors are needed.
+4. Open **File → Examples → Tenbyo → HelloMenu** and set `PIN_UP`, `PIN_DOWN` and `PIN_OK` to the button pins.
+5. For an SH1106 panel, change `SSD1306_I2C` to `SH1106_I2C`. If the panel stays dark, check the wiring, then try the other address: `SSD1306_I2C oled(Wire, 0x3D);`.
+
+The smallest sketch, without buttons:
+
+```cpp
+#include <TenbyoI2C.h>
+using namespace tenbyo;
+
+SSD1306_I2C oled;
+Canvas c;
+List list;
+bool light = true;
+
+void setup() {
+  Wire.begin();
+  Wire.setClock(400000);
+  oled.begin();
+}
+
+void loop() {
+  const Item items[] = {{"Light", Icon::Sun, &light}, {"Volume", Icon::Bell, "4/5"}};
+  c.clear();
+  header(c, "Settings");
+  list.draw(c, items, 2, 16);
+  oled.show(c);
+  delay(16);
+}
+```
+
+Everything is redrawn each frame. `show()` sends only the columns that changed.
+
+## For AI agents
+
+This repository includes a skill that tells a coding agent how to build screens with Tenbyo. In Claude Code:
+
+```sh
+claude plugin marketplace add koedame/Tenbyo
+claude plugin install koedame@Tenbyo
+```
+
+For other agents, copy [`skills/tenbyo/SKILL.md`](skills/tenbyo/SKILL.md) into the agent's skills directory.
+
+## Pick your variant
+
+| | Options |
+|---|---|
+| Panel | `SSD1306_I2C`, `SH1106_I2C` (`TenbyoI2C.h`), `SSD1306_SPI`, `SH1106_SPI` (`TenbyoSPI.h`) |
+| Existing driver | `showU8g2()`, `showAdafruit()` (`TenbyoAdapters.h`) |
+| Input | `keys.buttons()` (3 or 4 keys), `keys.encoder()`, `keys.single()` |
+| Theme | `theme::link`, `theme::band`, `theme::quiet` |
+
+![The list, switches and toast screens in the three themes](extras/images/themes.png)
+
+From top to bottom: `link` (default), `band`, `quiet`. On the three screens above they light about 25%, 45% and 10% of the pixels. Choose `quiet` for a panel that is always on.
+
+## Components
+
+| Choose | |
+|---|---|
+| List | `list.move(keys.step, n); list.draw(c, items, n, dt)`. Items take a switch, a value, `.radio(on)`, `.sub()` or `.locked()`. Long labels scroll when selected |
+| Launcher | `carousel.draw(c, items, n, dt)` |
+| Side by side | `choice(c, y, labels, n, sel)` |
+
+| Enter | |
+|---|---|
+| Number | `ruler(c, value, lo, hi, step, "℃", decimals)` |
+| Time, date, IP, PIN | `FieldEntry` in `TenbyoEntry.h` |
+| Text | `TextEntry` in `TenbyoEntry.h`, with replaceable character sets |
+| Hold to confirm | `if (hold.update(keys.okHeld, dt)) erase();` then `hold.draw(...)` |
+
+| Show | |
+|---|---|
+| Header | `header(c, "Title", "3/8", Icon::Bolt)` or `header(c, "Title", Status("12:34", battery, signal))` |
+| Label and value | `row(c, 0-3, "Voltage", "3.31V")` |
+| Readout, sparkline | `readout(c, x, y, value, "ppm", font::numL, decimals)`, `spark(c, x, y, w, h, data, n, reference)` |
+| Bars | `bars(c, x, y, w, h, data, n, sel)` |
+| Gauge, balance | `gauge(c, x, y, w, v, lo, hi)`, `balance(c, x, y, w, -1.0-1.0)` |
+| Meter, profile curve | `meter(c, x, y, w, cells, v)`, `profile(c, knots, n, seconds, "℃")` |
+| Icons, pictures | 69 icons at any whole scale, `setExtraIcons()`, `c.image()` with `extras/mkimage.py` |
+
+| Tell | |
+|---|---|
+| Busy | `busy(c, "Connecting", ms)`, `spinner(c, x, y, ms)` |
+| Message | `message.move(keys.step); message.draw(c, text, dt)`: wrapped and scrollable |
+| Toast, alarm, empty state | `toast.show("Saved")`, `alarm(c, icon, title, line, ms)`, `empty(c, icon, line)` |
+| Key hints, page dots | `softkeys(c, "Back", nullptr, "Next")`, `pager(c, y, page, pages)` |
+| QR code | `QR` in `TenbyoQR.h`: up to 53 bytes; `wifiText()` builds the Wi-Fi string |
+| Log, burn-in guard | `log.add("...")`, `drift(c, idleMs, value, "℃")` |
+
+Decimals are implied: `235` with `decimals = 1` shows `23.5`. No `float` formatting is needed.
+
+## Whole products
+
+`TenbyoShell.h` holds the parts around the screens. `examples/Station` is a complete product built with it.
+
+- **Screens**: subclass `Screen`, then `shell.push(s)` and `shell.pop()`. Transitions are automatic.
+- **Alerts and toasts** from anywhere: `shell.alert("Overheat")`, `shell.toast("Saved")`.
+- **Idle**: dims, then shows the burn-in guard, then switches the panel off. Set `dimMs`, `guardMs`, `offMs`.
+- **Sound or vibration**: set `shell.cue` to a function.
+- **Settings pages** come from a table. Each type opens its own editor:
+
+```cpp
+const Setting table[] = {
+  Setting::text("Name", Icon::Pin, name, sizeof name),
+  Setting::number("Volume", Icon::Speaker, &volume, 0, 10),
+  Setting::choice("Unit", Icon::Temp, &unit, units, 2),
+  Setting::time("Report at", Icon::Bell, &minutes),
+  Setting::action("Reset", Icon::Trash, wipe, "Settings will be lost."),
+};
+Form settings("Settings", table, 5);   // settings.changed = save;
+```
+
+Saving to flash is up to you, in `changed`. The PIN screen in `Station` is a user interface sample, not a security feature: it does not limit attempts.
+
+## Japanese and other scripts
+
+![Screens with Japanese text](extras/images/japanese.png)
+
+The built-in font covers Latin-1. For anything else, collect only the characters your sketch uses:
+
+```sh
+pip install pillow fonttools brotli
+python3 extras/mkfont.py -o MySketch/ExtraFont.h MySketch/MySketch.ino
+```
+
+Then `#include "ExtraFont.h"` and call `useExtraFont();` in `setup()`. Run the tool again after changing text. A missing character is drawn as an empty box. Right-to-left and combining scripts are not supported.
+
+## Requirements
+
+- RAM: about 2 KB for the canvas and the panel driver. `Shell` brings it to about 3.3 KB, plus your screens. An Arduino Uno R3 (2 KB) cannot run it.
+- Boards: CI compiles the examples for ESP32, ESP8266 (NodeMCU), Raspberry Pi Pico (two cores), Arduino MKR Zero and Arduino Uno R4 WiFi.
+- Flash: up to about 32 KB for everything, including the Latin fonts (measured for Cortex-M0+). The linker normally drops what you do not call.
+- Speed: a full redraw takes about 26 ms at 400 kHz I2C (calculated).
+
+Not covered: panels other than 128×64, colour or grey, touch.
+
+## Layout rules
+
+- The top 16 px belong to the header. That is where yellow/blue panels change colour.
+- The other 48 px are four rows of 12 px.
+- Kanji need the 10 px font.
+
+## Development
+
+`sh extras/test/run.sh` runs the host tests. After an intended change in appearance, update the reference with `sh extras/test/run.sh golden > extras/test/golden.txt`.
+
+`extras/web/index.html` is a demo page that runs the same drawing code in a browser. It is a single file, so you can download it alone and open it; the page is in Japanese.
+
+## Contributing
+
+Issues and pull requests are welcome, above all reports from real hardware. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+Code: [MIT](LICENSE). The 8px and 10px glyphs come from Fusion Pixel Font, Copyright (c) 2022 TakWolf, under the [SIL Open Font License 1.1](extras/fonts/OFL.txt). See [NOTICE.md](NOTICE.md).

@@ -1,0 +1,14 @@
+version: 2
+
+# A version published less than 7 days ago is not proposed (cooldown); security updates ignore it.
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+    groups:
+      # The init and analyze steps of CodeQL must run the same version.
+      codeql-action:
+        patterns: ["github/codeql-action/*"]

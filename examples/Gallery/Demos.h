@@ -1,0 +1,200 @@
+// One small looping demo per component. Used by Gallery.ino and by the web page in extras/web.
+#pragma once
+#include <Tenbyo.h>
+#include <TenbyoEntry.h>
+#include <TenbyoQR.h>
+#include <math.h>
+#include "Moon.h"
+using namespace tenbyo;
+
+class Demos {
+ public:
+  static constexpr int COUNT = 30;
+  bool japanese = false;                   // needs an extra font, see extras/mkfont.py
+
+  void draw(Canvas& c, int id, float t, float dt) {   // t: ms since the demo started
+    c.clear();
+    switch (id) {
+      case 0:
+        header(c, T("Wiring check", "配線チェック"), "3/8", Icon::Bolt);
+        c.textC(64, 34, T("Title - Status - Icon", "題名・状態・アイコン"));
+        break;
+      case 1: {
+        const Item m[] = {{"Wi-Fi", Icon::Bolt, T("On", "接続中")}, {T("Clock", "時刻合わせ"), Icon::Clock}, {T("Alerts", "通知音"), Icon::Bell},
+          {T("Display", "表示"), Icon::Sun}, {T("Lock", "ロック"), Icon::Lock}, {T("Reset", "初期化"), Icon::Warn}, {T("About", "情報"), Icon::Info}};
+        int s = (int)(t / 700) % 12;
+        list_.sel = s < 7 ? s : 12 - s;
+        header(c, T("List", "リスト"));
+        list_.draw(c, m, 7, dt);
+        break;
+      }
+      case 2: {
+        a_ = (int)(t / 1200) & 1; b_ = !((int)(t / 1800) & 1);
+        const Item m[] = {{T("Alerts", "通知音"), Icon::Bell, &a_}, {T("Auto off", "自動オフ"), Icon::Clock, &b_}, {T("Key lock", "キーロック"), Icon::Lock, &a_}};
+        sw_.sel = (int)(t / 2400) % 3;
+        header(c, T("Switches", "スイッチ"));
+        sw_.draw(c, m, 3, dt);
+        break;
+      }
+      case 3: {
+        static const int g[] = {180, 185, 190, 195, 200, 260, 280, 275, 240, 200};
+        ruler_ = approach(ruler_, g[(int)(t / 900) % 10], dt, 90);
+        header(c, T("Ruler", "ルーラー"));
+        ruler(c, ruler_, 60, 280, 5, "℃");
+        break;
+      }
+      case 4: {
+        uint8_t v[32];
+        for (int i = 0; i < 32; i++) { float x = t / 900 + i * .28f; v[i] = (uint8_t)(128 + 70 * sinf(x) + 45 * sinf(x * 2.3f)); }
+        header(c, T("Readout", "数値"), "CO2");
+        readout(c, 1, 18, 420 + v[31] * 2, "ppm");
+        spark(c, 1, 49, 125, 14, v, 32, 170);
+        break;
+      }
+      case 5: {
+        const Knot k[] = {{0, 25, ""}, {60, 150, T("Preheat", "予熱")}, {150, 180, T("Soak", "均熱")}, {200, 240, T("Reflow", "リフロー")},
+                          {225, 240, T("Peak", "ピーク")}, {300, 60, T("Cool", "冷却")}};
+        header(c, T("Profile", "曲線プログレス"));
+        profile(c, k, 6, fmodf(t / 1000 * 25 + 170, 300), "℃");
+        break;
+      }
+      case 6:
+        header(c, T("Hold", "長押し確定"), nullptr, Icon::Warn);
+        hold_.update(fmodf(t + 500, 2600) < 1000, dt);
+        hold_.draw(c, T("Erase the log?", "記録を消去します"), T("This can't be undone.", "元に戻せません"), T("Hold to erase", "長押しで消去"));
+        break;
+      case 7: {
+        int n = (int)((t + 1500) / 3000);
+        if (n != toastN_) {
+          toastN_ = n;
+          if (n & 1) toast_.show(T("Saved", "保存しました"), Icon::Check, 1800); else toast_.show(T("Disconnected", "接続が切れました"), Icon::Warn, 1800);
+        }
+        header(c, T("Toast", "トースト"));
+        c.text(1, 20, T("Slides in, then leaves.", "本文は隠れてよい"));
+        c.text(1, 34, T("Uses the bottom 16px.", "下から16pxだけ使う"));
+        toast_.draw(c, dt);
+        break;
+      }
+      case 8:
+        header(c, T("Meter", "メーター"));
+        c.text(1, 18, T("Battery", "電池")); meter(c, 1, 30, 126, 6, tri(t, 6000));
+        c.text(1, 41, T("Volume", "音量")); meter(c, 1, 54, 126, 14, tri(t + 1300, 4400));
+        break;
+      case 9: drift(c, t * 6, 264, "℃", 1); break;       // six times faster than real use
+      case 10:
+        for (int i = 0; i < 40; i++) {                     // two pages of icons
+          int k = 1 + i + (int)(t / 2500) % 2 * 40;
+          if (k < (int)Icon::Count) c.icon(4 + i % 10 * 12, 6 + i / 10 * 15, (Icon)k);
+        }
+        break;
+      case 11:
+        c.text(1, 0, "123", font::numL); c.text(66, 0, "45:67", font::numM);
+        c.text(1, 32, T("Body 10px Abg 0123", "本文10px 温度Abg"));
+        c.text(1, 48, "Small 8px Abc -5.0%", font::small);
+        break;
+      case 12: {
+        const Item m[] = {{T("Climate", "温湿度"), Icon::Temp}, {T("Timer", "タイマー"), Icon::Alarm}, {T("Music", "音楽"), Icon::Music},
+                          {T("Lights", "照明"), Icon::Bulb}, {T("Settings", "設定"), Icon::Gear}};
+        header(c, "12:34", Status(nullptr, 80, 3));
+        home_.sel = (int)(t / 1100) % 5;
+        home_.draw(c, m, 5, dt);
+        break;
+      }
+      case 13:
+        header(c, T("Status", "状態"), Status("12:34", 15 + (int)(t / 90) % 85, (int)(t / 700) % 5, (int)(t / 3000) & 1));
+        row(c, 0, T("Uptime", "稼働時間"), T("3d 4h", "3日4時間")); row(c, 1, T("Voltage", "電圧"), "3.31V");
+        row(c, 2, T("Signal", "電波"), "-62dBm"); row(c, 3, "IP", "192.168.0.12");
+        break;
+      case 14: {
+        const Item m[] = {{T("Workshop upstairs access point", "2階の作業部屋アクセスポイント"), Icon::Wifi, "-48"}, {"guest-5G", Icon::Wifi, "-71"},
+                          {T("Add a network", "手動で追加"), Icon::Plus}};
+        header(c, T("Long labels", "長い項目名"));
+        long_.draw(c, m, 3, dt);
+        break;
+      }
+      case 15:
+        header(c, T("Busy", "処理中"));
+        busy(c, T("Connecting", "接続しています"), t);
+        spinner(c, 119, 3, t);
+        break;
+      case 16:
+        header(c, T("Message", "メッセージ"));
+        if ((int)(t / 1100) != msgStep_) { msgStep_ = (int)(t / 1100); if (msgStep_ % 6 == 0) msg_.reset(); else msg_.move(1); }
+        msg_.draw(c, T("The filter has been in use for 90 days. Turn the power off, open the rear cover and rinse the filter with water. Let it dry fully before you put it back.",
+                       "フィルターの使用が90日を超えました。電源を切り、背面のカバーを開けて、フィルターを水で洗ってください。完全に乾いてから戻します。"), dt);
+        break;
+      case 17: {
+        const char* a[] = {T("Eco", "節電"), T("Auto", "自動"), T("Max", "強")};
+        const char* b[] = {T("Cancel", "やめる"), T("Start", "開始")};
+        header(c, T("Choice", "選択"));
+        choice(c, 21, a, 3, (int)(t / 900) % 3); choice(c, 44, b, 2, (int)(t / 1500) % 2);
+        break;
+      }
+      case 18: alarm(c, Icon::Warn, T("Overheat", "過熱"), T("Heater is off", "ヒーターを止めました"), t); break;
+      case 19: header(c, T("Records", "記録")); empty(c, Icon::Folder, T("No records yet", "記録はまだありません")); break;
+      case 20:
+        header(c, T("Hints", "操作ヒント")); c.textC(64, 22, T("Page content", "ページの内容"));
+        pager(c, 42, (int)(t / 900) % 4, 4); softkeys(c, T("Back", "戻る"), nullptr, T("Next", "次へ"));
+        break;
+      case 21: {
+        uint8_t v[12]; for (int i = 0; i < 12; i++) v[i] = (uint8_t)(140 + 100 * sinf(i * .9f) * cosf(i * .35f));
+        int k = (int)(t / 600) % 12; char s[14]; append(format(v[k] / 10, 1, s), "kWh");
+        header(c, T("Bars", "棒グラフ"), s); bars(c, 1, 20, 126, 43, v, 12, k);
+        break;
+      }
+      case 22:
+        header(c, T("Gauges", "ゲージ"));
+        c.text(1, 17, T("In range", "適正範囲")); gauge(c, 1, 27, 126, tri(t, 5200), .35f, .65f);
+        c.text(1, 42, T("Balance", "左右の偏り")); balance(c, 1, 54, 126, sinf(t / 1100));
+        break;
+      case 23: {
+        static const char* const L[] = {"boot v0.4.0", "i2c: 0x3C ok", "wifi: join home-2g", "wifi: 192.168.0.12", "ntp: synced", "mqtt: connected", "pub temp=23.5", "pub co2=640"};
+        int k = (int)(t / 500); if (k != logStep_) { logStep_ = k; log_.add(L[k % 8]); }
+        header(c, T("Log", "ログ")); log_.draw(c);
+        break;
+      }
+      case 24: case 25: case 26: {
+        if (kind_ != id) {
+          kind_ = id;
+          if (id == 24) { f_[0] = {7, 0, 23, 2}; f_[1] = {28, 0, 59, 2}; fields_.begin(f_, 2, ":"); }
+          if (id == 25) { f_[0] = {192, 0, 255, 3}; f_[1] = {168, 0, 255, 3}; f_[2] = {0, 0, 255, 3}; f_[3] = {10, 0, 255, 3}; fields_.begin(f_, 4, "..."); }
+          if (id == 26) { for (int i = 0; i < 4; i++) f_[i] = {(int16_t)(i * 3 % 7), 0, 9, 1}; fields_.begin(f_, 4, "   ", true); }
+          tick_ = 0;
+        }
+        Keys k; tick_ += dt;
+        if (tick_ > 260) { tick_ = 0; n_++; if (n_ % 6 == 5) k.ok = true; else k.value = 1; }
+        if (fields_.update(k) == Entry::Done) kind_ = -1;
+        header(c, id == 24 ? T("Alarm time", "起床時刻") : id == 25 ? T("IP address", "IPアドレス") : T("PIN", "暗証番号"));
+        fields_.draw(c, dt);
+        break;
+      }
+      case 27: {
+        static const int8_t go[] = {7, 7, -2, -8, -5, -2};   // h o m e, next set, finish
+        if (textStep_ < 0) { textStep_ = 0; buf_[0] = 0; text_.begin(buf_, sizeof buf_); left_ = go[0]; }
+        Keys k; tick2_ += dt;
+        if (tick2_ > 110) {
+          tick2_ = 0;
+          if (left_) { k.step = left_ > 0 ? 1 : -1; left_ -= k.step; }
+          else { k.ok = true; textStep_++; if (textStep_ > 5) textStep_ = -1; else left_ = go[textStep_]; }
+        }
+        text_.update(k);
+        header(c, T("Text", "文字入力")); text_.draw(c, dt);
+        break;
+      }
+      case 28:
+        if (!qr_.size()) { char w[54]; wifiText(w, sizeof w, "Tenbyo", "pixel-0096"); qr_.make(w); }
+        qr_.draw(c, 64);
+        c.icon(1, 4, Icon::Wifi, Ink::On, 2); c.text(1, 26, T("Scan to", "読み取って")); c.text(1, 38, T("connect", "接続"));
+        break;
+      case 29: c.image(76, 8, MOON_W, MOON_H, MOON); c.text(1, 20, T("Moon age", "月齢")); readout(c, 1, 34, 156, nullptr, font::numM, 1); break;
+    }
+  }
+
+ private:
+  const char* T(const char* en, const char* ja) const { return japanese ? ja : en; }
+  static float tri(float t, float p) { float a = fmodf(t, p) / p; return a < .5f ? a * 2 : 2 - a * 2; }
+  List list_, sw_; Hold hold_; Toast toast_;
+  Carousel home_; List long_; Message msg_; Log log_; FieldEntry fields_; Field f_[4]; TextEntry text_; QR qr_; char buf_[17];
+  int msgStep_ = 0, logStep_ = -1, kind_ = -1, n_ = 0, textStep_ = -1, left_ = 0; float tick_ = 0, tick2_ = 0;
+  float ruler_ = 180; int toastN_ = -1; bool a_ = false, b_ = false;
+};

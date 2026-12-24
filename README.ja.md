@@ -1,0 +1,50 @@
+[English](README.md) | 日本語
+
+# Tenbyo
+
+128×64の1bit OLED(0.96インチSSD1306、1.3インチSH1106)専用UIキット。
+
+![日本語表示](extras/images/japanese.png)
+
+名前は「点描」から。光る点だけで画面を作る。
+
+> **0.4.0は実機で未確認。** 描画と通信内容は、PC上の模擬コントローラーで検証している。各ボードでのビルドはCIで確認する。
+
+## 始め方
+
+[このリポジトリのZIP](https://github.com/koedame/Tenbyo/archive/refs/heads/main.zip)をダウンロードし、Arduino IDEの **スケッチ → ライブラリをインクルード → .ZIP形式のライブラリをインストール...** で選ぶ。次に **ファイル → スケッチ例 → Tenbyo → HelloMenu** を開き、ピン番号を基板に合わせる。日本語の完成例は `HotPlate`。
+
+## 選べるもの
+
+| | 選択肢 |
+|---|---|
+| パネル | `SSD1306_I2C`、`SH1106_I2C`(`TenbyoI2C.h`)、`SSD1306_SPI`、`SH1106_SPI`(`TenbyoSPI.h`) |
+| 既存ドライバ | `showU8g2()`、`showAdafruit()`(`TenbyoAdapters.h`) |
+| 入力 | `keys.buttons()`(3または4ボタン)、`keys.encoder()`(ロータリーエンコーダ)、`keys.single()`(1ボタン) |
+| テーマ | `theme::link`(標準)、`theme::band`(最も目立つ)、`theme::quiet`(点灯が最少) |
+
+![テーマ](extras/images/themes.png)
+
+## 日本語を使う
+
+内蔵フォントは欧文のみ。日本語は、スケッチで使った文字だけを抜き出して追加する。
+
+```sh
+pip install pillow fonttools brotli
+python3 extras/mkfont.py -o MySketch/ExtraFont.h MySketch/MySketch.ino
+```
+
+スケッチで `#include "ExtraFont.h"` し、`setup()` で `useExtraFont();` を呼ぶ。文言を変えたら再実行する。未収録の文字は四角の枠になる。漢字は8pxでは判読できないため、10pxだけを生成する。
+
+## 必要な資源
+
+- RAM: 部品だけなら約2KB。画面遷移の仕組み(`Shell`)を使うと約3.3KBと各画面の分。Arduino Uno R3(2KB)では動かない
+- フラッシュ: 全機能と欧文フォントで最大約32KB(Cortex-M0+での実測)。使わない機能は通常リンク時に除かれる
+
+対象外: 128×64以外のパネル、カラーと階調、タッチ操作。
+
+部品は30種。画面遷移、警報、無操作時の減光、表から作る設定画面は `TenbyoShell.h` にあり、`examples/Station` が完成例。保存処理は `changed` に自分で書く。`Station` の暗証番号は画面の見本で、試行回数を制限しないため、防犯には使えない。
+
+部品の一覧、寸法の規則、ライセンスは [README.md](README.md) と [NOTICE.md](NOTICE.md) を参照。
+
+`extras/web/index.html` は、同じ描画コードをブラウザで動かす見本ページ。ダウンロードして開く。

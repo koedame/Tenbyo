@@ -1,0 +1,244 @@
+// Tenbyo - a UI kit for 128x64 1-bit OLED panels (0.96" SSD1306, 1.3" SH1106).
+// The core has no Arduino dependency: it only draws into a 1024-byte frame buffer.
+// SPDX-License-Identifier: MIT
+#pragma once
+#include <stdint.h>
+
+#define TENBYO_VERSION "0.4.0"
+
+namespace tenbyo {
+
+// ---- Layout tokens ---------------------------------------------------------
+constexpr int Width = 128, Height = 64;
+constexpr int HeadH = 16;               // matches the yellow band of two-colour panels
+constexpr int BodyH = Height - HeadH;   // 48
+constexpr int RowH = 12;                // BodyH == RowH * 4
+
+enum class Ink : uint8_t { Off, On, Invert };
+
+// ---- Fonts -----------------------------------------------------------------
+struct Glyph { uint16_t cp; uint8_t w, h; int8_t x, y; uint8_t adv; uint16_t off; };
+struct Font { const Glyph* glyphs; uint16_t count; const uint8_t* bits; uint8_t height; };
+namespace font {
+extern const Font small;   // 8px, Latin / digits / kana. Avoid kanji at this size
+extern const Font body;    // 10px
+extern const Font numM;    // 17px, digits and - . :
+extern const Font numL;    // 27px, digits and - . :
+}
+// Adds glyphs on top of the built-in Latin set (see extras/mkfont.py). Either may be null.
+void setExtraFonts(const Font* small, const Font* body);
+
+enum class Icon : uint8_t { None, Flame, Gear, Bell, Check, Cross, Target, Curve, Info,
+                            Sun, Lock, Clock, Drift, Bolt, Warn, Play, Stop,
+                            Right, Left, Up, Down, Plus, Minus, Pause, Next, Prev, RadioOn,
+                            RadioOff, Backspace, Shift, Wifi, Bluetooth, Link, Cloud, Upload,
+                            Download, Refresh, Home, User, Key, Eye, Trash, File, Folder, Save,
+                            Mail, Calendar, Alarm, Temp, Drop, Fan, Plug, Bulb, Moon, Speaker, Mute,
+                            Mic, Camera, Heart, Star, Music, Unlock, Wrench, Pin, Chip, Chart, Menu,
+                            Shield, Leaf, Power, Count };
+// Your own 8x8 icons (8 bytes each, MSB = left). Use them as customIcon(0), customIcon(1)...
+void setExtraIcons(const uint8_t (*icons)[8], uint8_t count);
+constexpr uint8_t CustomIconBase = 192;
+inline Icon customIcon(uint8_t i) { return (Icon)(CustomIconBase + i); }
+
+// ---- Themes ----------------------------------------------------------------
+struct Theme {
+  enum class Head : uint8_t { Leader, Band, Rule } head;     // dotted leader / filled band / underline
+  enum class Select : uint8_t { Link, Bar, Marker } select;  // bar joined to rail / plain bar / edge marker
+  bool solidToast;                                           // filled or outlined toast
+};
+namespace theme {
+extern const Theme link;    // default
+extern const Theme band;    // strongest contrast, suits yellow/blue panels
+extern const Theme quiet;   // fewest lit pixels: slows burn-in, saves power
+}
+void setTheme(const Theme& t);
+const Theme& currentTheme();
+
+// ---- Drawing ---------------------------------------------------------------
+class Canvas {
+ public:
+  uint8_t buf[Width * Height / 8] = {};   // SSD1306 page format
+  void clear();
+  void clip(int x, int y, int w, int h);
+  void unclip() { clip(0, 0, Width, Height); }
+  struct Clip { int x0, y0, x1, y1; };
+  Clip getClip() const { return {x0_, y0_, x1_, y1_}; }
+  void setClip(const Clip& k) { x0_ = k.x0; y0_ = k.y0; x1_ = k.x1; y1_ = k.y1; }
+  void clipInside(int x, int y, int w, int h);              // intersect with the current clip
+  void px(int x, int y, Ink k = Ink::On);
+  bool get(int x, int y) const;                             // false outside the panel
+  void rect(int x, int y, int w, int h, Ink k = Ink::On);   // filled
+  void frame(int x, int y, int w, int h, Ink k = Ink::On);  // 1px outline
+  void line(int x0, int y0, int x1, int y1, int dash = 0);  // dash: one dot every n px
+  void dither(int x, int y, int w, int h);                  // 50% checkerboard
+  // UTF-8 text. text/textC return the end x, textR returns the start x.
+  int text(int x, int y, const char* s, const Font& f = font::body, Ink k = Ink::On);
+  int textR(int xr, int y, const char* s, const Font& f = font::body, Ink k = Ink::On);
+  int textC(int xc, int y, const char* s, const Font& f = font::body, Ink k = Ink::On);
+  void icon(int x, int y, Icon i, Ink k = Ink::On, uint8_t scale = 1);   // 8x8 times scale
+  // Row-major 1-bit image, MSB = left, rows padded to bytes (see extras/mkimage.py)
+  void image(int x, int y, int w, int h, const uint8_t* bits, Ink k = Ink::On);
+ private:
+  int x0_ = 0, y0_ = 0, x1_ = Width, y1_ = Height;
+};
+int textWidth(const char* s, const Font& f = font::body);
+// Writes v with `decimals` implied decimal places: format(235, 1, s) -> "23.5".
+// `out` needs 14 bytes. Returns the terminator, so units can be appended.
+char* format(int32_t v, uint8_t decimals, char* out);
+char* append(char* end, const char* s);
+char* formatTime(int32_t sec, char* out);                    // 75 -> "01:15", 3675 -> "1:01:15"
+// End of the first line of s that fits in w px; *next is where the following line starts.
+// Breaks at spaces, between CJK characters and at \n. Keeps closing punctuation off line starts.
+const char* wrapLine(const char* s, int w, const char** next, const Font& f = font::body);
+float approach(float cur, float target, float dtMs, float tauMs = 45);
+
+// ---- Input -----------------------------------------------------------------
+// Call exactly one of buttons / encoder / single per frame, then read the fields.
+struct Keys {
+  int8_t step = 0;       // list movement: + is next, - is previous
+  int8_t value = 0;      // value change: + is increase
+  bool ok = false, back = false;
+  bool okHeld = false;   // feed this to Hold
+  bool any = false;      // something is pressed or turned
+  // Up / Down / OK. Up and Down repeat while held. Holding OK for 500ms is back.
+  void buttons(bool up, bool down, bool ok, float dtMs);
+  // Up / Down / OK / Back on four keys. Holding OK does nothing extra.
+  void buttons(bool up, bool down, bool ok, bool back, float dtMs);
+  // Rotary encoder with a push switch. Holding the switch for 500ms is back.
+  void encoder(int detents, bool push, float dtMs);
+  // One button: tap = next, double tap = back, hold 500ms = OK.
+  void single(bool pressed, float dtMs);
+  void swallow() { step = value = 0; ok = back = okHeld = false; }
+ private:
+  void push(bool o, float dt);
+  void steps(bool u, bool d, float dt);
+  bool pb_ = false;
+  bool pu_ = false, pd_ = false, po_ = false, fired_ = false, wait_ = false, held_ = false;
+  float tr_ = 0, to_ = 0, gap_ = 0;
+};
+
+// ---- Components ------------------------------------------------------------
+void header(Canvas& c, const char* title, const char* status = nullptr, Icon icon = Icon::None);
+struct Status {            // everything is optional; drawn right to left: battery, signal, text
+  const char* text;
+  int8_t battery;          // 0-100, -1 hides it
+  int8_t signal;           // 0-4, -1 hides it
+  bool charging;
+  Status(const char* t = nullptr, int8_t b = -1, int8_t s = -1, bool ch = false) : text(t), battery(b), signal(s), charging(ch) {}
+};
+void header(Canvas& c, const char* title, const Status& s);
+
+struct Item {
+  const char* label;
+  Icon icon;
+  const char* value;     // right-aligned text
+  const bool* toggle;    // right-aligned switch, wins over value
+  Icon mark = Icon::None;   // right-aligned icon, used when there is no switch or value
+  Item(const char* l = "", Icon i = Icon::None, const char* v = nullptr) : label(l), icon(i), value(v), toggle(nullptr) {}
+  Item(const char* l, Icon i, const bool* t) : label(l), icon(i), value(nullptr), toggle(t) {}
+  Item& radio(bool on) { mark = on ? Icon::RadioOn : Icon::RadioOff; return *this; }   // one of many
+  Item& sub() { mark = Icon::Right; return *this; }                                    // opens a page
+  Item& locked() { mark = Icon::Lock; return *this; }                                  // shown, not available
+};
+class List {
+ public:
+  int sel = 0;
+  void move(int d, int count);            // wraps around
+  void reset(int s = 0) { sel = s; first_ = true; }
+  void draw(Canvas& c, const Item* items, int count, float dtMs);
+ private:
+  float pos_ = 0, top_ = 0, still_ = 0;   // a long selected label scrolls once it has rested
+  int was_ = 0;
+  bool first_ = true;
+};
+// Home screen launcher: one large icon at a time, neighbours at the sides.
+class Carousel {
+ public:
+  int sel = 0;
+  void move(int d, int count);
+  void draw(Canvas& c, const Item* items, int count, float dtMs);
+ private:
+  float pos_ = 0; bool first_ = true;
+};
+
+void toggle(Canvas& c, int x, int y, bool on);   // 15x8
+// Fixed needle, moving scale. v, lo, hi and step share the same implied decimals.
+void ruler(Canvas& c, float v, int lo, int hi, int step, const char* unit, uint8_t decimals = 0);
+void readout(Canvas& c, int x, int y, int32_t v, const char* unit, const Font& f = font::numL, uint8_t decimals = 0);
+void spark(Canvas& c, int x, int y, int w, int h, const uint8_t* v, int n, int ref = -1);  // v, ref: 0-255
+void meter(Canvas& c, int x, int y, int w, int cells, float v01);                          // 8px tall
+
+struct Knot { uint16_t sec, val; const char* stage; };   // stage: name of the span ending here
+void profile(Canvas& c, const Knot* k, int n, float sec, const char* unit);
+
+// Hold-to-confirm: fills while pressed, drains on release.
+class Hold {
+ public:
+  float v = 0;
+  bool update(bool down, float dtMs, float holdMs = 900);   // true once, when full
+  void reset() { v = 0; armed_ = false; }                   // ignores input until released once
+  void draw(Canvas& c, const char* line1, const char* line2, const char* action) const;
+ private:
+  bool armed_ = false;
+};
+class Toast {
+ public:
+  void show(const char* s, Icon i = Icon::Check, float ms = 1400) { s_ = s; i_ = i; left_ = ms; }
+  void draw(Canvas& c, float dtMs);
+ private:
+  const char* s_ = nullptr; Icon i_ = Icon::None; float left_ = 0, y_ = 0;
+};
+// Scrolls s inside w px when it does not fit. ms: time since it became visible.
+void marquee(Canvas& c, int x, int y, int w, const char* s, float ms, const Font& f = font::body, Ink k = Ink::On);
+
+// ---- Waiting, messages, choices ----
+void busy(Canvas& c, const char* label, float ms, const char* detail = nullptr);   // unknown duration
+void spinner(Canvas& c, int x, int y, float ms, Ink k = Ink::On);                  // 8x8
+class Message {                            // wrapped text over four rows, scrolls by line
+ public:
+  void move(int d) { top_ += d; }
+  void reset() { top_ = 0; pos_ = 0; }
+  bool atEnd() const { return end_; }
+  void draw(Canvas& c, const char* text, float dtMs);
+ private:
+  int top_ = 0; float pos_ = 0; bool end_ = false;
+};
+void choice(Canvas& c, int y, const char* const* labels, int n, int sel);          // 14px, side by side
+void alarm(Canvas& c, Icon icon, const char* title, const char* line, float ms);   // whole panel
+void empty(Canvas& c, Icon icon, const char* line1, const char* line2 = nullptr);
+void softkeys(Canvas& c, const char* left, const char* mid = nullptr, const char* right = nullptr);  // bottom 12px
+void pager(Canvas& c, int y, int page, int pages);                                 // 3px tall, centred
+void row(Canvas& c, int i, const char* label, const char* value);                  // i: 0-3, dotted leader
+
+// ---- Measurements ----
+void bars(Canvas& c, int x, int y, int w, int h, const uint8_t* v, int n, int sel = -1);   // v: 0-255
+void gauge(Canvas& c, int x, int y, int w, float v01, float lo01, float hi01);     // 13px, target zone
+void balance(Canvas& c, int x, int y, int w, float v);                             // 8px, -1.0 to 1.0
+void battery(Canvas& c, int x, int y, int percent, bool charging = false, Ink k = Ink::On);  // 13x8
+void signal(Canvas& c, int x, int y, int level, Ink k = Ink::On);                  // 9x8, level 0-4
+
+// Scrolling text log for diagnostics. Copies what you add.
+class Log {
+ public:
+  static constexpr int Lines = 16, Chars = 40;
+  void add(const char* s);
+  void move(int d) { back_ -= d; }         // looks at older lines, returns when scrolled down
+  void draw(Canvas& c);
+ private:
+  char t_[Lines][Chars]; uint8_t head_ = 0, n_ = 0; int back_ = 0;
+};
+
+// Burn-in guard: only a number, slowly bouncing across the whole panel.
+void drift(Canvas& c, float ms, int32_t v, const char* unit, uint8_t decimals = 0);
+void drift(Canvas& c, float ms, const char* text, const Font& f = font::body);
+
+// Screen transition. begin() with the outgoing frame, then apply() after drawing.
+class Wipe {
+ public:
+  void begin(const Canvas& from, bool back);
+  void apply(Canvas& c, float dtMs);
+ private:
+  uint8_t old_[Width * Height / 8]; float t_ = 1; bool back_ = false;
+};
+}  // namespace tenbyo

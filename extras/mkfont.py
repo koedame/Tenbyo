@@ -1,0 +1,270 @@
+#!/usr/bin/env python3
+"""Bitmap font generator for Tenbyo.
+
+The library ships Latin only. For any other script, collect the characters your
+sketch really uses and write them to a header next to it:
+
+  pip install pillow fonttools brotli
+  python3 extras/mkfont.py -o MySketch/ExtraFont.h MySketch/*.ino MySketch/*.h
+
+Then, in the sketch:   #include "ExtraFont.h"   and   useExtraFont();  in setup().
+Characters are taken from "string literals". Kanji are only generated at 10px,
+because they are not legible at 8px on a 0.96" panel; pass --small-kanji to force it.
+
+  python3 extras/mkfont.py --builtin     (maintainers: rebuilds src/TenbyoFont.h)
+"""
+import argparse, io, pathlib, re
+from fontTools.ttLib import TTFont
+from PIL import Image, ImageDraw, ImageFont
+R = pathlib.Path(__file__).resolve().parent.parent
+CREDIT = "// Glyphs converted from Fusion Pixel Font (c) 2022 TakWolf, SIL OFL 1.1 (extras/fonts/OFL.txt)."
+
+ICONS = """
+NONE
+........|........|........|........|........|........|........|........
+FLAME
+...#....|...##...|..####..|.##.###.|.#...##.|##....##|.#...##.|..####..
+GEAR
+...##...|.######.|.##..##.|##....##|##....##|.##..##.|.######.|...##...
+BELL
+...##...|..####..|.##..##.|.#....#.|.#....#.|.#....#.|########|...##...
+CHECK
+........|.......#|......##|.....##.|#...##..|##.##...|.###....|..#.....
+CROSS
+........|.##..##.|..####..|...##...|...##...|..####..|.##..##.|........
+TARGET
+...##...|.##..##.|.#....#.|#..##..#|#..##..#|.#....#.|.##..##.|...##...
+CURVE
+#.......|#...##..|#..#..#.|#..#...#|#.#.....|#.#.....|##......|########
+INFO
+..####..|.##..##.|.######.|###..###|###..###|###..###|.##..##.|..####..
+SUN
+...#....|.#...#..|...#....|..###..#|#..###..|....#...|..#...#.|....#...
+LOCK
+..####..|.##..##.|.#....#.|########|###..###|###..###|########|########
+CLOCK
+..####..|.#..#.#.|#...#..#|#...#..#|#...##.#|#......#|.#....#.|..####..
+DRIFT
+####....|#..#....|#..#.#..|####..#.|.....#..|..#.####|...##..#|....####
+BOLT
+....##..|...##...|..##....|.######.|....##..|...##...|..##....|.##.....
+WARN
+...##...|..####..|..#..#..|.##..##.|.##..##.|########|###..###|########
+PLAY
+.##.....|.####...|.######.|.#######|.#######|.######.|.####...|.##.....
+STOP
+........|.######.|.######.|.######.|.######.|.######.|.######.|........
+RIGHT
+..#.....|..##....|..###...|..####..|..####..|..###...|..##....|..#.....
+LEFT
+.....#..|....##..|...###..|..####..|..####..|...###..|....##..|.....#..
+UP
+........|........|...##...|..####..|.######.|########|........|........
+DOWN
+........|........|########|.######.|..####..|...##...|........|........
+PLUS
+........|...##...|...##...|.######.|.######.|...##...|...##...|........
+MINUS
+........|........|........|.######.|.######.|........|........|........
+PAUSE
+........|.##..##.|.##..##.|.##..##.|.##..##.|.##..##.|.##..##.|........
+NEXT
+#....##.|##...##.|###..##.|####.##.|####.##.|###..##.|##...##.|#....##.
+PREV
+.##....#|.##...##|.##..###|.##.####|.##.####|.##..###|.##...##|.##....#
+RADIOON
+..####..|.#....#.|#..##..#|#.####.#|#.####.#|#..##..#|.#....#.|..####..
+RADIOOFF
+..####..|.#....#.|#......#|#......#|#......#|#......#|.#....#.|..####..
+BACKSPACE
+........|..######|.#.....#|#..#.#.#|#...#..#|.#.#.#.#|..######|........
+SHIFT
+...##...|..####..|.######.|########|..####..|..####..|........|..####..
+WIFI
+.######.|#......#|..####..|.#....#.|........|...##...|...##...|........
+BLUETOOTH
+...#....|...##...|.#.#.#..|..###...|..###...|.#.#.#..|...##...|...#....
+LINK
+........|.##.....|#..#....|#.####..|..####.#|....#..#|.....##.|........
+CLOUD
+........|...##...|..#..#..|.#....#.|#......#|#......#|.######.|........
+UPLOAD
+...##...|..####..|.######.|...##...|...##...|#......#|#......#|########
+DOWNLOAD
+...##...|...##...|.######.|..####..|...##...|#......#|#......#|########
+REFRESH
+..####.#|.#....##|#....###|#.......|.......#|###....#|##....#.|#.####..
+HOME
+...##...|..####..|.######.|########|.######.|.##..##.|.##..##.|........
+USER
+...##...|..####..|..####..|...##...|.######.|########|########|........
+KEY
+........|.###....|#...#...|#...####|#...#.#.|.###..#.|........|........
+EYE
+........|..####..|.#....#.|#..##..#|#..##..#|.#....#.|..####..|........
+TRASH
+..####..|########|.#....#.|.#.##.#.|.#.##.#.|.#.##.#.|.#....#.|.######.
+FILE
+#####...|#...##..|#....##.|#.....#.|#.###.#.|#.....#.|#.###.#.|#######.
+FOLDER
+###.....|#..#####|#......#|########|#......#|#......#|########|........
+SAVE
+#######.|#.###.##|#.###..#|#......#|#.####.#|#.#..#.#|#.####.#|########
+MAIL
+########|##....##|#.#..#.#|#..##..#|#......#|#......#|########|........
+CALENDAR
+.#....#.|########|########|#......#|#.#.#..#|#......#|#.#.#..#|########
+ALARM
+.#....#.|#.####.#|.#....#.|#..#...#|#..##..#|#......#|.#....#.|#.####.#
+TEMP
+...##...|..#..#..|..#..#..|..#..#..|..####..|.######.|.######.|..####..
+DROP
+...##...|...##...|..####..|.######.|########|########|.######.|..####..
+FAN
+.###....|.###..##|..##.###|...##.##|##.##...|###.##..|##..###.|....###.
+PLUG
+.#....#.|.#....#.|########|########|.######.|..####..|...##...|...##...
+BULB
+..####..|.######.|.######.|.######.|..####..|..####..|........|..####..
+MOON
+..###...|.###....|###.....|###.....|###....#|.###..##|.######.|..####..
+SPEAKER
+...#....|..##..#.|####...#|####.#.#|####.#.#|####...#|..##..#.|...#....
+MUTE
+...#....|..##....|####.#.#|####..#.|####..#.|####.#.#|..##....|...#....
+MIC
+..###...|..###...|..###...|#.###.#.|#.....#.|.#####..|...#....|.#####..
+CAMERA
+..###...|########|#..##..#|#.#..#.#|#.#..#.#|#..##..#|########|........
+HEART
+.##..##.|########|########|########|.######.|..####..|...##...|........
+STAR
+...##...|...##...|########|.######.|..####..|.######.|.##..##.|#......#
+MUSIC
+..######|..#....#|..######|..#....#|..#....#|.##...##|###..###|.#....#.
+UNLOCK
+..####..|.##..##.|.#......|########|###..###|###..###|########|########
+WRENCH
+....##..|...##...|...##..#|...#####|..#####.|.###....|###.....|##......
+PIN
+..####..|.######.|.##..##.|.##..##.|.######.|..####..|...##...|...##...
+CHIP
+..#..#..|.######.|##....##|.#.##.#.|.#.##.#.|##....##|.######.|..#..#..
+CHART
+......##|......##|...##.##|...##.##|##.##.##|##.##.##|##.##.##|........
+MENU
+#.######|........|#.######|........|#.######|........|#.######|........
+SHIELD
+########|#......#|#......#|#......#|.#....#.|.#....#.|..#..#..|...##...
+LEAF
+.....###|..######|.######.|.#####..|.####...|.###....|.#......|#.......
+POWER
+...##...|.#.##.#.|#..##..#|#..##..#|#......#|#......#|.#....#.|..####..
+""".split()
+
+
+LATIN = {chr(c) for r in (range(0x20, 0x7F), range(0xA1, 0x100)) for c in r} - {"\xad"} | set("℃℉→←↑↓▲▼…–—‘’“”•")
+
+def literals(files):
+    s = set()
+    for f in files:
+        for m in re.findall(r'"((?:\\.|[^"\\])*)"', pathlib.Path(f).read_text("utf-8")): s |= set(m)
+    return {c for c in s if c >= " " and ord(c) < 0x10000}
+
+def pack(im):
+    w, h = im.size; out = []
+    for y in range(h):
+        for x0 in range(0, w, 8):
+            b = 0
+            for i in range(8):
+                if x0 + i < w and im.getpixel((x0 + i, y)): b |= 128 >> i
+            out.append(b)
+    return out
+
+def ttf(size, cs):
+    t = TTFont(R / f"extras/fonts/fp{size}.woff2"); t.flavor = None
+    cm = t.getBestCmap(); b = io.BytesIO(); t.save(b); b.seek(0)
+    F = ImageFont.truetype(b, size)
+    miss = [c for c in cs if ord(c) not in cm]
+    if miss: print(f"warning: not in the {size}px font:", " ".join(miss))
+    def draw(c):
+        im = Image.new("1", (40, 40)); d = ImageDraw.Draw(im); d.fontmode = "1"
+        d.text((10, 20), c, 1, font=F, anchor="ls"); return im
+    top = min(draw(c).getbbox()[1] for c in "目標温度開")   # y=0 is the top of a kanji
+    gs = []
+    for c in cs:
+        if ord(c) not in cm: continue
+        im = draw(c); bb = im.getbbox(); adv = round(F.getlength(c))
+        gs.append((ord(c), 0, 0, 0, 0, adv, []) if not bb else
+                  (ord(c), bb[2]-bb[0], bb[3]-bb[1], bb[0]-10, bb[1]-top, adv, pack(im.crop(bb))))
+    return gs, size
+
+def numerals(w, h, s):
+    """Numerals drawn for this kit: stroke s, outer corners chamfered."""
+    m = (h - s) // 2; r = w - s; gs = []
+    seg = dict(T=(0,0,w,s), M=(0,m,w,s), B=(0,h-s,w,s), L=(0,0,s,m+s), l=(0,m,s,h-m), R=(r,0,s,m+s), r=(r,m,s,h-m))
+    use = {'0':"TBLlRr",'2':"TRMlB",'3':"TMBRr",'4':"LMRr",'5':"TLMrB",'6':"TLlMrB",'7':"TRr",'8':"TMBLlRr",'9':"TLMRrB"}
+    k = max(1, s // 2)
+    cut = {'0':"abcd",'2':"b",'3':"bd",'4':"",'5':"d",'6':"acd",'7':"b",'8':"abcd",'9':"abd"}
+    def add(c, im, adv, y=0): gs.append((ord(c), *im.size, 0, y, adv, pack(im)))
+    for c in "0123456789":
+        im = Image.new("1", (w, h)); d = ImageDraw.Draw(im)
+        if c == '1':
+            im = Image.new("1", (s*2, h)); d = ImageDraw.Draw(im)
+            d.rectangle((s, 0, 2*s-1, h-1), fill=1); d.rectangle((0, s, s, 2*s-1), fill=1)
+            for i in range(k): d.line((s, i, s+k-1-i, i), fill=0)
+            add(c, im, s*2 + max(2, s-1)); continue
+        for q in use[c]: x, y, a, b = seg[q]; d.rectangle((x, y, x+a-1, y+b-1), fill=1)
+        if c == '3': d.rectangle((0, m, s//2, m+s-1), fill=0)
+        for q in cut[c]:
+            for i in range(k):
+                n = k - i; y = i if q in "ab" else h-1-i
+                d.line((0, y, n-1, y) if q in "ac" else (w-n, y, w-1, y), fill=0)
+        add(c, im, w + max(2, s-1))
+    add('-', Image.new("1", (w-2, s), 1), w-2 + max(2, s-1), m)
+    add('.', Image.new("1", (s, s), 1), s + max(2, s-1), h-s)
+    im = Image.new("1", (s, h)); d = ImageDraw.Draw(im)
+    for y in (h//4, h*3//4 - s//2): d.rectangle((0, y, s-1, y+s-1), fill=1)
+    add(':', im, s + max(2, s-1))
+    return sorted(gs), h
+
+def emit(name, gs, ht, decl):
+    bits, tab = [], []
+    for cp, w, h, x, y, adv, b in gs: tab.append(f"{{{cp},{w},{h},{x},{y},{adv},{len(bits)}}}"); bits += b
+    assert len(bits) < 65536, "too many glyphs"
+    wrap = lambda a, n: ",\n".join(",".join(a[i:i+n]) for i in range(0, len(a), n))
+    return [f"static const uint8_t {name}_bits[] = {{\n{wrap([str(b) for b in bits] or ['0'], 32)}}};",
+            f"static const Glyph {name}_glyphs[] = {{\n{wrap(tab, 6)}}};",
+            f"{decl} = {{{name}_glyphs, {len(gs)}, {name}_bits, {ht}}};"], len(bits) + 10 * len(gs)
+
+def main():
+    a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    a.add_argument("files", nargs="*"); a.add_argument("-o", "--out"); a.add_argument("--builtin", action="store_true")
+    a.add_argument("--small-kanji", action="store_true"); a = a.parse_args()
+    out = ["// Generated by extras/mkfont.py. Do not edit.", CREDIT, "#pragma once"]; total = 0
+    if a.builtin:
+        cs = sorted(LATIN); out.append("namespace tenbyo {")
+        fonts = dict(small=ttf(8, cs), body=ttf(10, cs), numM=numerals(9, 17, 3), numL=numerals(14, 27, 4))
+        for n, (gs, ht) in fonts.items():
+            l, t = emit(n, gs, ht, f"const Font font::{n}"); out += l; total += t
+        names = re.search(r"enum class Icon[^{]*\{([^}]*)\}", (R / "src/Tenbyo.h").read_text("utf-8"))[1]
+        names = [n.strip().upper() for n in names.replace("\n", " ").split(",")]
+        assert names == ICONS[::2] + ["COUNT"], "enum Icon in Tenbyo.h and ICONS differ"
+        assert all(re.fullmatch(r"([.#]{8}\|){7}[.#]{8}", x) for x in ICONS[1::2])
+        rows = ["{" + ",".join(str(int(r.replace("#", "1").replace(".", "0"), 2)) for r in x.split("|")) + "}" for x in ICONS[1::2]]
+        out += ["static const uint8_t ICONS[(int)Icon::Count][8] = {\n" + ",\n".join(rows) + "};", "}"]
+        path = R / "src/TenbyoFont.h"
+    else:
+        if not a.files or not a.out: raise SystemExit("usage: mkfont.py -o ExtraFont.h <sources...>")
+        out_p = pathlib.Path(a.out).resolve()
+        cs = sorted(literals(f for f in a.files if pathlib.Path(f).resolve() != out_p) - LATIN)
+        if not cs: raise SystemExit("nothing to do: the built-in Latin font covers every string")
+        small = [c for c in cs if a.small_kanji or not ("\u3400" <= c <= "\u9fff")]
+        out += ["#include <Tenbyo.h>", "namespace tenbyo_extra {", "using tenbyo::Glyph; using tenbyo::Font;"]
+        for n, (gs, ht) in dict(small=ttf(8, small), body=ttf(10, cs)).items():
+            l, t = emit(n, gs, ht, f"static const Font {n}"); out += l; total += t
+        out += ["}", "inline void useExtraFont() { tenbyo::setExtraFonts(&tenbyo_extra::small, &tenbyo_extra::body); }"]
+        path = pathlib.Path(a.out)
+    path.write_text("\n".join(out) + "\n", "utf-8")
+    print(f"{path}: {len(cs)} characters, about {total} bytes of flash")
+if __name__ == "__main__": main()
