@@ -6,6 +6,8 @@
 
 ![日本語表示](extras/images/japanese.png)
 
+**[公式サイト](https://tenbyo.koeda.me/ja/)で、部品30種をブラウザから操作できる。** 実機と同じC++の描画コードで動き、構成を選ぶとスケッチもできる。
+
 名前は「点描」から。光る点だけで画面を作る。
 
 > **0.4.0は実機で未確認。** 描画と通信内容は、PC上の模擬コントローラーで検証している。各ボードでのビルドはCIで確認する。
@@ -47,4 +49,4 @@ python3 extras/mkfont.py -o MySketch/ExtraFont.h MySketch/MySketch.ino
 
 部品の一覧、寸法の規則、ライセンスは [README.md](README.md) と [NOTICE.md](NOTICE.md) を参照。
 
-`extras/web/index.html` は、同じ描画コードをブラウザで動かす見本ページ。ダウンロードして開く。
+公式サイトの元は `extras/web` にあり、`python3 extras/web/site.py` で組み立てる。

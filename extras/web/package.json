@@ -1,0 +1,8 @@
+{
+  "name": "tenbyo-site",
+  "private": true,
+  "type": "module",
+  "description": "Deploys the website. Only the deploy tool is here.",
+  "scripts": { "deploy": "python3 site.py && wrangler deploy" },
+  "devDependencies": { "wrangler": "4.172.1" }
+}

@@ -12,9 +12,11 @@ English | [日本語](README.ja.md)
 ![Panels: SSD1306, SH1106](https://img.shields.io/badge/panels-SSD1306%20%7C%20SH1106-1f6feb)
 ![License: MIT and OFL-1.1](https://img.shields.io/badge/license-MIT%20%2B%20OFL--1.1-1f6feb)
 
-[Quick start](#quick-start) · [For AI agents](#for-ai-agents) · [Components](#components) · [Whole products](#whole-products) · [Requirements](#requirements)
+[Website](https://tenbyo.koeda.me/) · [Quick start](#quick-start) · [For AI agents](#for-ai-agents) · [Components](#components) · [Whole products](#whole-products) · [Requirements](#requirements)
 
 </div>
+
+**[Try all 30 components in your browser](https://tenbyo.koeda.me/)**, drawn by the same C++ code that runs on a board. The site also writes a starter sketch for your panel and input.
 
 Tenbyo gives you finished screen parts for 0.96" SSD1306 and 1.3" SH1106 panels, drawn for displays with no grey and tiny pixels (about 0.17 mm on a 0.96" panel). It is not another graphics library: you can keep U8g2 or Adafruit_SSD1306 as the driver. *Tenbyo* (点描, "ten-byo") is Japanese for pointillism: pictures made of dots.
 
@@ -183,7 +185,7 @@ Not covered: panels other than 128×64, colour or grey, touch.
 
 `sh extras/test/run.sh` runs the host tests. After an intended change in appearance, update the reference with `sh extras/test/run.sh golden > extras/test/golden.txt`.
 
-`extras/web/index.html` is a demo page that runs the same drawing code in a browser. It is a single file, so you can download it alone and open it; the page is in Japanese.
+The [website](https://tenbyo.koeda.me/) is in `extras/web`. `python3 extras/web/site.py` builds it into `extras/web/dist`; the words are in `extras/web/text`. After changing the drawing code, run `sh extras/web/build.sh` first.
 
 ## Contributing
 

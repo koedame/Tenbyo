@@ -2,3 +2,6 @@
 __pycache__/
 *.wasm
 .venv/
+extras/web/dist/
+node_modules/
+.wrangler/
