@@ -95,9 +95,9 @@ def markdown(t):
                                        re.sub(r'<a href="([^"]+)">(.*?)</a>', lambda m: f"[{m[2]}]({SITE + m[1] if m[1][0] == '/' else m[1]})", s)))
     bullets = lambda items: "\n".join(f"- **{a}**: {md(b)}" for a, b in items)
     s, st, a, f = t["size"], t["start"], t["agents"], t["facts"]
-    out = [f"# Tenbyo", t["lead"], t["status"], f"GitHub: {REPO}", f'## {st["title"]}',
+    out = [f"# Tenbyo", t["lead"], t["status"], f"GitHub: {REPO}", f'## {a["title"]}', a["lead"], f"```sh\n{INSTALL}\n```", md(a["other"].format(md=t["path"] + "index.md").rsplit("。" if t["japanese"] else ". ", 2 if t["japanese"] else 1)[0]) + ("。" if t["japanese"] else "."),
+           f'## {st["title"]}',
            "\n".join(f"{i}. {md(x)}" for i, x in enumerate(st["steps"][:3], 1)), md(st["dark"]),
-           f'## {a["title"]}', a["lead"], f"```sh\n{INSTALL}\n```", md(a["other"].format(md=t["path"] + "index.md").rsplit("。" if t["japanese"] else ". ", 2 if t["japanese"] else 1)[0]) + ("。" if t["japanese"] else "."),
            f'## {t["components"]["title"]}']
     for name, parts in t["groups"]:
         out += [f"### {name}"] + [f"**{n}**: {d}\n\n```cpp\n{c}\n```" for _, n, d, c in parts]
