@@ -6,7 +6,7 @@
 <script type="application/json" id="text">{{text}}</script><script type="module" src="/app.js"></script>
 </head><body>
 <header class="top"><nav>
- <a href="#components">{{nav.components}}</a><a href="#start">{{nav.start}}</a><a href="#agents">{{nav.agents}}</a><a href="{{repo}}">GitHub</a><a href="{{other.path}}" lang="{{other.lang}}" hreflang="{{other.lang}}">{{other.label}}</a>
+ <a href="#agents">{{nav.agents}}</a><a href="#components">{{nav.components}}</a><a href="#start">{{nav.start}}</a><a href="{{repo}}">GitHub</a><a href="{{other.path}}" lang="{{other.lang}}" hreflang="{{other.lang}}">{{other.label}}</a>
 </nav></header>
 <main>
 <section class="band hero"><div class="in">
@@ -26,6 +26,12 @@
   <p class="note">{{panel.hint}}</p>
   <div class="real"><div><canvas id="real" aria-hidden="true"></canvas></div><p class="note">{{real}}</p></div>
  </div>
+</div></section>
+
+<section class="band after" id="agents"><div class="in">
+ <h2>{{agents.title}}</h2><p class="lead">{{agents.lead}}</p>
+ <pre class="board-code" id="install" tabindex="0">{{install}}</pre><button type="button" class="button" data-copy="install">{{agents.copy}}</button>
+ <p class="lead">{{agents.other}}</p>
 </div></section>
 
 <section class="band dark" id="components"><div class="in">
@@ -50,12 +56,6 @@
   <pre id="sketch" tabindex="0"></pre><button type="button" class="button" data-copy="sketch">{{start.copy}}</button>
   <p class="note">{{start.dark}}</p></div>
  <div><h2>{{facts.title}}</h2>{{facts}}</div>
-</div></section>
-
-<section class="band" id="agents"><div class="in">
- <h2>{{agents.title}}</h2><p class="lead">{{agents.lead}}</p>
- <pre class="board-code" id="install" tabindex="0">{{install}}</pre><button type="button" class="button" data-copy="install">{{agents.copy}}</button>
- <p class="lead">{{agents.other}}</p>
 </div></section>
 </main>
 <footer class="band dark"><div class="in"><p>{{footer.name}}</p><p>{{footer.license}}</p><p>{{footer.by}}</p></div></footer>
