@@ -124,8 +124,8 @@ Give your coding agent the skill, which teaches it how to build screens with Ten
 | Codex | `codex plugin marketplace add koedame/Tenbyo`<br>`codex plugin add koedame@Tenbyo` | `codex mcp add tenbyo --url https://tenbyo.koeda.me/mcp` |
 | Gemini CLI | `gemini extensions install https://github.com/koedame/Tenbyo` | Included in the extension |
 | GitHub Copilot CLI | `copilot plugin marketplace add koedame/Tenbyo`<br>`copilot plugin install koedame@Tenbyo` | `copilot mcp add --transport http tenbyo https://tenbyo.koeda.me/mcp` |
-| GitHub Copilot (VS Code) | `npx skills add koedame/Tenbyo -a github-copilot` | In `.vscode/mcp.json`: `{"servers":{"tenbyo":{"type":"http","url":"https://tenbyo.koeda.me/mcp"}}}` |
-| Cursor | `npx skills add koedame/Tenbyo -a cursor` | In `.cursor/mcp.json`: `{"mcpServers":{"tenbyo":{"url":"https://tenbyo.koeda.me/mcp"}}}` |
+| GitHub Copilot (VS Code) | `npx skills add koedame/Tenbyo -a github-copilot` | In `.vscode/mcp.json`: `{"servers": {"tenbyo": {"type": "http", "url": "https://tenbyo.koeda.me/mcp"}}}` |
+| Cursor | `npx skills add koedame/Tenbyo -a cursor` | In `.cursor/mcp.json`: `{"mcpServers": {"tenbyo": {"url": "https://tenbyo.koeda.me/mcp"}}}` |
 | OpenCode | `npx skills add koedame/Tenbyo -a opencode` | `opencode mcp add tenbyo --url https://tenbyo.koeda.me/mcp` |
 
 - **Other agents:** `npx skills add koedame/Tenbyo` asks which agents to install the skill for. By hand, copy [`skills/tenbyo`](skills/tenbyo/SKILL.md) to `~/.agents/skills/`, which many agents read.

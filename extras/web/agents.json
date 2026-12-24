@@ -23,13 +23,13 @@
     "name": "GitHub Copilot (VS Code)",
     "skill": "npx skills add koedame/Tenbyo -a github-copilot",
     "file": ".vscode/mcp.json",
-    "mcp": "{\"servers\":{\"tenbyo\":{\"type\":\"http\",\"url\":\"https://tenbyo.koeda.me/mcp\"}}}"
+    "mcp": "{\"servers\": {\"tenbyo\": {\"type\": \"http\", \"url\": \"https://tenbyo.koeda.me/mcp\"}}}"
   },
   {
     "name": "Cursor",
     "skill": "npx skills add koedame/Tenbyo -a cursor",
     "file": ".cursor/mcp.json",
-    "mcp": "{\"mcpServers\":{\"tenbyo\":{\"url\":\"https://tenbyo.koeda.me/mcp\"}}}"
+    "mcp": "{\"mcpServers\": {\"tenbyo\": {\"url\": \"https://tenbyo.koeda.me/mcp\"}}}"
   },
   {
     "name": "OpenCode",

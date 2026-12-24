@@ -63,8 +63,8 @@ I2Cは標準で100kHzで、全画面の書き換えに約0.1秒かかる。400kH
 | Codex | `codex plugin marketplace add koedame/Tenbyo`<br>`codex plugin add koedame@Tenbyo` | `codex mcp add tenbyo --url https://tenbyo.koeda.me/mcp` |
 | Gemini CLI | `gemini extensions install https://github.com/koedame/Tenbyo` | 拡張機能に含まれる |
 | GitHub Copilot CLI | `copilot plugin marketplace add koedame/Tenbyo`<br>`copilot plugin install koedame@Tenbyo` | `copilot mcp add --transport http tenbyo https://tenbyo.koeda.me/mcp` |
-| GitHub Copilot (VS Code) | `npx skills add koedame/Tenbyo -a github-copilot` | `.vscode/mcp.json`に追加: `{"servers":{"tenbyo":{"type":"http","url":"https://tenbyo.koeda.me/mcp"}}}` |
-| Cursor | `npx skills add koedame/Tenbyo -a cursor` | `.cursor/mcp.json`に追加: `{"mcpServers":{"tenbyo":{"url":"https://tenbyo.koeda.me/mcp"}}}` |
+| GitHub Copilot (VS Code) | `npx skills add koedame/Tenbyo -a github-copilot` | `.vscode/mcp.json`に追加: `{"servers": {"tenbyo": {"type": "http", "url": "https://tenbyo.koeda.me/mcp"}}}` |
+| Cursor | `npx skills add koedame/Tenbyo -a cursor` | `.cursor/mcp.json`に追加: `{"mcpServers": {"tenbyo": {"url": "https://tenbyo.koeda.me/mcp"}}}` |
 | OpenCode | `npx skills add koedame/Tenbyo -a opencode` | `opencode mcp add tenbyo --url https://tenbyo.koeda.me/mcp` |
 
 - **ほかのエージェント:** `npx skills add koedame/Tenbyo` で、スキルを入れるエージェントを選べる。手で入れるなら、[`skills/tenbyo`](skills/tenbyo/SKILL.md) を `~/.agents/skills/` に置く。
