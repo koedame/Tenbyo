@@ -2,6 +2,7 @@
 #pragma once
 #include <driver/gpio.h>
 #include <driver/i2c_master.h>
+#include <initializer_list>
 #include "TenbyoPanel.h"
 
 namespace tenbyo {
