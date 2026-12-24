@@ -100,6 +100,8 @@ function setMode(i) { release(); mode = i; pads.forEach((p, n) => { p.hidden = n
 // ---- Sketch
 function showSketch() { $('sketch').textContent = sketch(PANELS[$('sketch-panel').value], INPUTS[mode], THEMES[theme]); }
 $('sketch-panel').onchange = showSketch;
+const showAgent = () => document.querySelectorAll('.agent').forEach((a, i) => { a.hidden = i !== +$('agent').value; });
+$('agent').onchange = showAgent; showAgent();
 $('sketch-input').onchange = e => $('input').querySelectorAll('button')[e.target.value].click();
 for (const b of document.querySelectorAll('[data-copy]')) {
   const label = b.textContent;

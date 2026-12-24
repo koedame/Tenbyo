@@ -7,7 +7,8 @@ description: Build user interfaces for 128x64 monochrome OLED panels (SSD1306, S
 
 Tenbyo draws finished UI parts into a 1024-byte frame buffer (`Canvas`) and sends the changed columns to the panel.
 The headers in `src/` are the API reference. Read the one you need before calling something that is not shown here;
-do not guess names. If the library is not on this machine, get it from https://github.com/koedame/Tenbyo.
+do not guess names. If the library is not on this machine, get it from https://github.com/koedame/Tenbyo, or read the
+headers and examples with `get_file` when the `tenbyo` MCP server is connected (`https://tenbyo.koeda.me/mcp`).
 
 ## Check first
 

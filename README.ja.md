@@ -53,6 +53,29 @@ g++ -std=c++17 -O2 -Isrc src/*.cpp extras/raspberry-pi/main.cpp -o hello
 
 I2Cは標準で100kHzで、全画面の書き換えに約0.1秒かかる。400kHzにするには `/boot/firmware/config.txt` に `dtparam=i2c_arm_baudrate=400000` を足して再起動する。Raspberry Pi 5でボタンを読めないときは、`buttons.begin({17, 27, 22}, "/dev/gpiochip4")` を試す。
 
+## AIエージェントで使う
+
+スキルは、Tenbyoでの画面の作り方をエージェントに教える。MCPサーバーからは、部品やヘッダーを調べられる。片方だけでも使える。
+
+| エージェント | スキル | MCPサーバー |
+|---|---|---|
+| Claude Code | `claude plugin marketplace add koedame/Tenbyo`<br>`claude plugin install koedame@Tenbyo` | `claude mcp add --transport http tenbyo https://tenbyo.koeda.me/mcp` |
+| Codex | `codex plugin marketplace add koedame/Tenbyo`<br>`codex plugin add koedame@Tenbyo` | `codex mcp add tenbyo --url https://tenbyo.koeda.me/mcp` |
+| Gemini CLI | `gemini extensions install https://github.com/koedame/Tenbyo` | 拡張機能に含まれる |
+| GitHub Copilot CLI | `copilot plugin marketplace add koedame/Tenbyo`<br>`copilot plugin install koedame@Tenbyo` | `copilot mcp add --transport http tenbyo https://tenbyo.koeda.me/mcp` |
+| GitHub Copilot (VS Code) | `npx skills add koedame/Tenbyo -a github-copilot` | `.vscode/mcp.json`に追加: `{"servers": {"tenbyo": {"type": "http", "url": "https://tenbyo.koeda.me/mcp"}}}` |
+| Cursor | `npx skills add koedame/Tenbyo -a cursor` | `.cursor/mcp.json`に追加: `{"mcpServers": {"tenbyo": {"url": "https://tenbyo.koeda.me/mcp"}}}` |
+| OpenCode | `npx skills add koedame/Tenbyo -a opencode` | `opencode mcp add tenbyo --url https://tenbyo.koeda.me/mcp` |
+
+- **ほかのエージェント:** `npx skills add koedame/Tenbyo` で、スキルを入れるエージェントを選べる。手で入れるなら、[`skills/tenbyo`](skills/tenbyo/SKILL.md) を `~/.agents/skills/` に置く。
+- **ChatGPT、Claudeのアプリ、ほかのMCPクライアント:** `https://tenbyo.koeda.me/mcp` をカスタムサーバーとして登録する。読み取り専用で、サインインは要らない。
+
+| MCPの道具 | 返すもの |
+|---|---|
+| `list_components` | 30種の部品と、描くためのコード |
+| `get_file` | ヘッダー、例、README、スキル |
+| `get_starter` | 環境、パネル、入力、テーマに合わせた最初のプログラム |
+
 ## 選べるもの
 
 | | 選択肢 |

@@ -1,0 +1,8 @@
+{
+  "name": "tenbyo",
+  "version": "0.4.0",
+  "description": "Build screens for 128x64 monochrome OLED panels on ESP32, Raspberry Pi and Arduino with the Tenbyo library.",
+  "mcpServers": {
+    "tenbyo": { "url": "https://tenbyo.koeda.me/mcp", "type": "http" }
+  }
+}

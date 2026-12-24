@@ -1,8 +1,9 @@
 {
-  // Static files only: `python3 site.py` writes them to dist.
+  // `python3 site.py` writes the pages to dist and the MCP server's data to worker/data.json.
   "name": "tenbyo",
   "compatibility_date": "2026-11-13",
-  "assets": { "directory": "./dist", "html_handling": "auto-trailing-slash", "not_found_handling": "404-page" },
+  "main": "./worker/index.js",
+  "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": ["/mcp"], "html_handling": "auto-trailing-slash", "not_found_handling": "404-page" },
   "routes": [{ "pattern": "tenbyo.koeda.me/*", "zone_name": "koeda.me" }],
   "workers_dev": false,
   "preview_urls": false

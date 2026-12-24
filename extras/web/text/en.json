@@ -88,8 +88,16 @@
   "dark": "If the panel stays dark, check the wiring, then try the other I2C address: <code>SSD1306_I2C oled(Wire, 0x3D);</code>"
  },
  "agents": {
-  "title": "For AI coding agents", "lead": "The repository includes a skill that teaches an agent how to build screens with Tenbyo. In Claude Code:",
-  "copy": "Copy the commands", "other": "For other agents, copy <a href=\"https://github.com/koedame/Tenbyo/blob/main/skills/tenbyo/SKILL.md\">SKILL.md</a> into the agent's skills directory. This page is also available as <a href=\"{md}\">Markdown</a>."
+   "title": "For AI coding agents",
+   "lead": "The skill teaches an agent how to build screens with Tenbyo. The MCP server lets it look up components, headers and examples, and get a first program for your board and panel.",
+   "pick": "Your agent",
+   "skill": "Skill",
+   "server": "MCP server",
+   "file": "Add this to {}.",
+   "included": "Included in the extension.",
+   "copy": "Copy",
+   "other": "For ChatGPT, the Claude apps and other MCP clients, add {mcp} as a custom server. It is read-only and needs no sign-in. For other agents that read skills, run <code>npx skills add koedame/Tenbyo</code>.",
+   "markdown": "This page is also available as <a href=\"{md}\">Markdown</a>."
  },
  "facts": {"title": "Requirements", "items": [
   ["2 to 4 KB of RAM", "About 2 KB for the components, or about 3.3 KB plus your screens with transitions. An Arduino Uno R3 (2 KB) cannot run it."],

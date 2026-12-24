@@ -5,3 +5,4 @@ __pycache__/
 extras/web/dist/
 node_modules/
 .wrangler/
+extras/web/worker/data.json
