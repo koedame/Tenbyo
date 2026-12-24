@@ -1,7 +1,8 @@
-// Panel protocol shared by TenbyoI2C.h and TenbyoSPI.h. Include one of those instead.
+// Panel protocol shared by TenbyoI2C.h, TenbyoSPI.h, TenbyoIDF.h and TenbyoLinux.h. Include one of those instead.
 // SPDX-License-Identifier: MIT
 #pragma once
-#include <Arduino.h>
+#include <stdint.h>
+#include <string.h>
 #include "Tenbyo.h"
 
 namespace tenbyo {

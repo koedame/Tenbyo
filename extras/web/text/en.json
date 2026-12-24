@@ -1,10 +1,10 @@
 {
  "lang": "en", "path": "/", "japanese": 0, "locale": "en_US",
  "other": {"lang": "ja", "path": "/ja/", "label": "日本語"},
- "title": "Tenbyo: a UI kit for 128×64 OLED panels, for Arduino",
- "description": "Finished screen parts for SSD1306 and SH1106 OLED panels on Arduino: 30 components, 3 themes, buttons or a rotary encoder. Try them in the browser.",
+ "title": "Tenbyo: a UI kit for 128×64 OLED panels on ESP32, Raspberry Pi and Arduino",
+ "description": "Finished screen parts for SSD1306 and SH1106 OLED panels on ESP32, Raspberry Pi and Arduino: 30 components, 3 themes, buttons or a rotary encoder. Try them in the browser.",
  "nav": {"components": "Components", "start": "Get started", "agents": "AI agents"},
- "lead": "A UI kit for 128×64 monochrome OLED panels, for Arduino. Thirty components, plus the screen transitions and settings pages that turn them into a product.",
+ "lead": "A UI kit for 128×64 monochrome OLED panels, for ESP32, Raspberry Pi and Arduino. Thirty components, plus the screen transitions and settings pages that turn them into a product.",
  "cta": "Get started", "agentLink": "Set up your AI coding agent",
  "status": "Version 0.4.0. Not tried on real hardware yet.",
  "noscript": "The screens on this page need JavaScript.",
@@ -78,6 +78,7 @@
  },
  "start": {
   "title": "Get started",
+  "lead": "These steps use the Arduino IDE, for ESP32, Raspberry Pi Pico and Arduino boards. For ESP-IDF or a Raspberry Pi with Linux, follow <a href=\"https://github.com/koedame/Tenbyo#esp-idf-and-raspberry-pi\">the guide in the README</a>.",
   "steps": ["Download the <a href=\"https://github.com/koedame/Tenbyo/archive/refs/heads/main.zip\">ZIP of the library</a>.",
             "In the Arduino IDE, choose <b>Sketch → Include Library → Add .ZIP Library...</b> and select it.",
             "Connect the panel to the board's I2C pins (SDA, SCL), 3.3 V and GND. Connect each button between a pin and GND. No resistors are needed.",
@@ -93,7 +94,7 @@
  "facts": {"title": "Requirements", "items": [
   ["2 to 4 KB of RAM", "About 2 KB for the components, or about 3.3 KB plus your screens with transitions. An Arduino Uno R3 (2 KB) cannot run it."],
   ["Up to about 32 KB of flash", "Every feature and the Latin fonts, compiled for Cortex-M0+. The linker normally drops what you do not use."],
-  ["Compiled for six boards", "ESP32, ESP8266, Raspberry Pi Pico (two cores), Arduino MKR Zero and Arduino Uno R4 WiFi."],
+  ["ESP32, Raspberry Pi and Arduino", "Compiled for ESP32 (Arduino core and ESP-IDF), Raspberry Pi with Linux, Raspberry Pi Pico, ESP8266, Arduino MKR Zero and Arduino Uno R4 WiFi. SPI panels need the Arduino core."],
   ["Japanese and other scripts are added", "The Latin fonts are built in. A font tool adds just the characters your sketch uses."],
   ["Not tried on real hardware yet", "Drawing and bus traffic were tested on a PC against a simulated controller. <a href=\"https://github.com/koedame/Tenbyo/issues\">Reports from real panels</a> are welcome."]]},
  "footer": {"license": "The code is under the <a href=\"https://github.com/koedame/Tenbyo/blob/main/LICENSE\">MIT license</a>. The 8px and 10px glyphs are converted from Fusion Pixel Font (TakWolf) under the <a href=\"/OFL.txt\">SIL OFL 1.1</a>. Readings and network activity in the samples are simulated.",

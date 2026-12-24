@@ -1,6 +1,6 @@
 {
   "name": "koedame",
-  "description": "Build screens for 128x64 monochrome OLED panels with the Tenbyo Arduino library.",
+  "description": "Build screens for 128x64 monochrome OLED panels on ESP32, Raspberry Pi and Arduino with the Tenbyo library.",
   "author": { "name": "koedame", "url": "https://github.com/koedame" },
   "repository": "https://github.com/koedame/Tenbyo",
   "license": "MIT"

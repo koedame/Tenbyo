@@ -9,4 +9,12 @@ if [ $# -eq 0 ]; then
   for s in HelloMenu Gallery HotPlate Station RotaryEncoder OneButton SpiPanel; do   # sketches must at least compile
     $CXX -std=c++17 -Wall -Wextra -fsyntax-only $I -include Arduino.h -x c++ examples/$s/$s.ino && echo "syntax ok: $s"
   done
+  if [ "$(uname)" = Linux ]; then
+    CORE="src/Tenbyo.cpp src/TenbyoEntry.cpp src/TenbyoQR.cpp src/TenbyoShell.cpp"
+    W="-std=c++17 -Wall -Wextra -Werror -O1 -Isrc"
+    $CXX $W -Iextras/test/mock -g -U_FORTIFY_SOURCE -fsanitize=address,undefined -fno-sanitize-recover \
+      -Wl,--wrap=open,--wrap=close,--wrap=ioctl,--wrap=write $CORE extras/test/linux.cpp -o "$B-linux"
+    "$B-linux"
+    $CXX $W src/*.cpp extras/raspberry-pi/main.cpp -o "$B-pi" && echo "build ok: raspberry-pi"
+  fi
 fi

@@ -1,10 +1,10 @@
 {
  "lang": "ja", "path": "/ja/", "japanese": 1, "locale": "ja_JP",
  "other": {"lang": "en", "path": "/", "label": "English"},
- "title": "Tenbyo: 128×64 OLED向けのArduino用UIキット",
- "description": "SSD1306・SH1106の128×64 OLEDに、メニューや設定画面を作るArduinoライブラリ。部品30種、テーマ3種、ボタンとロータリーエンコーダに対応。ブラウザで試せる。",
+ "title": "Tenbyo: ESP32・Raspberry Pi・Arduinoで使う128×64 OLED用UIキット",
+ "description": "SSD1306・SH1106の128×64 OLEDに、メニューや設定画面を作るライブラリ。ESP32、Raspberry Pi、Arduinoに対応。部品30種、テーマ3種、ボタンとロータリーエンコーダに対応。ブラウザで試せる。",
  "nav": {"components": "部品", "start": "始め方", "agents": "AIエージェント"},
- "lead": "128×64モノクロOLED向けの、Arduino用UIキット。部品30種に、画面遷移と設定画面の仕組みまで揃う。",
+ "lead": "ESP32、Raspberry Pi、Arduinoで使える、128×64モノクロOLED用のUIキット。部品30種に、画面遷移と設定画面の仕組みまで揃う。",
  "cta": "始め方", "agentLink": "AIエージェントで使う",
  "status": "バージョン0.4.0。実機では未確認。",
  "noscript": "画面の見本を動かすにはJavaScriptが必要。",
@@ -78,6 +78,7 @@
  },
  "start": {
   "title": "始め方",
+  "lead": "ESP32、Raspberry Pi Pico、Arduinoの各ボードを、Arduino IDEで使う手順。ESP-IDFと、LinuxのRaspberry Piでの手順は<a href=\"https://github.com/koedame/Tenbyo/blob/main/README.ja.md#esp-idfとraspberry-pi\">README</a>にある。",
   "steps": ["<a href=\"https://github.com/koedame/Tenbyo/archive/refs/heads/main.zip\">ライブラリのZIP</a>をダウンロードする。",
             "Arduino IDEの<b>スケッチ → ライブラリをインクルード → .ZIP形式のライブラリをインストール...</b>で選ぶ。",
             "パネルを基板のI2Cピン(SDA、SCL)、3.3V、GNDにつなぐ。ボタンはピンとGNDの間につなぐ。抵抗は要らない。",
@@ -93,7 +94,7 @@
  "facts": {"title": "前提", "items": [
   ["RAM 約2〜4KB", "部品だけなら約2KB、画面遷移まで使うと約3.3KBと各画面の分。Arduino Uno R3(2KB)では動かない。"],
   ["フラッシュ 最大 約32KB", "全機能と欧文フォントの合計。Cortex-M0+向けにコンパイルした値で、使わない機能は通常リンク時に除かれる。"],
-  ["6種類のボード向けにビルド", "ESP32、ESP8266、Raspberry Pi Pico(コア2種)、Arduino MKR Zero、Arduino Uno R4 WiFi。"],
+  ["ESP32、Raspberry Pi、Arduino", "ESP32(Arduino環境とESP-IDF)、LinuxのRaspberry Pi、Raspberry Pi Pico、ESP8266、Arduino MKR Zero、Arduino Uno R4 WiFi向けにビルドを確認。SPI接続のパネルはArduino環境のみ。"],
   ["欧文を内蔵、日本語は追加", "スケッチで使った文字だけを抜き出す生成ツールが付く。"],
   ["実機は未確認", "描画と送信内容はPC上の模擬環境で検証した。<a href=\"https://github.com/koedame/Tenbyo/issues\">実機での報告</a>を歓迎。"]]},
  "footer": {"license": "コードは<a href=\"https://github.com/koedame/Tenbyo/blob/main/LICENSE\">MITライセンス</a>。8px・10pxの字形はFusion Pixel Font(TakWolf、<a href=\"/OFL.txt\">SIL OFL 1.1</a>)を変換したもの。製品例の計測値と通信はすべて模擬。",

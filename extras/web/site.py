@@ -58,7 +58,7 @@ def head(t):
     url = SITE + t["path"]
     alternates = "".join(f'<link rel="alternate" hreflang="{l}" href="{SITE}{p}">' for l, p in (("en", "/"), ("ja", "/ja/"), ("x-default", "/")))
     data = {"@context": "https://schema.org", "@type": "SoftwareSourceCode", "name": "Tenbyo", "url": url, "description": t["description"],
-            "codeRepository": REPO, "programmingLanguage": "C++", "runtimePlatform": "Arduino", "license": REPO + "/blob/main/LICENSE",
+            "codeRepository": REPO, "programmingLanguage": "C++", "runtimePlatform": ["Arduino", "ESP-IDF", "Linux"], "license": REPO + "/blob/main/LICENSE",
             "inLanguage": t["lang"], "image": SITE + "/og.png", "author": {"@type": "Organization", "name": "koedame", "url": "https://koeda.me/"}}
     og = {"og:type": "website", "og:site_name": "Tenbyo", "og:title": t["title"], "og:description": t["description"], "og:url": url,
           "og:locale": t["locale"], "og:image": SITE + "/og.png", "og:image:width": "1200", "og:image:height": "630", "og:image:alt": "Tenbyo"}
@@ -96,7 +96,7 @@ def markdown(t):
     bullets = lambda items: "\n".join(f"- **{a}**: {md(b)}" for a, b in items)
     s, st, a, f = t["size"], t["start"], t["agents"], t["facts"]
     out = [f"# Tenbyo", t["lead"], t["status"], f"GitHub: {REPO}", f'## {a["title"]}', a["lead"], f"```sh\n{INSTALL}\n```", md(a["other"].format(md=t["path"] + "index.md").rsplit("。" if t["japanese"] else ". ", 2 if t["japanese"] else 1)[0]) + ("。" if t["japanese"] else "."),
-           f'## {st["title"]}',
+           f'## {st["title"]}', md(st["lead"]),
            "\n".join(f"{i}. {md(x)}" for i, x in enumerate(st["steps"][:3], 1)), md(st["dark"]),
            f'## {t["components"]["title"]}']
     for name, parts in t["groups"]:

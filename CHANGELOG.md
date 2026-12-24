@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+- ESP-IDF 5.3 and later: `TenbyoIDF.h`, and the library works as a component.
+- Raspberry Pi with Linux: `TenbyoLinux.h` for `/dev/i2c-1` and buttons on GPIO.
+
 ## 0.4.0
 - Renamed from KomaUI to Tenbyo. Headers are now `Tenbyo*.h` and the namespace is `tenbyo`. No other changes to the library.
 - First public version.

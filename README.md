@@ -4,7 +4,7 @@ English | [日本語](README.ja.md)
 
 # Tenbyo
 
-**A UI kit for 128×64 monochrome OLED panels, for Arduino.**
+**A UI kit for 128×64 monochrome OLED panels, for ESP32, Raspberry Pi and Arduino.**
 
 ![Thirty small OLED screens drawn with Tenbyo: lists, switches, gauges, charts, a QR code, text entry and more](extras/images/components.png)
 
@@ -12,7 +12,7 @@ English | [日本語](README.ja.md)
 ![Panels: SSD1306, SH1106](https://img.shields.io/badge/panels-SSD1306%20%7C%20SH1106-1f6feb)
 ![License: MIT and OFL-1.1](https://img.shields.io/badge/license-MIT%20%2B%20OFL--1.1-1f6feb)
 
-[Website](https://tenbyo.koeda.me/) · [Quick start](#quick-start) · [For AI agents](#for-ai-agents) · [Components](#components) · [Whole products](#whole-products) · [Requirements](#requirements)
+[Website](https://tenbyo.koeda.me/) · [Quick start](#quick-start) · [ESP-IDF and Raspberry Pi](#esp-idf-and-raspberry-pi) · [For AI agents](#for-ai-agents) · [Components](#components) · [Whole products](#whole-products) · [Requirements](#requirements)
 
 </div>
 
@@ -21,7 +21,17 @@ English | [日本語](README.ja.md)
 Tenbyo gives you finished screen parts for 0.96" SSD1306 and 1.3" SH1106 panels, drawn for displays with no grey and tiny pixels (about 0.17 mm on a 0.96" panel). It is not another graphics library: you can keep U8g2 or Adafruit_SSD1306 as the driver. *Tenbyo* (点描, "ten-byo") is Japanese for pointillism: pictures made of dots.
 
 > [!WARNING]
-> Version 0.4.0 has not been tried on real hardware yet. Drawing and bus traffic are tested on a PC against a simulated controller, and the examples are compiled for six board targets in CI.
+> Version 0.4.0 has not been tried on real hardware yet. Drawing and bus traffic are tested on a PC against a simulated controller, and CI compiles the examples for every platform listed below.
+
+## Where it runs
+
+| Platform | Header | Start here |
+|---|---|---|
+| ESP32, ESP8266, Raspberry Pi Pico and Arduino boards, in the Arduino IDE | `TenbyoI2C.h`, `TenbyoSPI.h` | [Quick start](#quick-start) |
+| ESP32 with ESP-IDF 5.3 or later | `TenbyoIDF.h` | [ESP-IDF](#esp-idf) |
+| Raspberry Pi with Linux | `TenbyoLinux.h` | [Raspberry Pi](#raspberry-pi-with-linux) |
+
+The components and `Shell` are plain C++17 and are the same everywhere. Only the panel driver and the button reading differ.
 
 ## Highlights
 
@@ -33,7 +43,7 @@ Tenbyo gives you finished screen parts for 0.96" SSD1306 and 1.3" SH1106 panels,
 
 ## Quick start
 
-You need the Arduino IDE and a board with more than 2 KB of RAM (see [Requirements](#requirements)).
+These steps use the Arduino IDE. You need a board with more than 2 KB of RAM (see [Requirements](#requirements)).
 
 1. Download the [ZIP of this repository](https://github.com/koedame/Tenbyo/archive/refs/heads/main.zip).
 2. In the Arduino IDE, choose **Sketch → Include Library → Add .ZIP Library...** and select it.
@@ -70,6 +80,40 @@ void loop() {
 
 Everything is redrawn each frame. `show()` sends only the columns that changed.
 
+## ESP-IDF and Raspberry Pi
+
+Both headers have the same `SSD1306_I2C` and `SH1106_I2C` panels as the Arduino one, plus button reading. SPI panels and the interrupt-driven `Encoder` are for the Arduino core only; elsewhere, count the steps yourself and pass them to `keys.encoder()`.
+
+### ESP-IDF
+
+Add the library as a component of your project:
+
+```sh
+git clone https://github.com/koedame/Tenbyo components/Tenbyo
+```
+
+Add `REQUIRES Tenbyo` to `main/CMakeLists.txt`, include `TenbyoIDF.h`, and give the panel its pins: `SSD1306_I2C oled(21, 22);` (SDA, SCL). [`extras/esp-idf`](extras/esp-idf) is a complete project:
+
+```sh
+cd components/Tenbyo/extras/esp-idf
+idf.py set-target esp32
+idf.py flash
+```
+
+### Raspberry Pi with Linux
+
+Connect the panel to 3.3 V, GND, GPIO 2 (SDA) and GPIO 3 (SCL), and three buttons between GND and GPIO 17 (up), 27 (down) and 22 (OK). Then:
+
+```sh
+sudo raspi-config nonint do_i2c 0
+git clone https://github.com/koedame/Tenbyo && cd Tenbyo
+g++ -std=c++17 -O2 -Isrc src/*.cpp extras/raspberry-pi/main.cpp -o hello
+./hello
+```
+
+- I2C runs at 100 kHz by default, where a full redraw takes about 0.1 s. For 400 kHz, add `dtparam=i2c_arm_baudrate=400000` to `/boot/firmware/config.txt` and restart.
+- If the buttons cannot be read on a Raspberry Pi 5, its pins may be on another chip: `buttons.begin({17, 27, 22}, "/dev/gpiochip4")`.
+
 ## For AI agents
 
 This repository includes a skill that tells a coding agent how to build screens with Tenbyo. In Claude Code:
@@ -85,7 +129,7 @@ For other agents, copy [`skills/tenbyo/SKILL.md`](skills/tenbyo/SKILL.md) into t
 
 | | Options |
 |---|---|
-| Panel | `SSD1306_I2C`, `SH1106_I2C` (`TenbyoI2C.h`), `SSD1306_SPI`, `SH1106_SPI` (`TenbyoSPI.h`) |
+| Panel | `SSD1306_I2C`, `SH1106_I2C` (`TenbyoI2C.h`, `TenbyoIDF.h`, `TenbyoLinux.h`), `SSD1306_SPI`, `SH1106_SPI` (`TenbyoSPI.h`) |
 | Existing driver | `showU8g2()`, `showAdafruit()` (`TenbyoAdapters.h`) |
 | Input | `keys.buttons()` (3 or 4 keys), `keys.encoder()`, `keys.single()` |
 | Theme | `theme::link`, `theme::band`, `theme::quiet` |
@@ -169,7 +213,7 @@ Then `#include "ExtraFont.h"` and call `useExtraFont();` in `setup()`. Run the t
 ## Requirements
 
 - RAM: about 2 KB for the canvas and the panel driver. `Shell` brings it to about 3.3 KB, plus your screens. An Arduino Uno R3 (2 KB) cannot run it.
-- Boards: CI compiles the examples for ESP32, ESP8266 (NodeMCU), Raspberry Pi Pico (two cores), Arduino MKR Zero and Arduino Uno R4 WiFi.
+- Boards: CI compiles the examples with the Arduino core for ESP32, ESP8266 (NodeMCU), Raspberry Pi Pico (two cores), Arduino MKR Zero and Arduino Uno R4 WiFi, with ESP-IDF for ESP32 (5.3) and ESP32-S3 (6.1), and for 64-bit Arm Linux.
 - Flash: up to about 32 KB for everything, including the Latin fonts (measured for Cortex-M0+). The linker normally drops what you do not call.
 - Speed: a full redraw takes about 26 ms at 400 kHz I2C (calculated).
 
