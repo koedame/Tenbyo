@@ -1,0 +1,39 @@
+[
+  {
+    "name": "Claude Code",
+    "skill": "claude plugin marketplace add koedame/Tenbyo\nclaude plugin install koedame@Tenbyo",
+    "mcp": "claude mcp add --transport http tenbyo https://tenbyo.koeda.me/mcp"
+  },
+  {
+    "name": "Codex",
+    "skill": "codex plugin marketplace add koedame/Tenbyo\ncodex plugin add koedame@Tenbyo",
+    "mcp": "codex mcp add tenbyo --url https://tenbyo.koeda.me/mcp"
+  },
+  {
+    "name": "Gemini CLI",
+    "skill": "gemini extensions install https://github.com/koedame/Tenbyo",
+    "mcp": ""
+  },
+  {
+    "name": "GitHub Copilot CLI",
+    "skill": "copilot plugin marketplace add koedame/Tenbyo\ncopilot plugin install koedame@Tenbyo",
+    "mcp": "copilot mcp add --transport http tenbyo https://tenbyo.koeda.me/mcp"
+  },
+  {
+    "name": "GitHub Copilot (VS Code)",
+    "skill": "npx skills add koedame/Tenbyo -a github-copilot",
+    "file": ".vscode/mcp.json",
+    "mcp": "{\"servers\":{\"tenbyo\":{\"type\":\"http\",\"url\":\"https://tenbyo.koeda.me/mcp\"}}}"
+  },
+  {
+    "name": "Cursor",
+    "skill": "npx skills add koedame/Tenbyo -a cursor",
+    "file": ".cursor/mcp.json",
+    "mcp": "{\"mcpServers\":{\"tenbyo\":{\"url\":\"https://tenbyo.koeda.me/mcp\"}}}"
+  },
+  {
+    "name": "OpenCode",
+    "skill": "npx skills add koedame/Tenbyo -a opencode",
+    "mcp": "opencode mcp add tenbyo --url https://tenbyo.koeda.me/mcp"
+  }
+]

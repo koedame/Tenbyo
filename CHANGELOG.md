@@ -3,6 +3,7 @@
 ## Unreleased
 - ESP-IDF 5.3 and later: `TenbyoIDF.h`, and the library works as a component.
 - Raspberry Pi with Linux: `TenbyoLinux.h` for `/dev/i2c-1` and buttons on GPIO.
+- MCP server at `https://tenbyo.koeda.me/mcp`, a Gemini CLI extension, and setup for Codex, GitHub Copilot, Cursor and OpenCode.
 
 ## 0.4.0
 - Renamed from KomaUI to Tenbyo. Headers are now `Tenbyo*.h` and the namespace is `tenbyo`. No other changes to the library.

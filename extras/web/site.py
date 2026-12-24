@@ -3,7 +3,7 @@
 
 Preview: python3 extras/web/site.py && python3 -m http.server -d extras/web/dist
 """
-import html, json, re, shutil
+import hashlib, html, json, re, shutil
 from datetime import date
 from pathlib import Path
 
@@ -11,7 +11,9 @@ WEB = Path(__file__).resolve().parent
 OUT = WEB / "dist"
 SITE = "https://tenbyo.koeda.me"
 REPO = "https://github.com/koedame/Tenbyo"
-INSTALL = "claude plugin marketplace add koedame/Tenbyo\nclaude plugin install koedame@Tenbyo"
+MCP = SITE + "/mcp"
+ROOT = WEB.parent.parent
+AGENTS = json.loads((WEB / "agents.json").read_text("utf-8"))
 TYPE = (8, 10, 17, 27)
 esc = html.escape
 
@@ -54,6 +56,16 @@ def grid(t):
     return out
 
 
+def agents(t):
+    a, out = t["agents"], ""
+    block = lambda id, title, text, code: (f'<div><h3>{title}</h3>' + (f"<p>{text}</p>" if text else "") + (
+        f'<pre class="board-code" id="{id}" tabindex="0">{esc(code, False)}</pre><button type="button" class="button" data-copy="{id}">{a["copy"]}</button>' if code else "") + "</div>")
+    for i, x in enumerate(AGENTS):
+        note = a["file"].format(f'<code>{x["file"]}</code>') if "file" in x else "" if x["mcp"] else a["included"]
+        out += f'<div class="agent"{" hidden" if i else ""}>{block(f"skill{i}", a["skill"], "", x["skill"])}{block(f"mcp{i}", a["server"], note, x["mcp"])}</div>'
+    return out
+
+
 def head(t):
     url = SITE + t["path"]
     alternates = "".join(f'<link rel="alternate" hreflang="{l}" href="{SITE}{p}">' for l, p in (("en", "/"), ("ja", "/ja/"), ("x-default", "/")))
@@ -74,10 +86,10 @@ def page(t):
     kinds = "".join(f'<div><span>{n}</span><i class="px{px}"></i><span>{px * .17:.1f}mm</span></div>' for n, px in zip(s["type"], TYPE))
     select = lambda items: "".join(f'<option value="{i}">{x}</option>' for i, x in enumerate(items))
     built = {
-        "head": head(t), "grid": grid(t), "keypads": keypads(t["keys"]), "plan": plan, "type": kinds, "install": INSTALL, "repo": REPO,
+        "head": head(t), "grid": grid(t), "keypads": keypads(t["keys"]), "plan": plan, "type": kinds, "agents.names": select([x["name"] for x in AGENTS]), "agents.blocks": agents(t), "repo": REPO,
         "size.rules": rules(s["rules"]), "settings.rules": rules(t["settings"]["rules"]), "settings.code": esc(t["settings"]["code"], False),
         "steps": "".join(f"<li>{x}</li>" for x in st["steps"]), "panels": select(st["panels"]), "inputs": select(t["options"]["input"][1]),
-        "agents.other": a["other"].format(md=t["path"] + "index.md"), "facts": rules(t["facts"]["items"]),
+        "agents.other": a["other"].format(mcp=f"<code>{MCP}</code>"), "agents.markdown": a["markdown"].format(md=t["path"] + "index.md"), "facts": rules(t["facts"]["items"]),
         "text": json.dumps({k: t[k] for k in ("japanese", "copied", "selected")}, ensure_ascii=False),
         **{"options." + k: options(t, k) for k in t["options"]},
     }
@@ -95,7 +107,14 @@ def markdown(t):
                                        re.sub(r'<a href="([^"]+)">(.*?)</a>', lambda m: f"[{m[2]}]({SITE + m[1] if m[1][0] == '/' else m[1]})", s)))
     bullets = lambda items: "\n".join(f"- **{a}**: {md(b)}" for a, b in items)
     s, st, a, f = t["size"], t["start"], t["agents"], t["facts"]
-    out = [f"# Tenbyo", t["lead"], t["status"], f"GitHub: {REPO}", f'## {a["title"]}', a["lead"], f"```sh\n{INSTALL}\n```", md(a["other"].format(md=t["path"] + "index.md").rsplit("。" if t["japanese"] else ". ", 2 if t["japanese"] else 1)[0]) + ("。" if t["japanese"] else "."),
+    setup = []
+    for x in AGENTS:
+        code = lambda text, kind: f"```{kind}\n{text}\n```"
+        setup += [f'### {x["name"]}', a["skill"] + ":", code(x["skill"], "sh")]
+        if not x["mcp"]: setup.append(a["included"])
+        elif "file" in x: setup += [a["server"] + ": " + a["file"].format(f'`{x["file"]}`'), code(x["mcp"], "json")]
+        else: setup += [a["server"] + ":", code(x["mcp"], "sh")]
+    out = [f"# Tenbyo", t["lead"], t["status"], f"GitHub: {REPO}", f'## {a["title"]}', a["lead"], *setup, md(a["other"].format(mcp=f"`{MCP}`")),
            f'## {st["title"]}', md(st["lead"]),
            "\n".join(f"{i}. {md(x)}" for i, x in enumerate(st["steps"][:3], 1)), md(st["dark"]),
            f'## {t["components"]["title"]}']
@@ -106,10 +125,55 @@ def markdown(t):
     return "\n\n".join(out) + "\n"
 
 
+FILES = {
+    "skills/tenbyo/SKILL.md": "How to build screens with Tenbyo. Read it first",
+    "README.md": "Installation, wiring, every component and the requirements",
+    "src/Tenbyo.h": "Canvas, Keys, themes, icons and most components",
+    "src/TenbyoEntry.h": "Editors for time, IP address, PIN and text",
+    "src/TenbyoShell.h": "Screen stack, alerts, idle stages and settings pages from a table",
+    "src/TenbyoQR.h": "QR codes",
+    "src/TenbyoInput.h": "Buttons and rotary encoder on the Arduino core",
+    "src/TenbyoI2C.h": "I2C panels on the Arduino core",
+    "src/TenbyoSPI.h": "SPI panels on the Arduino core",
+    "src/TenbyoIDF.h": "I2C panels and buttons on ESP-IDF",
+    "src/TenbyoLinux.h": "I2C panels and buttons on a Raspberry Pi with Linux",
+    "src/TenbyoAdapters.h": "Drawing through U8g2 or Adafruit_SSD1306",
+    "src/TenbyoPanel.h": "The panel protocol, for writing another driver",
+    "examples/HelloMenu/HelloMenu.ino": "One screen with three buttons",
+    "examples/RotaryEncoder/RotaryEncoder.ino": "Input from a rotary encoder",
+    "examples/OneButton/OneButton.ino": "Input from a single button",
+    "examples/Station/Station.ino": "A whole product with Shell: the sketch",
+    "examples/Station/App.h": "A whole product with Shell: the screens and settings",
+    "examples/Gallery/Demos.h": "Every component drawn once",
+    "extras/esp-idf/main/main.cpp": "A first program for ESP-IDF",
+    "extras/raspberry-pi/main.cpp": "A first program for a Raspberry Pi with Linux",
+}
+
+
+def mcp_data(en):
+    """What the MCP server in worker/ answers with, as one file that is bundled with it."""
+    skill, files = next(iter(FILES)), []
+    for path, description in FILES.items():
+        raw = (ROOT / path).read_bytes()
+        files.append({"path": path, "description": description, "mimeType": "text/markdown" if path.endswith(".md") else "text/x-c++",
+                      "uri": "skill://tenbyo/SKILL.md" if path == skill else f"https://raw.githubusercontent.com/koedame/Tenbyo/main/{path}",
+                      "size": len(raw), "sha256": hashlib.sha256(raw).hexdigest(), "text": raw.decode("utf-8")})
+    front = dict(line.split(": ", 1) for line in files[0]["text"].split("---")[1].strip().split("\n"))
+    version = re.search(r"^version=(.+)$", (ROOT / "library.properties").read_text("utf-8"), re.M)[1]
+    parts = [{"name": n, "group": g, "description": d, "code": c} for g, items in en["groups"] for _, n, d, c in items]
+    return {"version": version, "components": parts, "files": files, "skill": {"path": skill, "frontmatter": front}}
+
+
 def main():
     en, ja = (json.loads((WEB / "text" / f"{l}.json").read_text("utf-8")) for l in ("en", "ja"))
     drop = lambda t: shape({k: v for k, v in t.items() if k != "japanese"})
     if drop(en) != drop(ja): raise SystemExit("text/en.json and text/ja.json do not have the same entries")
+    data = mcp_data(en)
+    if json.loads((ROOT / "gemini-extension.json").read_text("utf-8"))["version"] != data["version"]: raise SystemExit("gemini-extension.json has another version than library.properties")
+    for name in ("README.md", "README.ja.md"):
+        missing = [c for x in AGENTS for c in (x["skill"] + "\n" + x["mcp"]).split("\n") if c and c not in (ROOT / name).read_text("utf-8")]
+        if missing: raise SystemExit(f"{name} does not have: " + "; ".join(missing))
+    (WEB / "worker/data.json").write_text(json.dumps(data, ensure_ascii=False), "utf-8")
     shutil.rmtree(OUT, ignore_errors=True)
     shutil.copytree(WEB / "static", OUT)
     for name in ("style.css", "app.js", "sketch.js", "kit.js"): shutil.copy(WEB / name, OUT)
@@ -128,6 +192,7 @@ def main():
 - [Overview]({SITE}/index.md): installation, every component with its call, layout rules and requirements
 - [Overview in Japanese]({SITE}/ja/index.md)
 - [Skill for coding agents](https://raw.githubusercontent.com/koedame/Tenbyo/main/skills/tenbyo/SKILL.md): how to build screens with Tenbyo
+- MCP server, read-only, no sign-in: {MCP}
 - [README](https://raw.githubusercontent.com/koedame/Tenbyo/main/README.md)
 - [Source code]({REPO})
 """, "utf-8")

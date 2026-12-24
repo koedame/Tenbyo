@@ -116,14 +116,26 @@ g++ -std=c++17 -O2 -Isrc src/*.cpp extras/raspberry-pi/main.cpp -o hello
 
 ## For AI agents
 
-This repository includes a skill that tells a coding agent how to build screens with Tenbyo. In Claude Code:
+Give your coding agent the skill, which teaches it how to build screens with Tenbyo, and the MCP server, where it can look things up. Either works without the other.
 
-```sh
-claude plugin marketplace add koedame/Tenbyo
-claude plugin install koedame@Tenbyo
-```
+| Agent | Skill | MCP server |
+|---|---|---|
+| Claude Code | `claude plugin marketplace add koedame/Tenbyo`<br>`claude plugin install koedame@Tenbyo` | `claude mcp add --transport http tenbyo https://tenbyo.koeda.me/mcp` |
+| Codex | `codex plugin marketplace add koedame/Tenbyo`<br>`codex plugin add koedame@Tenbyo` | `codex mcp add tenbyo --url https://tenbyo.koeda.me/mcp` |
+| Gemini CLI | `gemini extensions install https://github.com/koedame/Tenbyo` | Included in the extension |
+| GitHub Copilot CLI | `copilot plugin marketplace add koedame/Tenbyo`<br>`copilot plugin install koedame@Tenbyo` | `copilot mcp add --transport http tenbyo https://tenbyo.koeda.me/mcp` |
+| GitHub Copilot (VS Code) | `npx skills add koedame/Tenbyo -a github-copilot` | In `.vscode/mcp.json`: `{"servers":{"tenbyo":{"type":"http","url":"https://tenbyo.koeda.me/mcp"}}}` |
+| Cursor | `npx skills add koedame/Tenbyo -a cursor` | In `.cursor/mcp.json`: `{"mcpServers":{"tenbyo":{"url":"https://tenbyo.koeda.me/mcp"}}}` |
+| OpenCode | `npx skills add koedame/Tenbyo -a opencode` | `opencode mcp add tenbyo --url https://tenbyo.koeda.me/mcp` |
 
-For other agents, copy [`skills/tenbyo/SKILL.md`](skills/tenbyo/SKILL.md) into the agent's skills directory.
+- **Other agents:** `npx skills add koedame/Tenbyo` asks which agents to install the skill for. By hand, copy [`skills/tenbyo`](skills/tenbyo/SKILL.md) to `~/.agents/skills/`, which many agents read.
+- **ChatGPT, the Claude apps and other MCP clients:** add `https://tenbyo.koeda.me/mcp` as a custom server. It is read-only (Streamable HTTP) and needs no sign-in.
+
+| MCP tool | What it returns |
+|---|---|
+| `list_components` | The 30 components, with the code that draws each |
+| `get_file` | A header, an example, this README or the skill |
+| `get_starter` | A first program for your platform, panel, input and theme |
 
 ## Pick your variant
 

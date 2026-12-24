@@ -26,6 +26,11 @@ jobs:
           for s in "$RUNNER_TEMP"/sketches/*.ino; do
             g++ -std=c++17 -Wall -Wextra -Werror -fsyntax-only -Iextras/test/mock -Isrc -include Arduino.h -x c++ "$s"
           done
+          for s in "$RUNNER_TEMP"/sketches/*.cpp; do
+            g++ -std=c++17 -Wall -Wextra -Werror -fsyntax-only -Isrc "$s"
+          done
+      - name: Test the MCP server
+        run: node --test extras/web/worker/test.mjs
   raspberry-pi:
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 15

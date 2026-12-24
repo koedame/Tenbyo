@@ -88,8 +88,16 @@
   "dark": "何も映らないときは配線を確かめ、次に別のI2Cアドレスを試す: <code>SSD1306_I2C oled(Wire, 0x3D);</code>"
  },
  "agents": {
-  "title": "AIエージェントで使う", "lead": "Tenbyoでの画面の作り方をエージェントに教えるスキルが、リポジトリに入っている。Claude Codeでの入れ方:",
-  "copy": "コマンドをコピー", "other": "ほかのエージェントでは、<a href=\"https://github.com/koedame/Tenbyo/blob/main/skills/tenbyo/SKILL.md\">SKILL.md</a>をスキルのディレクトリに置く。このページは<a href=\"{md}\">Markdown</a>でも読める。"
+   "title": "AIエージェントで使う",
+   "lead": "スキルは、Tenbyoでの画面の作り方をエージェントに教える。MCPサーバーからは、部品・ヘッダー・例を調べたり、ボードとパネルに合う最初のプログラムを取り出したりできる。",
+   "pick": "使うエージェント",
+   "skill": "スキル",
+   "server": "MCPサーバー",
+   "file": "{}に追加する。",
+   "included": "拡張機能に含まれている。",
+   "copy": "コピー",
+   "other": "ChatGPTやClaudeのアプリなど、ほかのMCPクライアントには{mcp}をカスタムサーバーとして登録する。読み取り専用で、サインインは要らない。スキルを読むほかのエージェントでは<code>npx skills add koedame/Tenbyo</code>を使う。",
+   "markdown": "このページは<a href=\"{md}\">Markdown</a>でも読める。"
  },
  "facts": {"title": "前提", "items": [
   ["RAM 約2〜4KB", "部品だけなら約2KB、画面遷移まで使うと約3.3KBと各画面の分。Arduino Uno R3(2KB)では動かない。"],

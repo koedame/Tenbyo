@@ -30,8 +30,9 @@
 
 <section class="band after" id="agents"><div class="in">
  <h2>{{agents.title}}</h2><p class="lead">{{agents.lead}}</p>
- <pre class="board-code" id="install" tabindex="0">{{install}}</pre><button type="button" class="button" data-copy="install">{{agents.copy}}</button>
- <p class="lead">{{agents.other}}</p>
+ <div class="pick"><label>{{agents.pick}}<select id="agent">{{agents.names}}</select></label></div>
+ {{agents.blocks}}
+ <p class="lead">{{agents.other}}</p><p class="lead">{{agents.markdown}}</p>
 </div></section>
 
 <section class="band dark" id="components"><div class="in">
