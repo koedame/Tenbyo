@@ -4,5 +4,5 @@
   "type": "module",
   "description": "Deploys the website. Only the deploy tool is here.",
   "scripts": { "deploy": "python3 site.py && wrangler deploy" },
-  "devDependencies": { "wrangler": "4.172.1" }
+  "devDependencies": { "wrangler": "4.175.0" }
 }
