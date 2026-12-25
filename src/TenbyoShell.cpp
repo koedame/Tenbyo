@@ -119,12 +119,15 @@ void Form::input(Shell& sh) {
   const Setting& s = s_[edit_];
   Entry e = k.back ? Entry::Cancelled : k.ok ? Entry::Done : Entry::Editing;
   switch (s.type) {
-    case Setting::Number: v_ += k.value * s.step; if (v_ < s.lo) v_ = s.lo; if (v_ > s.hi) v_ = s.hi; break;
+    case Setting::Number:
+      if (k.upOnly && k.value > 0 && v_ >= s.hi) v_ = s.lo;   // one button cannot go down: past the top is the bottom
+      else { v_ += k.value * s.step; if (v_ < s.lo) v_ = s.lo; if (v_ > s.hi) v_ = s.hi; }
+      break;
     case Setting::Choice: options_.move(k.step, s.hi); break;
     case Setting::Time: e = fields_.update(k); break;
     case Setting::Text: e = text_.update(k); break;
     case Setting::Action:                                  // holding must not count as Back
-      e = k.step ? Entry::Cancelled : Entry::Editing;
+      e = k.step || (k.back && !k.okHeld) ? Entry::Cancelled : Entry::Editing;   // the Back of a long press comes with OK still held
       if (hold_.update(k.okHeld, sh.dt)) { edit_ = -1; s.run(sh); return; }
       break;
     default: break;
@@ -139,9 +142,7 @@ void Form::draw(Shell& sh) {
     switch (s.type) {
       case Setting::Number: shown_ = approach(shown_, v_, sh.dt, 60); ruler(c, shown_, s.lo, s.hi, s.step, s.unit, s.decimals); break;
       case Setting::Choice: {
-        Item it[MaxRows]; int n = s.hi < MaxRows ? s.hi : MaxRows;
-        for (int i = 0; i < n; i++) it[i] = Item(s.names[i]).radio(i == *(int*)s.data);
-        options_.draw(c, it, n, sh.dt); break;
+        options_.draw(c, [](int i, const void* p) { const Setting& t = *static_cast<const Setting*>(p); return Item(t.names[i]).radio(i == *(int*)t.data); }, &s, s.hi, sh.dt); break;
       }
       case Setting::Time: fields_.draw(c, sh.dt); break;
       case Setting::Text: text_.draw(c, sh.dt); break;

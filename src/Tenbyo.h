@@ -104,6 +104,7 @@ struct Keys {
   bool ok = false, back = false;
   bool okHeld = false;   // feed this to Hold
   bool any = false;      // something is pressed or turned
+  bool upOnly = false;   // one button: a value can only go up, so an editor at its top should wrap
   // Up / Down / OK. Up and Down repeat while held. Holding OK for 500ms is back.
   void buttons(bool up, bool down, bool ok, float dtMs);
   // Up / Down / OK / Back on four keys. Holding OK does nothing extra.
@@ -150,6 +151,7 @@ class List {
   void move(int d, int count);            // wraps around
   void reset(int s = 0) { sel = s; first_ = true; }
   void draw(Canvas& c, const Item* items, int count, float dtMs);
+  void draw(Canvas& c, Item (*at)(int, const void*), const void* ctx, int count, float dtMs);   // a long list: asks only for the rows on screen
  private:
   float pos_ = 0, top_ = 0, still_ = 0;   // a long selected label scrolls once it has rested
   int was_ = 0;

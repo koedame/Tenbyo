@@ -239,6 +239,9 @@ void toggle(Canvas& c, int x, int y, bool on) {
 
 void List::move(int d, int n) { if (n > 0) sel = ((sel + d) % n + n) % n; }
 void List::draw(Canvas& c, const Item* it, int n, float dt) {
+  draw(c, [](int i, const void* p) { return static_cast<const Item*>(p)[i]; }, it, n, dt);
+}
+void List::draw(Canvas& c, Item (*at)(int, const void*), const void* ctx, int n, float dt) {
   const int vis = BodyH / RowH;
   if (n <= 0) return;
   if (sel >= n) sel = n - 1;
@@ -257,15 +260,16 @@ void List::draw(Canvas& c, const Item* it, int n, float dt) {
   for (int i = 0; i < n; i++) {
     int y = HeadH + rnd((i - top_) * RowH);
     if (y <= HeadH - RowH || y >= Height) continue;
+    const Item it = at(i, ctx);
     c.setClip(was); c.clipInside(0, HeadH, Width, BodyH);
     int x = marker ? 5 : 3, r = BAR_W;
-    if (it[i].icon != Icon::None) { c.icon(x, y + 2, it[i].icon); x += 12; }
-    if (it[i].toggle) { toggle(c, 100, y + 2, *it[i].toggle); r = 98; }
-    else if (it[i].value) r = c.textR(115, y + 1, it[i].value) - 2;
-    else if (it[i].mark != Icon::None) { c.icon(107, y + 2, it[i].mark); r = 105; }
+    if (it.icon != Icon::None) { c.icon(x, y + 2, it.icon); x += 12; }
+    if (it.toggle) { toggle(c, 100, y + 2, *it.toggle); r = 98; }
+    else if (it.value) r = c.textR(115, y + 1, it.value) - 2;
+    else if (it.mark != Icon::None) { c.icon(107, y + 2, it.mark); r = 105; }
     c.setClip(was); c.clipInside(0, HeadH, r, BodyH);   // the value wins over a long label
-    if (i == sel) marquee(c, x, y + 1, r - x - 1, it[i].label, still_);
-    else c.text(x, y + 1, it[i].label);
+    if (i == sel) marquee(c, x, y + 1, r - x - 1, it.label, still_);
+    else c.text(x, y + 1, it.label);
   }
   c.setClip(was); c.clipInside(0, HeadH, Width, BodyH);
   const int th = imax(8, BodyH * vis / imax(n, vis));
@@ -647,12 +651,13 @@ void Keys::steps(bool u, bool d, float dt) {
   pu_ = u; pd_ = d;
 }
 void Keys::buttons(bool u, bool d, bool o, float dt) {
-  ok = back = false;
+  ok = back = false; upOnly = false;
   any = u || d || o;
   steps(u, d, dt);
   push(o, dt);
 }
 void Keys::buttons(bool u, bool d, bool o, bool b, float dt) {
+  upOnly = false;
   any = u || d || o || b;
   steps(u, d, dt);
   ok = !o && po_;                          // on release, like the three-button mode
@@ -660,13 +665,13 @@ void Keys::buttons(bool u, bool d, bool o, bool b, float dt) {
   okHeld = o; po_ = o; pb_ = b;
 }
 void Keys::encoder(int n, bool o, float dt) {
-  ok = back = false;
+  ok = back = false; upOnly = false;
   step = value = (int8_t)(n > 100 ? 100 : n < -100 ? -100 : n);
   any = n || o;
   push(o, dt);
 }
 void Keys::single(bool b, float dt) {
-  step = value = 0; ok = back = false;
+  step = value = 0; ok = back = false; upOnly = true;
   any = b;
   if (b) {
     to_ = po_ ? to_ + dt : 0;
