@@ -36,7 +36,7 @@ ESP32、Raspberry Pi、Arduinoで使える、128×64の1bit OLED(0.96インチSS
 git clone https://github.com/koedame/Tenbyo components/Tenbyo
 ```
 
-`main/CMakeLists.txt` に `REQUIRES Tenbyo` を足し、`TenbyoIDF.h` を読み込んで、`SSD1306_I2C oled(21, 22);` のようにSDA、SCLの順でピンを渡す。[`extras/esp-idf`](extras/esp-idf) がそのまま書き込める見本。
+`main/CMakeLists.txt` に `REQUIRES Tenbyo esp_timer` を足し(`esp_timer` は見本がフレームの時間を測るのに使う)、`TenbyoIDF.h` を読み込んで、`SSD1306_I2C oled(21, 22);` のようにSDA、SCLの順でピンを渡す。[`extras/esp-idf`](extras/esp-idf) がそのまま書き込める見本。
 
 ### Raspberry Pi(Linux)
 
@@ -94,6 +94,8 @@ I2Cは標準で100kHzで、全画面の書き換えに約0.1秒かかる。400kH
 pip install pillow fonttools brotli
 python3 extras/mkfont.py -o MySketch/ExtraFont.h MySketch/MySketch.ino
 ```
+
+Raspberry Pi OSのように `pip` が `externally-managed-environment` で止まる環境では、先に `python3 -m venv .venv && . .venv/bin/activate` を実行してから、上の2行を実行する。
 
 スケッチで `#include "ExtraFont.h"` し、`setup()` で `useExtraFont();` を呼ぶ。文言を変えたら再実行する。未収録の文字は四角の枠になる。漢字は8pxでは判読できないため、10pxだけを生成する。
 

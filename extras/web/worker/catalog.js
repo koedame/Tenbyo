@@ -11,6 +11,7 @@ const NATIVE = {
     before: '\n  int64_t last',
     notes: [
       'Needs ESP-IDF 5.3 or later. Clone https://github.com/koedame/Tenbyo as components/Tenbyo in the project and save the code as main/main.cpp.',
+      'In main/CMakeLists.txt, set SRCS "main.cpp" and REQUIRES Tenbyo esp_timer.',
       'Build with: idf.py set-target <chip>, then idf.py build.',
     ],
   },

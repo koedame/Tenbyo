@@ -89,7 +89,7 @@ Add the library as a component of your project:
 git clone https://github.com/koedame/Tenbyo components/Tenbyo
 ```
 
-Add `REQUIRES Tenbyo` to `main/CMakeLists.txt`, include `TenbyoIDF.h`, and give the panel its pins: `SSD1306_I2C oled(21, 22);` (SDA, SCL). [`extras/esp-idf`](extras/esp-idf) is a complete project:
+Add `REQUIRES Tenbyo esp_timer` to `main/CMakeLists.txt` (the examples time their frames with `esp_timer`), include `TenbyoIDF.h`, and give the panel its pins: `SSD1306_I2C oled(21, 22);` (SDA, SCL). [`extras/esp-idf`](extras/esp-idf) is a complete project:
 
 ```sh
 cd components/Tenbyo/extras/esp-idf
@@ -217,6 +217,8 @@ The built-in font covers Latin-1. For anything else, collect only the characters
 pip install pillow fonttools brotli
 python3 extras/mkfont.py -o MySketch/ExtraFont.h MySketch/MySketch.ino
 ```
+
+If `pip` stops with `externally-managed-environment`, as it does on Raspberry Pi OS, run `python3 -m venv .venv && . .venv/bin/activate` first and then the two commands above.
 
 Then `#include "ExtraFont.h"` and call `useExtraFont();` in `setup()`. Run the tool again after changing text. A missing character is drawn as an empty box. Right-to-left and combining scripts are not supported.
 

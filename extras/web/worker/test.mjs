@@ -58,6 +58,14 @@ test('when a starter is asked for, it has the panel, input and theme that were c
   }
 });
 
+test('when the ESP-IDF setup is described, it requires the same components as the example project', async () => {
+  const requires = read('extras/esp-idf/main/CMakeLists.txt').match(/REQUIRES ([\w ]+)\)/)[1];
+  const { starter } = await import('./catalog.js');
+  const { notes } = starter({ platform: 'esp-idf', panel: 'ssd1306_i2c' });
+  assert.ok(notes.join('\n').includes(`REQUIRES ${requires}.`), `get_starter does not say REQUIRES ${requires}`);
+  for (const readme of ['README.md', 'README.ja.md']) assert.ok(read(readme).includes(`\`REQUIRES ${requires}\``), `${readme} does not say REQUIRES ${requires}`);
+});
+
 test('when a tool gets arguments it cannot use, it says which values it takes', async () => {
   for (const [name, args, part] of [
     ['get_starter', { platform: 'esp-idf', panel: 'ssd1306_spi' }, 'ssd1306_i2c or sh1106_i2c'],
