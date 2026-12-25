@@ -130,6 +130,7 @@ Give your coding agent the skill, which teaches it how to build screens with Ten
 
 - **Other agents:** `npx skills add koedame/Tenbyo` asks which agents to install the skill for. By hand, copy [`skills/tenbyo`](skills/tenbyo/SKILL.md) to `~/.agents/skills/`, which many agents read.
 - **ChatGPT, the Claude apps and other MCP clients:** add `https://tenbyo.koeda.me/mcp` as a custom server. It is read-only (Streamable HTTP) and needs no sign-in.
+- **Without MCP:** [`llms.txt`](https://tenbyo.koeda.me/llms.txt) lists the docs for agents, and the website has Markdown versions of its pages: [`/index.md`](https://tenbyo.koeda.me/index.md) in English and [`/ja/index.md`](https://tenbyo.koeda.me/ja/index.md) in Japanese.
 
 | MCP tool | What it returns |
 |---|---|

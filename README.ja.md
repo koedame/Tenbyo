@@ -69,6 +69,7 @@ I2Cは標準で100kHzで、全画面の書き換えに約0.1秒かかる。400kH
 
 - **ほかのエージェント:** `npx skills add koedame/Tenbyo` で、スキルを入れるエージェントを選べる。手で入れるなら、[`skills/tenbyo`](skills/tenbyo/SKILL.md) を `~/.agents/skills/` に置く。
 - **ChatGPT、Claudeのアプリ、ほかのMCPクライアント:** `https://tenbyo.koeda.me/mcp` をカスタムサーバーとして登録する。読み取り専用で、サインインは要らない。
+- **MCPを使わないとき:** [`llms.txt`](https://tenbyo.koeda.me/llms.txt) にエージェント向けの文書の一覧がある。サイトのページにはMarkdown版もある: 英語は[`/index.md`](https://tenbyo.koeda.me/index.md)、日本語は[`/ja/index.md`](https://tenbyo.koeda.me/ja/index.md)。
 
 | MCPの道具 | 返すもの |
 |---|---|

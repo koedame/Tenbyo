@@ -91,6 +91,15 @@ export const TOOLS = [
       required: ['path'],
       additionalProperties: false,
     },
+    outputSchema: {
+      type: 'object',
+      properties: {
+        path: { type: 'string', description: 'The path that was asked for.' },
+        mimeType: { type: 'string' },
+        text: { type: 'string', description: 'The whole file.' },
+      },
+      required: ['path', 'mimeType', 'text'],
+    },
     annotations: ANNOTATIONS,
   },
   {
@@ -117,6 +126,14 @@ export const TOOLS = [
       },
       required: ['platform', 'panel'],
       additionalProperties: false,
+    },
+    outputSchema: {
+      type: 'object',
+      properties: {
+        code: { type: 'string', description: 'The complete program.' },
+        notes: { type: 'array', items: { type: 'string' }, description: 'What to do with the code: install, build, wiring.' },
+      },
+      required: ['code', 'notes'],
     },
     annotations: ANNOTATIONS,
   },
@@ -155,10 +172,13 @@ export function callTool(name, rawArgs) {
   if (!tool) return null;
   try {
     const args = validate(tool.inputSchema, rawArgs);
-    if (name === 'get_file') return { content: [text(FILES.get(args.path).text)] };
+    if (name === 'get_file') {
+      const { path, mimeType, text: body } = FILES.get(args.path);
+      return { content: [text(body)], structuredContent: { path, mimeType, text: body } };
+    }
     if (name === 'get_starter') {
       const { code, notes } = starter(args);
-      return { content: [text(code), text(notes.map((n) => `- ${n}`).join('\n'))] };
+      return { content: [text(code), text(notes.map((n) => `- ${n}`).join('\n'))], structuredContent: { code, notes } };
     }
     const components = data.components.filter((c) => !args.group || c.group === args.group);
     return {
