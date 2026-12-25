@@ -45,14 +45,16 @@ class Shell {
   Power power() const;
   void frame(float dtMs);
   // Sends the frame and applies contrast and panel power. For the panels in TenbyoI2C.h / TenbyoSPI.h.
-  template <class P> void show(P& panel) {
+  // Returns false if a send failed; the next call repeats it.
+  template <class P> bool show(P& panel) {
     Power p = power(); int want = p == Power::Off ? -1 : p == Power::Active ? contrast : contrast / 8;
+    bool ok = true;
     if (want != sent_) {
-      if (want < 0) panel.power(false);
-      else { panel.contrast((uint8_t)want); if (sent_ == -1) panel.power(true); }
-      sent_ = want;
+      bool done = want < 0 ? panel.power(false) : panel.contrast((uint8_t)want) && (sent_ != -1 || panel.power(true));
+      if (done) sent_ = want; else ok = false;
     }
-    if (p != Power::Off) panel.show(c);
+    if (p != Power::Off && !panel.show(c)) ok = false;
+    return ok;
   }
  private:
   static constexpr int Max = 8;

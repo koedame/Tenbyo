@@ -8,6 +8,7 @@ using namespace tenbyo;
 enum { I2C_FD = 1001, CHIP_FD, LINE_FD };
 static FakePanel ram;
 static bool answers = true;
+static int passes = 0, failures = 0;     // let `passes` writes through, then fail the next `failures`
 static int address = 0, closed = 0;
 static size_t longest = 0;
 static uint64_t down = 0, flags = 0;
@@ -33,6 +34,8 @@ int __wrap_ioctl(int fd, unsigned long request, ...) {
 }
 ssize_t __wrap_write(int fd, const void* data, size_t n) {
   if (fd != I2C_FD || !answers) return -1;
+  if (passes > 0) passes--;
+  else if (failures > 0) { failures--; return -1; }
   auto* b = (const uint8_t*)data;
   if (n > longest) longest = n;
   if (b[0] == 0x40) for (size_t i = 1; i < n; i++) ram.data(b[i]);
@@ -56,9 +59,22 @@ template <class P> static int draws(bool sh) {
   return 0;
 }
 
+template <class P> static int recovers(bool sh) {
+  Canvas a, b; header(a, "Before"); a.rect(10, 30, 40, 20); header(b, "After"); b.rect(60, 12, 50, 40);
+  for (int k = 0; k < 24; k++) {
+    ram = FakePanel(); ram.sh = sh; passes = failures = 0;
+    P oled; CHECK(oled.begin()); CHECK(oled.show(a)); CHECK(ram.equals(a.buf));
+    passes = k; failures = 1; oled.show(b); passes = failures = 0;
+    CHECK(oled.show(b)); CHECK(ram.equals(b.buf));
+  }
+  return 0;
+}
+
 int main() {
   if (draws<SSD1306_I2C>(false) || draws<SH1106_I2C>(true)) return 1;
   CHECK(closed == 2); CHECK(longest == 1 + 128);
+  if (recovers<SSD1306_I2C>(false) || recovers<SH1106_I2C>(true)) return 1;
+  { LinuxI2C bus; uint8_t big[Width + 1] = {}; CHECK(bus.probe()); CHECK(bus.data(big, Width)); CHECK(!bus.data(big, Width + 1)); CHECK(!bus.command(big, Width + 1)); }
   answers = false; { SSD1306_I2C oled; CHECK(!oled.begin()); } answers = true;
   { SSD1306_I2C oled("/dev/none"); CHECK(!oled.begin()); }
   { SSD1306_I2C oled("/dev/i2c-1", 0x3D); CHECK(oled.begin()); CHECK(address == 0x3D); }

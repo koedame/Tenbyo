@@ -29,16 +29,16 @@ class IdfI2C {
     }
     return i2c_master_probe(bus_, address_, 100) == ESP_OK;
   }
-  void command(const uint8_t* c, int n) { send(0x00, c, n); }
-  void data(const uint8_t* d, int n) { send(0x40, d, n); }
+  bool command(const uint8_t* c, int n) { return send(0x00, c, n); }
+  bool data(const uint8_t* d, int n) { return send(0x40, d, n); }
 
  private:
-  void send(uint8_t kind, const uint8_t* d, int n) {
+  bool send(uint8_t kind, const uint8_t* d, int n) {
     uint8_t frame[1 + Width];
-    if (n > Width) return;
+    if (!device_ || n < 0 || n > Width) return false;
     frame[0] = kind;
     memcpy(frame + 1, d, (size_t)n);
-    i2c_master_transmit(device_, frame, (size_t)n + 1, 100);
+    return i2c_master_transmit(device_, frame, (size_t)n + 1, 100) == ESP_OK;
   }
   int sda_, scl_;
   uint32_t hz_;

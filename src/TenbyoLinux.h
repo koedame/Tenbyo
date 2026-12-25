@@ -21,13 +21,13 @@ class LinuxI2C {
     const uint8_t nop = 0xE3;
     return send(0x00, &nop, 1);
   }
-  void command(const uint8_t* c, int n) { send(0x00, c, n); }
-  void data(const uint8_t* d, int n) { send(0x40, d, n); }
+  bool command(const uint8_t* c, int n) { return send(0x00, c, n); }
+  bool data(const uint8_t* d, int n) { return send(0x40, d, n); }
 
  private:
   bool send(uint8_t kind, const uint8_t* d, int n) {
     uint8_t frame[1 + Width];
-    if (n > Width) return false;
+    if (n < 0 || n > Width) return false;
     frame[0] = kind;
     memcpy(frame + 1, d, (size_t)n);
     return write(fd_, frame, (size_t)n + 1) == n + 1;
