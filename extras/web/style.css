@@ -15,6 +15,7 @@ button{font:inherit;color:inherit;cursor:pointer}:focus-visible{outline:3px soli
 .dark .button{background:var(--silk);color:var(--pcb)}
 pre{margin:0;overflow:auto;background:#232327;color:var(--silk);padding:20px;font-size:13.5px;line-height:1.65;border-radius:6px;max-height:560px}
 .board-code{background:var(--pcb)}pre+.button{margin-top:12px}
+code .c,pre .c{color:#9d9ba6;font-style:italic}code .k,pre .k{color:#ff8fb0}code .s,pre .s{color:#f2d58a}code .n,pre .n{color:#c7a8ff}code .f,pre .f{color:#8fd1ff}code .t,pre .t{color:#7fe0c4}code .p,pre .p{color:#e0b45c}
 
 .top{padding:6px max(5vw,16px) 0}.top nav{max-width:1180px;margin:auto;display:flex;flex-wrap:wrap;justify-content:flex-end;column-gap:clamp(14px,2.4vw,28px);font-size:15px}
 .top a{display:flex;align-items:center;min-height:44px;text-decoration:none}.top a:hover{text-decoration:underline}

@@ -29,8 +29,8 @@ jobs:
           for s in "$RUNNER_TEMP"/sketches/*.cpp; do
             g++ -std=c++17 -Wall -Wextra -Werror -fsyntax-only -Isrc "$s"
           done
-      - name: Test the MCP server
-        run: node --test extras/web/worker/test.mjs
+      - name: Test the MCP server and the colours of the code
+        run: node --test extras/web/worker/test.mjs extras/web/highlight.test.mjs
   raspberry-pi:
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 15
