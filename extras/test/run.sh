@@ -6,6 +6,8 @@ I="-Iextras/test/mock -Isrc"
 $CXX -std=c++17 -Wall -Wextra -O1 -g -fsanitize=address,undefined -fno-sanitize-recover $I src/*.cpp extras/test/test.cpp -o "$B"
 "$B" "$@"
 if [ $# -eq 0 ]; then
+  $CXX -std=c++17 -Wall -Wextra -Werror -O1 -g -fsanitize=address,undefined -fno-sanitize-recover $I src/*.cpp extras/test/spec.cpp -o "$B-spec"
+  "$B-spec"
   for s in HelloMenu Gallery HotPlate Station RotaryEncoder OneButton SpiPanel; do   # sketches must at least compile
     $CXX -std=c++17 -Wall -Wextra -fsyntax-only $I -include Arduino.h -x c++ examples/$s/$s.ino && echo "syntax ok: $s"
   done
