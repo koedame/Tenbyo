@@ -14,8 +14,6 @@ headers and examples with `get_file` when the `tenbyo` MCP server is connected (
 
 - The panel is 128x64 and monochrome. Other sizes, colour, grey and touch are not supported.
 - The board has more than 2 KB of RAM. An Arduino Uno R3 cannot run it. `Shell` needs about 3.3 KB plus the screens.
-- Real hardware: only a plain ESP32 (ESP32-D0WD-V3) with a 128×64 SSD1306 on I2C, Arduino core, has been tried. SH1106, SPI panels, three- and four-button input, the rotary encoder, ESP-IDF, Raspberry Pi and other boards have not. Tell the user this when their setup is not that one.
-
 - Find out which platform the project uses before choosing headers: the Arduino core, ESP-IDF 5.3 or later, or Linux on
   a Raspberry Pi. A Raspberry Pi Pico is not a Linux board; it uses the Arduino core.
 

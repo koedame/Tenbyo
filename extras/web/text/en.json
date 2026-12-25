@@ -6,7 +6,7 @@
  "nav": {"components": "Components", "start": "Get started", "agents": "AI agents"},
  "lead": "A UI kit for 128×64 monochrome OLED panels, for ESP32, Raspberry Pi and Arduino. Thirty components, plus the screen transitions and settings pages that turn them into a product.",
  "cta": "Get started", "agentLink": "Set up your AI coding agent",
- "status": "Version 0.4.0. Tried on one ESP32 with an SSD1306 panel; other boards and panels are not tried yet.",
+ "status": "Version 0.4.0.",
  "noscript": "The screens on this page need JavaScript.",
  "broken": "The screens on this page did not start. Reload the page, or check that your browser runs JavaScript.",
  "panel": {
@@ -114,8 +114,7 @@
   ["2 to 4 KB of RAM", "About 2 KB for the components, or about 3.3 KB plus your screens with transitions. An Arduino Uno R3 (2 KB) cannot run it."],
   ["Up to about 32 KB of flash", "Every feature and the Latin fonts, compiled for Cortex-M0+. The linker normally drops what you do not use."],
   ["ESP32, Raspberry Pi and Arduino", "Compiled for ESP32 (Arduino core and ESP-IDF), Raspberry Pi with Linux, Raspberry Pi Pico, ESP8266, Arduino MKR Zero and Arduino Uno R4 WiFi. SPI panels need the Arduino core."],
-  ["Japanese and other scripts are added", "The Latin fonts are built in. A font tool adds just the characters your sketch uses."],
-  ["Tried on one real board", "A plain ESP32 (ESP32-D0WD-V3) with a 128×64 SSD1306 on I2C ran five of the examples, with one button for three of them. Not tried: SH1106, SPI, three or four buttons, the rotary encoder, ESP-IDF, Raspberry Pi and other boards; for those, drawing and bus traffic were tested on a PC against a simulated controller. <a href=\"https://github.com/koedame/Tenbyo/issues\">Reports from real panels</a> are welcome."]]},
+  ["Japanese and other scripts are added", "The Latin fonts are built in. A font tool adds just the characters your sketch uses."]]},
  "footer": {"license": "The code is under the <a href=\"https://github.com/koedame/Tenbyo/blob/main/LICENSE\">MIT license</a>. The 8px and 10px glyphs are converted from Fusion Pixel Font (TakWolf) under the <a href=\"/OFL.txt\">SIL OFL 1.1</a>. Readings and network activity in the samples are simulated.",
   "name": "The name comes from 点描 (“ten-byo”), Japanese for pointillism: pictures made of dots.", "by": "Made by <a href=\"https://koeda.me/\">koedame</a>"},
  "copied": "Copied", "selected": "Selected. Press Ctrl+C to copy"

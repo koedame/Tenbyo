@@ -25,7 +25,6 @@ const NATIVE = {
 };
 const COMMON = [
   'Change the pin numbers to match the wiring. Each button goes between its pin and GND, with no resistor.',
-  'Tenbyo has been tried on real hardware only on a plain ESP32 with a 128x64 SSD1306 on I2C (Arduino core). SH1106, SPI, 3- and 4-button input, the rotary encoder, ESP-IDF, Raspberry Pi and other boards are not tried. Tell the user if their setup differs.',
 ];
 
 export class NotFound extends Error {}
