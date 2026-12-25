@@ -165,10 +165,13 @@ POWER
 
 LATIN = {chr(c) for r in (range(0x20, 0x7F), range(0xA1, 0x100)) for c in r} - {"\xad"} | set("℃℉→←↑↓▲▼…–—‘’“”•")
 
+COMMENT_OR_CHAR_OR_STRING = re.compile(r"""//(?:\\\r?\n|[^\n])*|/\*.*?(?:\*/|\Z)|'(?:\\.|[^'\\\n])*'|"((?:\\.|[^"\\\n])*)\"""", re.S)
+
 def literals(files):
     s = set()
     for f in files:
-        for m in re.findall(r'"((?:\\.|[^"\\])*)"', pathlib.Path(f).read_text("utf-8")): s |= set(m)
+        for m in COMMENT_OR_CHAR_OR_STRING.finditer(pathlib.Path(f).read_text("utf-8")):
+            if m[1]: s |= set(m[1])
     return {c for c in s if c >= " " and ord(c) < 0x10000}
 
 def pack(im):
