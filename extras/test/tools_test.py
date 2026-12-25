@@ -72,6 +72,43 @@ class MkFont(unittest.TestCase):
         got = mkfont.literals([self.source('a = "ab日" "日\t😀"; b = 5;')])
         self.assertEqual(got, {"a", "b", "日"})
 
+    def test_when_a_comment_holds_a_single_quote_mark_the_strings_after_it_are_still_read(self):
+        got = mkfont.literals([self.source('int w = 128; // 0.96" panel\nconst char* a = "設定"; const char* b = "保存";')])
+        self.assertEqual(got, {"設", "定", "保", "存"})
+
+    def test_when_a_block_comment_holds_a_single_quote_mark_the_strings_after_it_are_still_read(self):
+        got = mkfont.literals([self.source('/* 0.96" panel\n   and 1.3" panel */ const char* a = "設定";')])
+        self.assertEqual(got, {"設", "定"})
+
+    def test_when_a_comment_holds_a_quoted_text_its_characters_are_not_collected(self):
+        got = mkfont.literals([self.source('// "削除" is not shown\n/* "取消" neither */ const char* a = "設定";')])
+        self.assertEqual(got, {"設", "定"})
+
+    def test_when_a_string_holds_slashes_it_is_not_cut_at_them(self):
+        got = mkfont.literals([self.source('const char* u = "http://例.jp/*開*/"; const char* v = "保存";')])
+        self.assertTrue({"例", "開", "保", "存"} <= got)
+
+    def test_when_a_char_constant_is_a_double_quote_it_does_not_open_a_string(self):
+        got = mkfont.literals([self.source("char q = '\"'; const char* a = \"設定\"; char r = '\\\\'; // \"取\"")])
+        self.assertEqual(got, {"設", "定"})
+
+    def test_when_a_string_holds_an_escaped_quote_mark_it_goes_on_to_the_closing_one(self):
+        got = mkfont.literals([self.source('const char* a = "言\\"設\\"定"; // "x"')])
+        self.assertEqual(got, {"言", "設", "定", "\\", '"'})
+
+    def test_when_a_comment_ends_at_a_line_end_the_next_line_is_code(self):
+        got = mkfont.literals([self.source('// note\nconst char* a = "設定";')])
+        self.assertEqual(got, {"設", "定"})
+
+    def test_when_a_string_is_never_closed_it_ends_at_the_line_end_and_the_next_line_is_still_read(self):
+        got = mkfont.literals([self.source('const char* a = "設定;\nconst char* b = "保存";')])
+        self.assertTrue({"保", "存"} <= got)
+
+    def test_when_a_character_is_at_the_edge_of_the_basic_plane_it_is_kept_and_the_next_one_is_dropped_without_a_message(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out): got = mkfont.literals([self.source('"\uffff\U00010000"')])
+        self.assertEqual(got, {"\uffff"}); self.assertEqual(out.getvalue(), "")
+
     def test_when_an_icon_is_in_tenbyo_h_it_is_drawn_in_mkfont_in_the_same_order(self):
         enum = re.search(r"enum class Icon[^{]*\{([^}]*)\}", (ROOT / "src/Tenbyo.h").read_text("utf-8"))[1]
         names = [n.strip().upper() for n in enum.replace("\n", " ").split(",")]
