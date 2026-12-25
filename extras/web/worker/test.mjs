@@ -96,3 +96,12 @@ test('the endpoint sends the same security headers as the pages', () => {
   const pages = Object.fromEntries(read('extras/web/static/_headers').split(/\n(?=\S)/)[0].split('\n').slice(1).filter(Boolean).map((l) => l.trim().split(/: (.*)/s).slice(0, 2)));
   for (const [name, value] of Object.entries(SECURITY_HEADERS)) if (name !== 'Content-Security-Policy') assert.equal(pages[name], value, name);
 });
+
+test('when the website lists the MCP tools, the names are the ones the server offers', async () => {
+  const { result } = await rpc('tools/list');
+  const offered = result.tools.map((t) => t.name);
+  for (const language of ['en', 'ja']) {
+    const { agents } = JSON.parse(read(`extras/web/text/${language}.json`));
+    assert.deepEqual(agents.tools.map(([name]) => name), offered, language);
+  }
+});
