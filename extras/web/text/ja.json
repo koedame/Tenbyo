@@ -6,7 +6,7 @@
  "nav": {"components": "部品", "start": "始め方", "agents": "AIエージェント"},
  "lead": "ESP32、Raspberry Pi、Arduinoで使える、128×64モノクロOLED用のUIキット。部品30種に、画面遷移と設定画面の仕組みまで揃う。",
  "cta": "始め方", "agentLink": "AIエージェントで使う",
- "status": "バージョン0.4.0。実機で確かめたのはESP32とSSD1306の組み合わせだけ。",
+ "status": "バージョン0.4.0。",
  "noscript": "画面の見本を動かすにはJavaScriptが必要。",
  "broken": "画面の見本が始まらなかった。ページを読み込み直すか、ブラウザでJavaScriptが動く設定か確かめてほしい。",
  "panel": {
@@ -114,8 +114,7 @@
   ["RAM 約2〜4KB", "部品だけなら約2KB、画面遷移まで使うと約3.3KBと各画面の分。Arduino Uno R3(2KB)では動かない。"],
   ["フラッシュ 最大 約32KB", "全機能と欧文フォントの合計。Cortex-M0+向けにコンパイルした値で、使わない機能は通常リンク時に除かれる。"],
   ["ESP32、Raspberry Pi、Arduino", "ESP32(Arduino環境とESP-IDF)、LinuxのRaspberry Pi、Raspberry Pi Pico、ESP8266、Arduino MKR Zero、Arduino Uno R4 WiFi向けにビルドを確認。SPI接続のパネルはArduino環境のみ。"],
-  ["欧文を内蔵、日本語は追加", "スケッチで使った文字だけを抜き出す生成ツールが付く。"],
-  ["実機で確かめたのは1台", "無印のESP32(ESP32-D0WD-V3)と128×64のSSD1306(I2C)で、見本5本が動いた。うち3本はボタン1個で動かした。未確認はSH1106、SPI接続、3ボタン・4ボタン・ロータリーエンコーダ、ESP-IDF、Raspberry Pi、ほかのボード。これらは描画と送信内容をPC上の模擬環境で検証した。<a href=\"https://github.com/koedame/Tenbyo/issues\">実機での報告</a>を歓迎。"]]},
+  ["欧文を内蔵、日本語は追加", "スケッチで使った文字だけを抜き出す生成ツールが付く。"]]},
  "footer": {"license": "コードは<a href=\"https://github.com/koedame/Tenbyo/blob/main/LICENSE\">MITライセンス</a>。8px・10pxの字形はFusion Pixel Font(TakWolf、<a href=\"/OFL.txt\">SIL OFL 1.1</a>)を変換したもの。製品例の計測値と通信はすべて模擬。",
   "name": "名前は「点描」から。", "by": "制作 <a href=\"https://koeda.me/\">koedame</a>"},
  "copied": "コピーした", "selected": "選択した。Ctrl+Cでコピー"
