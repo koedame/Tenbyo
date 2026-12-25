@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- Fixed: a send that fails once no longer leaves the panel showing an old picture until that area changes. The panel remembers a part as shown only after it arrived, so the next `show` sends it again. `Shell::show` does the same for brightness and power, so a failed wake-up from off is repeated.
+- Changed: `show`, `begin`, `contrast` and `power` of the panels, and `Shell::show`, now return `bool` (`false` when a send failed; `begin` also when the panel did not answer). If you wrote your own bus class, `command` and `data` must return `bool` too, `true` only when every byte was delivered. Code that ignores the results keeps working.
+- Fixed: the ESP-IDF and Linux buses no longer drop more than 128 bytes silently; they report a failure. Calling `show` before `begin`, or after a failed `begin`, now sends the whole picture instead of comparing with memory that was never set.
 - Fixed: `header`, `List`, `Message` and `TextEntry` now draw inside the clip the caller set and put that clip back afterwards, instead of clearing it. `setClip` is cut to the panel, so a clip reaching past it can no longer write outside the buffer.
 - Fixed: `wifiText` refuses a buffer of 0 bytes or less, `frame` draws nothing when its width or height is 0, and `profile` and the settings list no longer write past their text buffer when the unit is long. New `append(end, s, limit)` stops at `limit`.
 - Fixed: small kana (ぁぃぅぇぉ ァィゥェォ) no longer start a wrapped line.

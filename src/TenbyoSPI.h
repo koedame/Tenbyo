@@ -18,15 +18,16 @@ class SPIBus {
     }
     return true;
   }
-  void command(const uint8_t* c, int n) { send(LOW, c, n); }
-  void data(const uint8_t* d, int n) { send(HIGH, d, n); }
+  bool command(const uint8_t* c, int n) { return send(LOW, c, n); }
+  bool data(const uint8_t* d, int n) { return send(HIGH, d, n); }
  private:
-  void send(uint8_t dc, const uint8_t* d, int n) {
+  bool send(uint8_t dc, const uint8_t* d, int n) {
     s_.beginTransaction(SPISettings(hz_, MSBFIRST, SPI_MODE0));
     digitalWrite(dc_, dc ? HIGH : LOW); digitalWrite(cs_, LOW);
     while (n--) s_.transfer(*d++);
     digitalWrite(cs_, HIGH);
     s_.endTransaction();
+    return true;                           // SPI has no acknowledge: a send always counts as delivered
   }
   SPIClass& s_; uint32_t hz_; int8_t cs_, dc_, rst_;
 };

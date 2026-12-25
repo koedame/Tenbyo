@@ -81,6 +81,49 @@ template <class P> static void fuzzStation(P& oled, FakePanel& ram, int mode) {
   printf("station mode %d: %d frames, %ld mismatches, depth %d, %ld frames off, %ld alerting\n", mode, N, miss, deep, off, alerts);
   delete a;
 }
+template <class P> static void recovers(bool sh) {
+  Canvas a, b; header(a, "Before"); a.rect(10, 30, 40, 20); header(b, "After"); b.rect(60, 12, 50, 40); b.text(4, 55, "Back");
+  int stuck = 0, reported = 0, tried = 0;
+  for (int k = 0; k < 40; k++) {
+    Wire.panel = FakePanel(); Wire.panel.sh = sh; Wire.passes = Wire.failures = 0;
+    P p; CHECK(p.begin()); CHECK(p.show(a)); CHECK(Wire.panel.equals(a.buf));
+    Wire.passes = k; Wire.failures = 1;
+    const bool ok = p.show(b); tried++;
+    if (Wire.failures == 0) reported += !ok;
+    else CHECK(ok);
+    Wire.passes = Wire.failures = 0;
+    for (int i = 0; i < 100; i++) CHECK(p.show(b));
+    stuck += !Wire.panel.equals(b.buf);
+  }
+  CHECK(stuck == 0); CHECK(reported > 0 && tried == 40);
+}
+template <class P> static void beginAgain(bool sh) {
+  Canvas c; header(c, "Hello"); c.rect(20, 20, 30, 30);
+  for (int k = 0; k < 12; k++) {
+    Wire.panel = FakePanel(); Wire.panel.sh = sh; Wire.passes = k; Wire.failures = 1;
+    P p; const bool first = p.begin(); const bool used = Wire.failures == 0; Wire.passes = Wire.failures = 0;
+    CHECK(first == !used);
+    CHECK(p.begin()); CHECK(p.show(c)); CHECK(Wire.panel.equals(c.buf));
+  }
+}
+template <class P> static void beforeBegin(bool sh) {
+  Canvas c; header(c, "Hello"); c.rect(20, 20, 30, 30);
+  Wire.panel = FakePanel(); Wire.panel.sh = sh; const long before = Wire.sends;
+  P p; p.show(c);
+  CHECK(Wire.sends == before || Wire.panel.equals(c.buf));
+  CHECK(p.begin()); CHECK(p.show(c)); CHECK(Wire.panel.equals(c.buf));
+}
+template <class P> static void sendsOnlyChanges(bool sh) {
+  Wire.panel = FakePanel(); Wire.panel.sh = sh; P p; CHECK(p.begin());
+  Canvas c; header(c, "Hello"); c.rect(20, 20, 30, 30); CHECK(p.show(c));
+  long bytes = Wire.panel.bytes, sends = Wire.sends;
+  CHECK(p.show(c)); CHECK(Wire.panel.bytes == bytes && Wire.sends == sends);
+  c.px(100, 40, Ink::Invert); CHECK(p.show(c)); CHECK(Wire.panel.bytes == bytes + 1); CHECK(Wire.panel.equals(c.buf));
+  bytes = Wire.panel.bytes; c.px(100, 40, Ink::Invert); c.px(104, 42, Ink::Invert); CHECK(p.show(c));
+  CHECK(Wire.panel.bytes == bytes + 5); CHECK(Wire.panel.equals(c.buf));
+  bytes = Wire.panel.bytes; c.px(3, 2, Ink::Invert); c.px(3, 60, Ink::Invert); CHECK(p.show(c));
+  CHECK(Wire.panel.bytes == bytes + 2); CHECK(Wire.panel.equals(c.buf));
+}
 static bool str(int32_t v, int d, const char* w) { char t[14]; tenbyo::format(v, d, t); return !strcmp(t, w); }
 
 int main(int argc, char** argv) {
@@ -146,6 +189,10 @@ int main(int argc, char** argv) {
   { SSD1306_SPI p(5, 16, 17); fuzz(p, SPI.panel, false, ::App::SINGLE); }
   { SPI.panel = FakePanel(); SH1106_SPI p(5, 16); fuzz(p, SPI.panel, true, ::App::BUTTONS); }
   for (int m = 0; m < 4; m++) { Wire.panel = FakePanel(); SSD1306_I2C p; fuzzStation(p, Wire.panel, m); }
+  recovers<SSD1306_I2C>(false); recovers<SH1106_I2C>(true);
+  beginAgain<SSD1306_I2C>(false); beginAgain<SH1106_I2C>(true);
+  beforeBegin<SSD1306_I2C>(false); beforeBegin<SH1106_I2C>(true);
+  sendsOnlyChanges<SSD1306_I2C>(false); sendsOnlyChanges<SH1106_I2C>(true);
   printf(bad ? "%d FAILED\n" : "all tests passed\n", bad);
   return bad != 0;
 }

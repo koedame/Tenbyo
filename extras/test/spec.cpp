@@ -233,14 +233,41 @@ TEST(shell_cues, "when a toast or an alert is raised, the cue callback is told o
   Probe p; Shell s(p); s.cue = [](Cue c) { toasts += c == Cue::Toast; alerts += c == Cue::Alert; };
   s.toast("a"); CHECK(toasts == 1 && alerts == 0); s.alert("b"); CHECK(toasts == 1 && alerts == 1);
 }
+struct CountingPanel {
+  int contrast_ = -1, ons = 0, offs = 0, shows = 0; bool works = true;
+  bool contrast(uint8_t v) { if (works) contrast_ = v; return works; }
+  bool power(bool on) { if (works) on ? ons++ : offs++; return works; }
+  bool show(const Canvas&) { if (works) shows++; return works; }
+};
 TEST(shell_contrast, "when the panel dims and then switches off, it gets an eighth of the contrast, is powered down, and is powered up again on a key") {
-  struct Panel { int contrast_ = -1, ons = 0, offs = 0, shows = 0;
-    void contrast(uint8_t v) { contrast_ = v; } void power(bool on) { on ? ons++ : offs++; } void show(const Canvas&) { shows++; } } panel;
+  CountingPanel panel;
   Probe p; Shell s(p); s.contrast = 160; s.dimMs = 500; s.guardMs = 0; s.offMs = 1000;
-  s.frame(16); s.show(panel); CHECK(panel.contrast_ == 160 && panel.ons == 0 && panel.shows == 1);
+  s.frame(16); CHECK(s.show(panel)); CHECK(panel.contrast_ == 160 && panel.ons == 0 && panel.shows == 1);
   idle(s, 600); s.show(panel); CHECK(panel.contrast_ == 20);
   idle(s, 600); s.show(panel); CHECK(panel.offs == 1); const int shows = panel.shows; s.show(panel); CHECK(panel.shows == shows);
   press(s, true, false); s.show(panel); CHECK(panel.ons == 1 && panel.contrast_ == 160);
+}
+TEST(shell_contrast_retry, "when the panel does not take a contrast change, the change is sent again on the next show until it arrives") {
+  CountingPanel panel;
+  Probe p; Shell s(p); s.contrast = 160; s.dimMs = 500; s.guardMs = 0; s.offMs = 0;
+  s.frame(16); s.show(panel); CHECK(panel.contrast_ == 160);
+  idle(s, 600); panel.works = false; CHECK(!s.show(panel)); CHECK(panel.contrast_ == 160);
+  CHECK(!s.show(panel)); panel.works = true; CHECK(s.show(panel)); CHECK(panel.contrast_ == 20);
+  const int shows = panel.shows; CHECK(s.show(panel)); CHECK(panel.shows == shows + 1 && panel.contrast_ == 20);
+}
+TEST(shell_wake_retry, "when waking the panel from off fails, power is sent again on the next show until the panel is on") {
+  CountingPanel panel;
+  Probe p; Shell s(p); s.contrast = 160; s.dimMs = 0; s.guardMs = 0; s.offMs = 1000;
+  s.frame(16); s.show(panel); idle(s, 1200); s.show(panel); CHECK(panel.offs == 1);
+  press(s, true, false); panel.works = false; CHECK(!s.show(panel)); CHECK(panel.ons == 0);
+  panel.works = true; CHECK(s.show(panel)); CHECK(panel.ons == 1 && panel.contrast_ == 160);
+  CHECK(s.show(panel)); CHECK(panel.ons == 1);
+}
+TEST(shell_off_retry, "when switching the panel off fails, the panel is told again on the next show until it is off") {
+  CountingPanel panel;
+  Probe p; Shell s(p); s.contrast = 160; s.dimMs = 0; s.guardMs = 0; s.offMs = 1000;
+  s.frame(16); s.show(panel); idle(s, 1200); panel.works = false; CHECK(!s.show(panel)); CHECK(panel.offs == 0);
+  panel.works = true; CHECK(s.show(panel)); CHECK(panel.offs == 1);
 }
 
 TEST(form_info_readonly, "when OK is pressed on an info row, nothing changes and no editor opens") {
