@@ -64,7 +64,7 @@ class Canvas {
   void unclip() { clip(0, 0, Width, Height); }
   struct Clip { int x0, y0, x1, y1; };
   Clip getClip() const { return {x0_, y0_, x1_, y1_}; }
-  void setClip(const Clip& k) { x0_ = k.x0; y0_ = k.y0; x1_ = k.x1; y1_ = k.y1; }
+  void setClip(const Clip& k);                              // limited to the panel, like clip()
   void clipInside(int x, int y, int w, int h);              // intersect with the current clip
   void px(int x, int y, Ink k = Ink::On);
   bool get(int x, int y) const;                             // false outside the panel
@@ -86,7 +86,10 @@ int textWidth(const char* s, const Font& f = font::body);
 // Writes v with `decimals` implied decimal places: format(235, 1, s) -> "23.5".
 // `out` needs 14 bytes. Returns the terminator, so units can be appended.
 char* format(int32_t v, uint8_t decimals, char* out);
-char* append(char* end, const char* s);
+char* append(char* end, const char* s);                      // `end` must have room for all of s
+// Same, but never writes at or past `limit` (the end of the buffer) and keeps the text terminated.
+// What does not fit is left out, whole UTF-8 characters at a time.
+char* append(char* end, const char* s, const char* limit);
 char* formatTime(int32_t sec, char* out);                    // 75 -> "01:15", 3675 -> "1:01:15"
 // End of the first line of s that fits in w px; *next is where the following line starts.
 // Breaks at spaces, between CJK characters and at \n. Keeps closing punctuation off line starts.

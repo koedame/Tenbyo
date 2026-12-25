@@ -156,7 +156,7 @@ void Form::draw(Shell& sh) {
     const char* v = nullptr;
     switch (s.type) {
       case Setting::Flag: it[i] = Item(s.label, s.icon, (const bool*)s.data); continue;
-      case Setting::Number: { char* e = format(*(int*)s.data, s.decimals, t[i]); if (s.unit && strlen(s.unit) < 9) append(e, s.unit); v = t[i]; break; }
+      case Setting::Number: { char* e = format(*(int*)s.data, s.decimals, t[i]); if (s.unit && strlen(s.unit) < 9) append(e, s.unit, t[i] + sizeof t[i]); v = t[i]; break; }
       case Setting::Choice: { int k = *(int*)s.data; v = k >= 0 && k < s.hi ? s.names[k] : "-"; break; }
       case Setting::Time: { int m = *(int*)s.data; formatTime(m, t[i]); if (m >= 3600) formatTime(0, t[i]); v = t[i]; break; }
       case Setting::Text: v = s.secret ? (*(const char*)s.data ? "****" : "-") : nullptr; if (!s.secret) { const char* d = (const char*)s.data; v = textWidth(d) <= 48 ? d : "..."; } break;

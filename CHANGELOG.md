@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- Fixed: `header`, `List`, `Message` and `TextEntry` now draw inside the clip the caller set and put that clip back afterwards, instead of clearing it. `setClip` is cut to the panel, so a clip reaching past it can no longer write outside the buffer.
+- Fixed: `wifiText` refuses a buffer of 0 bytes or less, `frame` draws nothing when its width or height is 0, and `profile` and the settings list no longer write past their text buffer when the unit is long. New `append(end, s, limit)` stops at `limit`.
+- Fixed: small kana (ぁぃぅぇぉ ァィゥェォ) no longer start a wrapped line.
 - ESP-IDF 5.3 and later: `TenbyoIDF.h`, and the library works as a component.
 - Raspberry Pi with Linux: `TenbyoLinux.h` for `/dev/i2c-1` and buttons on GPIO.
 - MCP server at `https://tenbyo.koeda.me/mcp`, a Gemini CLI extension, and setup for Codex, GitHub Copilot, Cursor and OpenCode.

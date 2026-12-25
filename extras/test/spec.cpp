@@ -376,6 +376,67 @@ TEST(wifi_exact_fit, "when the text fills the buffer exactly, it is accepted, an
   char w[54]; const int need = (int)strlen("WIFI:T:WPA;S:ab;P:cd;;") + 1;
   CHECK(wifiText(w, need, "ab", "cd")); CHECK(!wifiText(w, need - 1, "ab", "cd"));
 }
+bool sameClip(const Canvas::Clip& a, const Canvas::Clip& b) { return a.x0 == b.x0 && a.y0 == b.y0 && a.x1 == b.x1 && a.y1 == b.y1; }
+template <class F> void staysInClip(F draw) {
+  Canvas c; c.clip(20, 10, 30, 30);
+  const Canvas::Clip before = c.getClip();
+  draw(c);
+  CHECK(lit(c) > 0); CHECK(lit(c) == litIn(c, 20, 10, 50, 40)); CHECK(sameClip(c.getClip(), before));
+  c.rect(0, 0, Width, Height); CHECK(lit(c) == 30 * 30);
+}
+TEST(clip_header, "when a header is drawn inside a clip, nothing is lit outside it and the clip is the same afterwards") {
+  staysInClip([](Canvas& c) { header(c, "A long title here", "ok", Icon::Clock); });
+  staysInClip([](Canvas& c) { header(c, "A long title here", Status("ok", 50, 3)); });
+}
+TEST(clip_list, "when a list is drawn inside a clip, nothing is lit outside it and the clip is the same afterwards") {
+  const Item it[] = {{"First row", Icon::Gear, "v"}, {"Second row"}, {"Third row"}, {"Fourth row"}, {"Fifth row"}, {"Sixth row"}};
+  List l; staysInClip([&](Canvas& c) { l.draw(c, it, 6, 16); });
+  List few; staysInClip([&](Canvas& c) { few.draw(c, it, 2, 16); });
+}
+TEST(clip_message, "when a message is drawn inside a clip, nothing is lit outside it and the clip is the same afterwards") {
+  Message m; staysInClip([&](Canvas& c) { m.draw(c, "one two three four five six seven eight nine ten eleven twelve", 16); });
+}
+TEST(clip_text_entry, "when a text editor is drawn inside a clip, nothing is lit outside it and the clip is the same afterwards") {
+  char b[16] = "abc"; TextEntry e; e.begin(b, sizeof b);
+  staysInClip([&](Canvas& c) { e.draw(c, 16); });
+}
+TEST(clip_set_outside, "when a clip reaching past the panel is set, drawing stays inside the panel and the clip is cut to it") {
+  Canvas c; c.setClip({-10, -10, 500, 500}); c.px(300, 200); c.px(-3, -3); CHECK(lit(c) == 0);
+  c.px(5, 5); CHECK(c.get(5, 5));
+  const Canvas::Clip k = c.getClip(); CHECK(k.x0 == 0 && k.y0 == 0 && k.x1 == Width && k.y1 == Height);
+}
+TEST(clip_huge, "when a clip has a huge width or height, it is cut to the panel without overflowing") {
+  Canvas c; c.clip(100, 40, 0x7FFFFFFF, 0x7FFFFFFF); c.clipInside(110, 50, 0x7FFFFFFF, 0x7FFFFFFF);
+  c.rect(0, 0, Width, Height); CHECK(lit(c) == (Width - 110) * (Height - 50));
+}
+TEST(frame_empty, "when a frame has no width or height, nothing is lit") {
+  Canvas c; c.frame(10, 10, 0, 5); c.frame(10, 10, 5, 0); c.frame(10, 10, -4, 5); c.frame(10, 10, 5, -4); CHECK(lit(c) == 0);
+}
+TEST(wifi_no_room, "when the buffer has no room even for the terminator, nothing is written and it is refused") {
+  char w[1] = {'x'}; CHECK(!wifiText(w, 0, "a", "b")); CHECK(w[0] == 'x'); CHECK(!wifiText(w, -3, "a", "b")); CHECK(w[0] == 'x');
+  CHECK(!wifiText(w, 1, "a", "b")); CHECK(w[0] == 0);
+}
+TEST(append_bounded, "when the text does not fit before the limit, it is cut and still terminated without writing past the limit") {
+  char t[8]; char* e = append(format(12, 0, t), "degrees Celsius", t + sizeof t);
+  CHECK(!strcmp(t, "12degre") && e == t + 7);
+  char u[8]; append(format(12, 0, u), "\xE2\x84\x83\xE2\x84\x83", u + sizeof u); CHECK(!strcmp(u, "12\xE2\x84\x83"));
+  char v[4] = "abc"; CHECK(append(v + 3, "zz", v + 3) == v + 3 && !strcmp(v, "abc"));
+  char w[4] = "ab"; CHECK(append(w + 2, nullptr, w + 4) == w + 2 && !strcmp(w, "ab"));
+}
+TEST(profile_long_unit, "when the unit is longer than the label buffer, the profile is drawn without writing past it") {
+  Knot k[] = {{0, 0, nullptr}, {10, 50, "Heat"}, {20, 10, "Cool"}}; Canvas c;
+  profile(c, k, 3, 5, "degrees Celsius (set point value)"); CHECK(lit(c) > 0);
+}
+TEST(wrap_small_kana, "when a small kana would start a line, the previous character moves down with it") {
+  static const char* const small[] = {"ぁ", "ぃ", "ぅ", "ぇ", "ぉ", "ァ", "ィ", "ゥ", "ェ", "ォ"};
+  for (const char* k : small) {
+    char text[64] = "漢漢漢漢漢漢漢漢"; strcat(text, k); strcat(text, "漢漢");
+    for (int w = 20; w <= 100; w += 3) {
+      const char* n = text;
+      for (const char* p = text; *p; p = n) { wrapLine(p, w, &n); if (p != text) CHECK(strncmp(p, k, 3) != 0); if (n <= p) break; }
+    }
+  }
+}
 }
 
 int main(int argc, char** argv) {
