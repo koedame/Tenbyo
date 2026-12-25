@@ -126,7 +126,7 @@ Give your coding agent the skill, which teaches it how to build screens with Ten
 | OpenCode | `npx skills add koedame/Tenbyo -a opencode` | `opencode mcp add tenbyo --url https://tenbyo.koeda.me/mcp` |
 
 - **Other agents:** `npx skills add koedame/Tenbyo` asks which agents to install the skill for. By hand, copy [`skills/tenbyo`](skills/tenbyo/SKILL.md) to `~/.agents/skills/`, which many agents read.
-- **ChatGPT, the Claude apps and other MCP clients:** add `https://tenbyo.koeda.me/mcp` as a custom server. It is read-only (Streamable HTTP) and needs no sign-in.
+- **ChatGPT, the Claude apps and other MCP clients:** add `https://tenbyo.koeda.me/mcp` as a custom server. It is read-only (Streamable HTTP) and needs no sign-in. The server is free and provided as is, without warranty or any promise of uptime. Requests may be limited or refused, and the server may change or stop without notice.
 - **Without MCP:** [`llms.txt`](https://tenbyo.koeda.me/llms.txt) lists the docs for agents, and the website has Markdown versions of its pages: [`/index.md`](https://tenbyo.koeda.me/index.md) in English and [`/ja/index.md`](https://tenbyo.koeda.me/ja/index.md) in Japanese.
 
 | MCP tool | What it returns |
@@ -247,4 +247,4 @@ Issues and pull requests are welcome, above all reports from real hardware. See 
 
 ## License
 
-Code: [MIT](LICENSE). The 8px and 10px glyphs come from Fusion Pixel Font, Copyright (c) 2022 TakWolf, under the [SIL Open Font License 1.1](extras/fonts/OFL.txt). See [NOTICE.md](NOTICE.md).
+Code: [MIT](LICENSE). The 8px and 10px glyphs come from Fusion Pixel Font, Copyright (c) 2022 TakWolf, under the [SIL Open Font License 1.1](extras/fonts/OFL.txt). See [NOTICE.md](NOTICE.md), which also lists the trademarks of the boards and standards named here.

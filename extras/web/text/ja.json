@@ -101,7 +101,7 @@
    "file": "{}に追加する。",
    "included": "拡張機能に含まれている。",
    "copy": "コピー",
-   "other": "ChatGPTやClaudeのアプリなど、ほかのMCPクライアントには{mcp}をカスタムサーバーとして登録する。読み取り専用で、サインインは要らない。スキルを読むほかのエージェントでは<code>npx skills add koedame/Tenbyo</code>を使う。手で入れるなら、<a href=\"https://github.com/koedame/Tenbyo/tree/main/skills/tenbyo\">skills/tenbyo</a>を<code>~/.agents/skills/</code>にコピーする。",
+   "other": "ChatGPTやClaudeのアプリなど、ほかのMCPクライアントには{mcp}をカスタムサーバーとして登録する。読み取り専用で、サインインは要らない。無償で、現状のまま提供し、保証も稼働の約束もしない。リクエストを制限・拒否することがあり、予告なく変更・停止することがある。スキルを読むほかのエージェントでは<code>npx skills add koedame/Tenbyo</code>を使う。手で入れるなら、<a href=\"https://github.com/koedame/Tenbyo/tree/main/skills/tenbyo\">skills/tenbyo</a>を<code>~/.agents/skills/</code>にコピーする。",
    "toolsTitle": "MCPのツール",
    "tools": [
      ["list_components", "30個の部品と、それぞれを描くコード。"],
@@ -115,7 +115,7 @@
   ["フラッシュ 最大 約32KB", "全機能と欧文フォントの合計。Cortex-M0+向けにコンパイルした値で、使わない機能は通常リンク時に除かれる。"],
   ["ESP32、Raspberry Pi、Arduino", "ESP32(Arduino環境とESP-IDF)、LinuxのRaspberry Pi、Raspberry Pi Pico、ESP8266、Arduino MKR Zero、Arduino Uno R4 WiFi向けにビルドを確認。SPI接続のパネルはArduino環境のみ。"],
   ["欧文を内蔵、日本語は追加", "スケッチで使った文字だけを抜き出す生成ツールが付く。"]]},
- "footer": {"license": "コードは<a href=\"https://github.com/koedame/Tenbyo/blob/main/LICENSE\">MITライセンス</a>。8px・10pxの字形はFusion Pixel Font(TakWolf、<a href=\"/OFL.txt\">SIL OFL 1.1</a>)を変換したもの。製品例の計測値と通信はすべて模擬。",
+ "footer": {"license": "コードは<a href=\"https://github.com/koedame/Tenbyo/blob/main/LICENSE\">MITライセンス</a>。8px・10pxの字形はFusion Pixel Font(TakWolf、<a href=\"/OFL.txt\">SIL OFL 1.1</a>)を変換したもの。製品例の計測値と通信はすべて模擬。ArduinoはArduino S.r.l.、Raspberry PiはRaspberry Pi Ltd、ESP32はEspressif Systems (Shanghai) Co., Ltd.の商標。QR CodeはDENSO WAVE INCORPORATEDの登録商標。Tenbyoはこれらの会社と提携しておらず、承認も受けていない。",
   "name": "名前は「点描」から。", "by": "制作 <a href=\"https://koeda.me/\">koedame</a>"},
  "copied": "コピーした", "selected": "選択した。Ctrl+Cでコピー"
 }

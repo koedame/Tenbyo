@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.4.0
+- First public version.
+- Renamed from KomaUI to Tenbyo. Headers are now `Tenbyo*.h` and the namespace is `tenbyo`.
 - Fixed: the MCP server now takes a JSON-RPC batch (an array of requests) from clients of version 2025-03-26, which that version requires, and answers with an array. A batch holds 1 to 10 messages and cannot include `initialize`; the other versions still refuse a batch with 400.
 - Fixed: with a single button, a number in a settings page can now be lowered. A tap at the top goes to the bottom (`Keys::upOnly` tells editors that values can only go up); the other inputs still stop at the ends.
 - Fixed: a choice in a settings page is no longer cut at 20 options. Only the rows on screen are asked for (new `List::draw` overload that takes a function). A page still holds up to 20 rows.
@@ -15,10 +17,6 @@
 - Raspberry Pi with Linux: `TenbyoLinux.h` for `/dev/i2c-1` and buttons on GPIO.
 - MCP server at `https://tenbyo.koeda.me/mcp`, a Gemini CLI extension, and setup for Codex, GitHub Copilot, Cursor and OpenCode.
 - `server.json` and a workflow that lists the MCP server in the MCP Registry as `io.github.koedame/Tenbyo` when a release tag is pushed. `get_file` and `get_starter` describe their results with an `outputSchema` and return `structuredContent`.
-
-## 0.4.0
-- Renamed from KomaUI to Tenbyo. Headers are now `Tenbyo*.h` and the namespace is `tenbyo`. No other changes to the library.
-- First public version.
 
 ## 0.3.0
 - 18 more component demos: launcher, status bar, rows, scrolling labels, busy, message, choice, alarm, empty state, key hints, bars, gauges, log, field and text entry, QR codes, images.

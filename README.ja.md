@@ -66,7 +66,7 @@ I2Cは標準で100kHzで、全画面の書き換えに約0.1秒かかる。400kH
 | OpenCode | `npx skills add koedame/Tenbyo -a opencode` | `opencode mcp add tenbyo --url https://tenbyo.koeda.me/mcp` |
 
 - **ほかのエージェント:** `npx skills add koedame/Tenbyo` で、スキルを入れるエージェントを選べる。手で入れるなら、[`skills/tenbyo`](skills/tenbyo/SKILL.md) を `~/.agents/skills/` に置く。
-- **ChatGPT、Claudeのアプリ、ほかのMCPクライアント:** `https://tenbyo.koeda.me/mcp` をカスタムサーバーとして登録する。読み取り専用で、サインインは要らない。
+- **ChatGPT、Claudeのアプリ、ほかのMCPクライアント:** `https://tenbyo.koeda.me/mcp` をカスタムサーバーとして登録する。読み取り専用で、サインインは要らない。無償で、現状のまま提供し、保証も稼働の約束もしない。リクエストを制限・拒否することがあり、予告なく変更・停止することがある。
 - **MCPを使わないとき:** [`llms.txt`](https://tenbyo.koeda.me/llms.txt) にエージェント向けの文書の一覧がある。サイトのページにはMarkdown版もある: 英語は[`/index.md`](https://tenbyo.koeda.me/index.md)、日本語は[`/ja/index.md`](https://tenbyo.koeda.me/ja/index.md)。
 
 | MCPの道具 | 返すもの |
@@ -106,6 +106,6 @@ python3 extras/mkfont.py -o MySketch/ExtraFont.h MySketch/MySketch.ino
 
 部品は30種。画面遷移、警報、無操作時の減光、表から作る設定画面は `TenbyoShell.h` にあり、`examples/Station` が完成例。保存処理は `changed` に自分で書く。`Station` の暗証番号は画面の見本で、試行回数を制限しないため、防犯には使えない。
 
-部品の一覧、寸法の規則、ライセンスは [README.md](README.md) と [NOTICE.md](NOTICE.md) を参照。
+部品の一覧、寸法の規則、ライセンスは [README.md](README.md) と [NOTICE.md](NOTICE.md) を参照。NOTICE.md には、ここに名前を挙げたボードや規格の商標も書いてある。
 
 公式サイトの元は `extras/web` にあり、`python3 extras/web/site.py` で組み立てる。
