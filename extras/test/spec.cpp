@@ -1,0 +1,389 @@
+// SPDX-License-Identifier: MIT
+#include <Arduino.h>
+#include <TenbyoQR.h>
+#include <TenbyoShell.h>
+#include <stdio.h>
+#include <string.h>
+using namespace tenbyo;
+
+namespace {
+struct Case { const char* name; void (*run)(); };
+Case cases[200]; int count = 0, failures = 0; const char* current = "";
+struct Add { Add(const char* n, void (*f)()) { cases[count++] = {n, f}; } };
+#define TEST(id, name) static void id(); static Add add_##id(name, id); static void id()
+#define CHECK(x) do { if (!(x)) { failures++; printf("FAIL %s\n  line %d: %s\n", current, __LINE__, #x); } } while (0)
+
+int lit(const Canvas& c) { int n = 0; for (int y = 0; y < Height; y++) for (int x = 0; x < Width; x++) n += c.get(x, y); return n; }
+int litIn(const Canvas& c, int x0, int y0, int x1, int y1) { int n = 0; for (int y = y0; y < y1; y++) for (int x = x0; x < x1; x++) n += c.get(x, y); return n; }
+
+TEST(pixel_on, "when a pixel is drawn inside the panel, it reads back as lit and nothing else is lit") {
+  Canvas c; c.px(10, 20);
+  CHECK(c.get(10, 20)); CHECK(lit(c) == 1);
+}
+TEST(pixel_invert, "when a pixel is inverted twice, it returns to its first state") {
+  Canvas c; c.px(3, 4, Ink::Invert); CHECK(c.get(3, 4)); c.px(3, 4, Ink::Invert); CHECK(!c.get(3, 4));
+}
+TEST(pixel_off, "when a lit pixel is drawn with Ink::Off, it goes dark") {
+  Canvas c; c.px(127, 63); CHECK(c.get(127, 63)); c.px(127, 63, Ink::Off); CHECK(!c.get(127, 63));
+}
+TEST(outside, "when a shape reaches past the panel edge, nothing is written outside and the visible part is drawn") {
+  Canvas c; c.rect(-50, -50, 300, 300);
+  CHECK(lit(c) == Width * Height);
+  Canvas d; d.line(-100, -100, 300, 300); CHECK(d.get(0, 0) && d.get(63, 63) && !d.get(64, 63));
+  CHECK(!d.get(-1, -1)); CHECK(!d.get(Width, 0)); CHECK(!d.get(0, Height));
+}
+TEST(clip, "when a clip is set, drawing outside it changes nothing and drawing inside it works") {
+  Canvas c; c.clip(10, 10, 5, 5); c.rect(0, 0, Width, Height);
+  CHECK(lit(c) == 25); CHECK(c.get(10, 10) && c.get(14, 14) && !c.get(15, 14) && !c.get(9, 10));
+  c.unclip(); c.px(0, 0); CHECK(c.get(0, 0));
+}
+TEST(clip_inside, "when a second clip is intersected with the first, only the common area can be drawn") {
+  Canvas c; c.clip(0, 0, 20, 20); c.clipInside(10, 10, 30, 30); c.rect(0, 0, Width, Height);
+  CHECK(lit(c) == 100); CHECK(c.get(10, 10) && c.get(19, 19) && !c.get(20, 20));
+}
+TEST(clip_restore, "when a saved clip is set again, drawing is limited the same way as before") {
+  Canvas c; c.clip(4, 4, 8, 8); Canvas::Clip k = c.getClip(); c.unclip(); c.setClip(k); c.rect(0, 0, Width, Height);
+  CHECK(lit(c) == 64);
+}
+TEST(clear, "when the canvas is cleared, every pixel goes dark") {
+  Canvas c; c.rect(0, 0, Width, Height); c.clear(); CHECK(lit(c) == 0);
+}
+TEST(frame, "when a frame is drawn, only its border is lit") {
+  Canvas c; c.frame(10, 10, 6, 4);
+  CHECK(lit(c) == 6 * 2 + 2 * 2); CHECK(!c.get(12, 11) && c.get(10, 10) && c.get(15, 13));
+}
+TEST(line_horizontal, "when a horizontal line is drawn, every pixel between its ends is lit") {
+  Canvas c; c.line(0, 5, 127, 5); CHECK(lit(c) == Width && litIn(c, 0, 5, Width, 6) == Width);
+}
+TEST(line_reversed, "when a line is drawn from the other end, the same pixels are lit") {
+  Canvas a, b; a.line(3, 2, 90, 50); b.line(90, 50, 3, 2);
+  CHECK(lit(a) == lit(b)); CHECK(a.get(3, 2) && a.get(90, 50) && b.get(3, 2) && b.get(90, 50));
+}
+TEST(line_dashed, "when a line is dashed every second pixel, half of its pixels are lit") {
+  Canvas c; c.line(0, 0, 99, 0, 2); CHECK(lit(c) == 50 && c.get(0, 0) && !c.get(1, 0));
+}
+TEST(dither, "when an area is dithered, half of its pixels are lit in a checkerboard") {
+  Canvas c; c.dither(0, 0, 8, 8); CHECK(lit(c) == 32); CHECK(c.get(0, 0) && !c.get(1, 0) && c.get(1, 1));
+}
+TEST(text_width, "when text is drawn, it ends where textWidth says and lights pixels only inside that span") {
+  Canvas c; const int e = c.text(10, 20, "Hello");
+  CHECK(e == 10 + textWidth("Hello")); CHECK(lit(c) > 0); CHECK(litIn(c, 0, 0, 10, Height) == 0); CHECK(litIn(c, e, 0, Width, Height) == 0);
+}
+TEST(text_empty, "when the text is empty, nothing is drawn and the width is zero") {
+  Canvas c; CHECK(c.text(5, 5, "") == 5); CHECK(textWidth("") == 0); CHECK(lit(c) == 0);
+}
+TEST(text_right, "when text is right-aligned, nothing is drawn right of the requested column") {
+  Canvas c; const int x = c.textR(100, 0, "Hi"); CHECK(x + textWidth("Hi") == 101); CHECK(litIn(c, 101, 0, Width, Height) == 0);
+}
+TEST(text_center, "when text is centred, it starts half its width left of the requested x") {
+  Canvas c; const int e = c.textC(64, 0, "abcd"); CHECK(e - textWidth("abcd") == 64 - textWidth("abcd") / 2);
+}
+TEST(text_broken_utf8, "when UTF-8 is cut in the middle of a character, the text is drawn without reading past its end") {
+  const char cut[] = {'a', '\xE3', '\x82', 0}; Canvas c; c.text(0, 0, cut); CHECK(lit(c) > 0);
+}
+TEST(image, "when an image is drawn, its set bits are lit and the padding bits of each row are not") {
+  const uint8_t bits[] = {0xFF, 0x80, 0x80, 0x00}; Canvas c; c.image(0, 0, 9, 2, bits);
+  CHECK(lit(c) == 9 + 1 && c.get(8, 0) && c.get(0, 1) && !c.get(1, 1) && !c.get(9, 0));
+}
+TEST(icon_scale, "when an icon is scaled by two, it covers 16x16 pixels") {
+  Canvas a, b; a.icon(0, 0, Icon::Bell); b.icon(0, 0, Icon::Bell, Ink::On, 2);
+  CHECK(lit(a) > 0 && lit(b) == lit(a) * 4); CHECK(litIn(b, 16, 0, Width, Height) == 0 && litIn(b, 0, 16, Width, Height) == 0);
+}
+
+TEST(format_decimals, "when a value has implied decimals, they are written with leading zeros and the sign kept") {
+  char t[14];
+  format(5, 2, t); CHECK(!strcmp(t, "0.05")); format(-1234, 2, t); CHECK(!strcmp(t, "-12.34")); format(100, 2, t); CHECK(!strcmp(t, "1.00"));
+}
+TEST(format_end, "when a value is formatted, the returned pointer is its terminator so a unit can be appended") {
+  char t[14]; char* e = format(42, 0, t); CHECK(e == t + 2 && *e == 0); append(e, "kg"); CHECK(!strcmp(t, "42kg"));
+}
+TEST(approach_limit, "when a value approaches its target for a long time, it reaches the target without passing it") {
+  float v = 0; for (int i = 0; i < 1000; i++) { v = approach(v, 10, 16); CHECK(v <= 10); } CHECK(v > 9.99f);
+}
+
+TEST(encoder_turn, "when the encoder turns three detents, the list moves three steps and the value changes by three") {
+  Keys k; k.encoder(3, false, 16); CHECK(k.step == 3 && k.value == 3 && k.any && !k.ok && !k.back);
+  k.encoder(-2, false, 16); CHECK(k.step == -2 && k.value == -2);
+  k.encoder(0, false, 16); CHECK(k.step == 0 && !k.any);
+}
+TEST(encoder_huge, "when the encoder reports an absurd number of detents, the step stays within a hundred") {
+  Keys k; k.encoder(100000, false, 16); CHECK(k.step == 100); k.encoder(-100000, false, 16); CHECK(k.step == -100);
+}
+TEST(encoder_tap, "when the encoder switch is pressed and released quickly, OK fires once on release") {
+  Keys k; int ok = 0, back = 0;
+  for (int i = 0; i < 5; i++) { k.encoder(0, true, 16); ok += k.ok; back += k.back; CHECK(k.okHeld); }
+  k.encoder(0, false, 16); ok += k.ok; back += k.back; CHECK(ok == 1 && back == 0 && !k.okHeld);
+}
+TEST(encoder_hold, "when the encoder switch is held for half a second, Back fires once and releasing it does not fire OK") {
+  Keys k; int ok = 0, back = 0;
+  for (int t = 0; t < 1500; t += 16) { k.encoder(0, true, 16); ok += k.ok; back += k.back; }
+  k.encoder(0, false, 16); ok += k.ok; back += k.back; CHECK(back == 1 && ok == 0);
+}
+TEST(buttons_repeat, "when Down is held, the list steps once at first and repeats after the delay") {
+  Keys k; int steps = 0;
+  for (int t = 0; t < 300; t += 16) { k.buttons(false, true, false, 16); steps += k.step; }
+  CHECK(steps == 1);
+  for (int t = 0; t < 1000; t += 16) { k.buttons(false, true, false, 16); steps += k.step; }
+  CHECK(steps > 5);
+}
+TEST(buttons_up_value, "when Up is pressed, the list moves back and a value increases") {
+  Keys k; k.buttons(true, false, false, 16); CHECK(k.step == -1 && k.value == 1);
+}
+TEST(buttons_four_back, "when the Back key is held on a four-key pad, Back fires once and does not repeat") {
+  Keys k; int back = 0; for (int t = 0; t < 2000; t += 16) { k.buttons(false, false, false, true, 16); back += k.back; } CHECK(back == 1);
+}
+TEST(hold_full, "when the button is held long enough, the hold completes once and drains after release") {
+  Hold h; h.update(false, 16); int done = 0;
+  for (int t = 0; t < 2000; t += 16) done += h.update(true, 16, 900);
+  CHECK(done == 1 && h.v == 1);
+  for (int t = 0; t < 400; t += 16) h.update(false, 16);
+  CHECK(h.v == 0);
+}
+TEST(hold_early, "when the button is released before the time, the hold never completes") {
+  Hold h; h.update(false, 16); int done = 0; for (int t = 0; t < 800; t += 16) done += h.update(true, 16, 900); h.update(false, 16);
+  CHECK(done == 0 && h.v < 1);
+}
+TEST(hold_armed, "when the button is already down at reset, the hold waits for a release before it starts filling") {
+  Hold h; h.update(false, 16); h.reset(); int done = 0; for (int t = 0; t < 3000; t += 16) done += h.update(true, 16, 900);
+  CHECK(done == 0 && h.v == 0);
+  h.update(false, 16); for (int t = 0; t < 1000; t += 16) done += h.update(true, 16, 900); CHECK(done == 1);
+}
+
+TEST(list_wrap, "when the selection moves past either end, it wraps around") {
+  List l; l.move(-1, 4); CHECK(l.sel == 3); l.move(1, 4); CHECK(l.sel == 0); l.move(9, 4); CHECK(l.sel == 1);
+}
+TEST(list_empty, "when the list has no items, moving and drawing keep the selection at zero") {
+  List l; Canvas c; l.move(1, 0); l.draw(c, nullptr, 0, 16); CHECK(l.sel == 0);
+}
+TEST(toast_expires, "when a toast has been shown long enough, it leaves the panel dark again") {
+  Toast t; Canvas c; t.show("Saved");
+  for (int i = 0; i < 20; i++) t.draw(c, 16);
+  CHECK(lit(c) > 0);
+  for (int i = 0; i < 400; i++) t.draw(c, 16);
+  c.clear(); t.draw(c, 16); CHECK(lit(c) == 0);
+}
+TEST(log_overflow, "when more lines are added than the log holds, drawing still works and scrolling back is bounded") {
+  Log g; Canvas c; for (int i = 0; i < 100; i++) g.add("line"); g.move(-1000); g.draw(c); g.move(1000); g.draw(c);
+  CHECK(lit(c) > 0);
+}
+TEST(wipe_finishes, "when a transition has run its course, the new frame is shown unchanged") {
+  Canvas from, to; from.rect(0, 0, Width, Height); to.px(5, 5); Wipe w; w.begin(from, false);
+  for (int i = 0; i < 100; i++) { Canvas t = to; w.apply(t, 16); if (i == 99) CHECK(!memcmp(t.buf, to.buf, sizeof t.buf)); }
+}
+
+struct Probe : Screen {
+  int inputs = 0, draws = 0, oks = 0, guards = 0;
+  void input(Shell& s) override { inputs++; oks += s.keys.ok; Screen::input(s); }
+  void draw(Shell& s) override { draws++; s.c.rect(0, 0, 4, 4); }
+  void guard(Shell& s, float) override { guards++; s.c.px(1, 1); }
+};
+struct Blank : Screen { void draw(Shell&) override {} };
+void idle(Shell& s, int ms) { for (int t = 0; t < ms; t += 100) s.frame(100); }
+void press(Shell& s, bool ok, bool back) { s.keys.ok = ok; s.keys.back = back; s.keys.any = true; s.frame(16); s.keys.swallow(); s.keys.any = false; }
+
+TEST(shell_power_stages, "when nothing is touched, the panel dims, then guards against burn-in, then switches off at the set times") {
+  Probe p; Shell s(p); s.dimMs = 1000; s.guardMs = 2000; s.offMs = 3000;
+  idle(s, 900); CHECK(s.power() == Power::Active);
+  idle(s, 100); CHECK(s.power() == Power::Dim);
+  idle(s, 1000); CHECK(s.power() == Power::Guard);
+  idle(s, 1000); CHECK(s.power() == Power::Off);
+}
+TEST(shell_never_off, "when the off time is zero, the panel never switches off however long it idles") {
+  Probe p; Shell s(p); s.guardMs = 0; s.offMs = 0; idle(s, 600000); CHECK(s.power() == Power::Dim);
+}
+TEST(shell_wake, "when a key is pressed while dimmed, the panel is fully lit again") {
+  Probe p; Shell s(p); s.dimMs = 1000; idle(s, 1500); CHECK(s.power() == Power::Dim); press(s, true, false); CHECK(s.power() == Power::Active);
+}
+TEST(shell_wake_press_ignored, "when the press that wakes a guarded panel arrives, the screen does not see it") {
+  Probe p; Shell s(p); s.dimMs = 1000; s.guardMs = 2000; idle(s, 2500); CHECK(s.power() == Power::Guard);
+  const int before = p.oks; press(s, true, false); CHECK(s.power() == Power::Active); CHECK(p.oks == before);
+}
+TEST(shell_guard_draws_root, "when the panel is in guard mode, only the guard screen of the root is drawn") {
+  Probe p; Shell s(p); s.dimMs = 100; s.guardMs = 200; idle(s, 100); const int d = p.draws; idle(s, 500);
+  CHECK(p.draws == d); CHECK(p.guards > 0); CHECK(lit(s.c) == 1);
+}
+TEST(shell_off_dark, "when the panel is off, the frame is empty") {
+  Probe p; Shell s(p); s.guardMs = 0; s.offMs = 500; idle(s, 1000); CHECK(s.power() == Power::Off && lit(s.c) == 0);
+}
+TEST(shell_alert, "when an alert is raised, the panel stays lit and the screen gets no input until OK dismisses it") {
+  Probe p; Shell s(p); s.dimMs = 100; s.guardMs = 200; s.offMs = 300; idle(s, 1000); CHECK(s.power() == Power::Off);
+  s.alert("Hot"); CHECK(s.alerting() && s.power() == Power::Active);
+  const int before = p.inputs; idle(s, 1000); CHECK(p.inputs == before && s.alerting() && lit(s.c) > 0);
+  press(s, true, false); CHECK(!s.alerting()); CHECK(p.inputs == before);
+}
+TEST(shell_alert_back, "when Back is pressed during an alert, the alert closes and the screen below is not popped") {
+  Probe a, b; Shell s(a); s.push(b); s.alert("x"); press(s, false, true);
+  CHECK(!s.alerting() && s.depth() == 1);
+}
+TEST(shell_depth, "when more screens are pushed than the stack holds, the extra pushes are ignored") {
+  Probe root, p[12]; Shell s(root); for (auto& x : p) s.push(x);
+  CHECK(s.depth() >= 1 && s.depth() < 12); const int d = s.depth(); s.push(p[0]); CHECK(s.depth() == d);
+}
+TEST(shell_pop_root, "when the root screen is shown, popping and going home change nothing") {
+  Probe root; Shell s(root); s.pop(); s.home(); CHECK(s.depth() == 0 && &s.top() == &root);
+}
+TEST(shell_home, "when screens are stacked and home is called, only the root remains") {
+  Probe root, a, b; Shell s(root); s.push(a); s.push(b); CHECK(s.depth() == 2); s.home(); CHECK(s.depth() == 0 && &s.top() == &root);
+}
+TEST(shell_back_pops, "when Back is pressed on a screen with the default input, the screen is closed") {
+  Probe root, a; Shell s(root); s.push(a); s.frame(16); press(s, false, true); CHECK(s.depth() == 0);
+}
+TEST(shell_cues, "when a toast or an alert is raised, the cue callback is told once for each") {
+  static int toasts, alerts; toasts = alerts = 0;
+  Probe p; Shell s(p); s.cue = [](Cue c) { toasts += c == Cue::Toast; alerts += c == Cue::Alert; };
+  s.toast("a"); CHECK(toasts == 1 && alerts == 0); s.alert("b"); CHECK(toasts == 1 && alerts == 1);
+}
+TEST(shell_contrast, "when the panel dims and then switches off, it gets an eighth of the contrast, is powered down, and is powered up again on a key") {
+  struct Panel { int contrast_ = -1, ons = 0, offs = 0, shows = 0;
+    void contrast(uint8_t v) { contrast_ = v; } void power(bool on) { on ? ons++ : offs++; } void show(const Canvas&) { shows++; } } panel;
+  Probe p; Shell s(p); s.contrast = 160; s.dimMs = 500; s.guardMs = 0; s.offMs = 1000;
+  s.frame(16); s.show(panel); CHECK(panel.contrast_ == 160 && panel.ons == 0 && panel.shows == 1);
+  idle(s, 600); s.show(panel); CHECK(panel.contrast_ == 20);
+  idle(s, 600); s.show(panel); CHECK(panel.offs == 1); const int shows = panel.shows; s.show(panel); CHECK(panel.shows == shows);
+  press(s, true, false); s.show(panel); CHECK(panel.ons == 1 && panel.contrast_ == 160);
+}
+
+TEST(form_info_readonly, "when OK is pressed on an info row, nothing changes and no editor opens") {
+  Blank root; const Setting rows[] = {Setting::info("Version", Icon::Info, "1.0")};
+  Form f("t", rows, 1); Shell s(root); s.push(f); s.frame(16); press(s, true, false); s.frame(16); CHECK(s.depth() == 1);
+}
+TEST(form_page, "when OK is pressed on a page row, that page opens on top of the form") {
+  Blank root; Probe sub; const Setting rows[] = {Setting::page("More", Icon::Gear, sub)};
+  Form f("t", rows, 1); Shell s(root); s.push(f); s.frame(16); press(s, true, false); s.frame(16);
+  CHECK(s.depth() == 2 && &s.top() == &sub);
+}
+TEST(form_row_limit, "when a form is given more rows than it can hold, it still scrolls and draws without reading past the table") {
+  Blank root; bool v = false; Setting rows[40]; for (auto& r : rows) r = Setting::flag("x", Icon::None, &v);
+  Form f("t", rows, 40); Shell s(root); s.push(f);
+  for (int i = 0; i < 30; i++) { s.keys.step = 1; s.keys.any = true; s.frame(16); s.keys.swallow(); s.keys.any = false; s.frame(16); }
+  CHECK(s.depth() == 1);
+}
+
+uint8_t gfMul(uint8_t a, uint8_t b) { uint8_t r = 0; for (; b; b >>= 1) { if (b & 1) r ^= a; a = (uint8_t)(a << 1 ^ (a & 0x80 ? 0x11D : 0)); } return r; }
+int formatRemainder(int data5) { int r = data5 << 10; for (int i = 14; i >= 10; i--) if (r >> i & 1) r ^= 0x537 << (i - 10); return r; }
+
+struct Decoded { bool ok = false; char text[80] = ""; int mask = -1, version = 0; bool syndromes = false, padding = false, remainder = false, copies = false; };
+
+Decoded decode(const QR& q) {
+  Decoded d;
+  const int n = q.size(), v = (n - 21) / 4; d.version = v + 1;
+  const int nd = v == 0 ? 19 : v == 1 ? 34 : 55, ne = v == 0 ? 7 : v == 1 ? 10 : 15;
+  auto read = [&](int x, int y) { return (int)q.module(x, y); };
+  int a = 0, b = 0;
+  for (int i = 0; i < 6; i++) a |= read(8, i) << i;
+  a |= read(8, 7) << 6; a |= read(8, 8) << 7; a |= read(7, 8) << 8;
+  for (int i = 9; i < 15; i++) a |= read(14 - i, 8) << i;
+  for (int i = 0; i < 8; i++) b |= read(n - 1 - i, 8) << i;
+  for (int i = 8; i < 15; i++) b |= read(8, n - 15 + i) << i;
+  d.copies = a == b;
+  const int f = (a ^ 0x5412) >> 10;
+  if ((a ^ 0x5412) != (f << 10 | formatRemainder(f)) || f >> 3 != 1) return d;
+  d.mask = f & 7;
+  auto reserved = [&](int x, int y) {
+    if ((x < 9 && y < 9) || (x >= n - 8 && y < 9) || (x < 9 && y >= n - 8)) return true;
+    if (x == 6 || y == 6) return true;
+    return v > 0 && x >= n - 9 && x <= n - 5 && y >= n - 9 && y <= n - 5;
+  };
+  auto flipped = [&](int x, int y) {
+    switch (d.mask) {
+      case 0: return (x + y) % 2 == 0; case 1: return y % 2 == 0; case 2: return x % 3 == 0; case 3: return (x + y) % 3 == 0;
+      case 4: return (y / 2 + x / 3) % 2 == 0; case 5: return x * y % 2 + x * y % 3 == 0;
+      case 6: return (x * y % 2 + x * y % 3) % 2 == 0; default: return ((x + y) % 2 + x * y % 3) % 2 == 0;
+    }
+  };
+  uint8_t cw[70] = {}; int bit = 0, extra = 0; bool up = true;
+  for (int x = n - 1; x > 0; x -= 2) {
+    if (x == 6) x = 5;
+    for (int i = 0; i < n; i++) for (int j = 0; j < 2; j++) {
+      const int xx = x - j, yy = up ? n - 1 - i : i;
+      if (reserved(xx, yy)) continue;
+      const int bitv = read(xx, yy) ^ (flipped(xx, yy) ? 1 : 0);
+      if (bit < (nd + ne) * 8) cw[bit >> 3] |= (uint8_t)(bitv << (7 - (bit & 7))); else extra |= bitv;
+      bit++;
+    }
+    up = !up;
+  }
+  d.remainder = extra == 0;
+  d.syndromes = true;
+  for (int k = 0; k < ne; k++) {
+    uint8_t root = 1; for (int i = 0; i < k; i++) root = gfMul(root, 2);
+    uint8_t s = 0; for (int i = 0; i < nd + ne; i++) s = (uint8_t)(gfMul(s, root) ^ cw[i]);
+    if (s) d.syndromes = false;
+  }
+  if (cw[0] >> 4 != 4) return d;
+  const int len = (cw[0] & 15) << 4 | cw[1] >> 4;
+  if (len + 2 > nd || len >= (int)sizeof d.text) return d;
+  for (int i = 0; i < len; i++) d.text[i] = (char)(cw[1 + i] << 4 | cw[2 + i] >> 4);
+  d.text[len] = 0;
+  d.padding = (cw[1 + len] & 15) == 0;
+  for (int i = len + 2, k = 0; i < nd; i++, k++) if (cw[i] != (k & 1 ? 0x11 : 0xEC)) d.padding = false;
+  d.ok = true;
+  return d;
+}
+
+void roundTrip(const char* text, int version) {
+  QR q; CHECK(q.make(text));
+  const Decoded d = decode(q);
+  CHECK(d.ok); CHECK(d.version == version); CHECK(q.size() == 17 + 4 * version);
+  CHECK(!strcmp(d.text, text)); CHECK(d.syndromes); CHECK(d.padding); CHECK(d.remainder); CHECK(d.copies);
+}
+
+TEST(qr_small, "when a short text is encoded, a reader gets the same text back from a version 1 symbol") { roundTrip("Tenbyo", 1); }
+TEST(qr_empty, "when the text is empty, a valid version 1 symbol with no data is made") { roundTrip("", 1); }
+TEST(qr_v1_max, "when the text is 17 bytes, it still fits version 1") { roundTrip("12345678901234567", 1); }
+TEST(qr_v2_min, "when the text is 18 bytes, version 2 is used") { roundTrip("123456789012345678", 2); }
+TEST(qr_v2_max, "when the text is 32 bytes, it still fits version 2") { roundTrip("12345678901234567890123456789012", 2); }
+TEST(qr_v3_min, "when the text is 33 bytes, version 3 is used") { roundTrip("123456789012345678901234567890123", 3); }
+TEST(qr_v3_max, "when the text is 53 bytes, it fits version 3 and the alignment pattern does not disturb the data") {
+  roundTrip("12345678901234567890123456789012345678901234567890123", 3);
+}
+TEST(qr_too_long, "when the text is 54 bytes, it is refused") { QR q; CHECK(!q.make("123456789012345678901234567890123456789012345678901234")); }
+TEST(qr_utf8, "when the text has multi-byte characters, every byte survives") { roundTrip("日本語 Wi-Fi \xFF\x80", 2); }
+TEST(qr_wifi, "when a Wi-Fi sign-in text is encoded, a reader gets the escaped text back") {
+  char w[54]; CHECK(wifiText(w, sizeof w, "home;net", "pa\\ss")); roundTrip(w, 3);
+}
+TEST(qr_every_length, "when the text is any length that fits, a reader gets it back with a clean error check") {
+  char t[60];
+  for (int len = 0; len <= QR::MaxBytes; len++) {
+    for (int i = 0; i < len; i++) t[i] = (char)('!' + (i * 7 + len) % 90);
+    t[len] = 0; QR q; CHECK(q.make(t)); const Decoded d = decode(q); CHECK(d.ok && d.syndromes && !strcmp(d.text, t));
+  }
+}
+TEST(qr_fixed_patterns, "when a symbol is made, it has the three finder patterns, the timing lines and the dark module") {
+  QR q; q.make("Tenbyo"); const int n = q.size();
+  const int ox[] = {0, n - 7, 0}, oy[] = {0, 0, n - 7};
+  for (int k = 0; k < 3; k++) for (int y = 0; y < 7; y++) for (int x = 0; x < 7; x++) {
+    const bool dark = x == 0 || x == 6 || y == 0 || y == 6 || (x >= 2 && x <= 4 && y >= 2 && y <= 4);
+    CHECK(q.module(ox[k] + x, oy[k] + y) == dark);
+  }
+  for (int i = 8; i < n - 8; i++) { CHECK(q.module(i, 6) == (i % 2 == 0)); CHECK(q.module(6, i) == (i % 2 == 0)); }
+  CHECK(q.module(8, n - 8));
+}
+TEST(qr_draw, "when a symbol is drawn at x, it lights a 64x64 square there with the dark modules cut out") {
+  QR q; q.make("Tenbyo"); Canvas c; q.draw(c, 64);
+  CHECK(litIn(c, 0, 0, 64, Height) == 0); CHECK(c.get(64, 0) && c.get(127, 63));
+  CHECK(litIn(c, 64, 0, 128, 64) < 64 * 64 && litIn(c, 64, 0, 128, 64) > 64 * 64 / 4);
+  const int o = (64 - q.size() * 2) / 2; CHECK(!c.get(64 + o, o) && !c.get(64 + o + 1, o + 1));
+}
+TEST(wifi_open, "when the password is empty, the text describes an open network without a password field") {
+  char w[54]; CHECK(wifiText(w, sizeof w, "cafe", "")); CHECK(!strcmp(w, "WIFI:T:nopass;S:cafe;;"));
+  CHECK(wifiText(w, sizeof w, "cafe", nullptr)); CHECK(!strcmp(w, "WIFI:T:nopass;S:cafe;;"));
+}
+TEST(wifi_escape, "when the name has special characters, each is escaped with a backslash") {
+  char w[80]; CHECK(wifiText(w, sizeof w, "a,b:c\"d\\e", "x")); CHECK(!strcmp(w, "WIFI:T:WPA;S:a\\,b\\:c\\\"d\\\\e;P:x;;"));
+}
+TEST(wifi_exact_fit, "when the text fills the buffer exactly, it is accepted, and one byte less is refused without overrunning") {
+  char w[54]; const int need = (int)strlen("WIFI:T:WPA;S:ab;P:cd;;") + 1;
+  CHECK(wifiText(w, need, "ab", "cd")); CHECK(!wifiText(w, need - 1, "ab", "cd"));
+}
+}
+
+int main(int argc, char** argv) {
+  int ran = 0;
+  for (int i = 0; i < count; i++) {
+    if (argc > 1 && !strstr(cases[i].name, argv[1])) continue;
+    current = cases[i].name; cases[i].run(); ran++;
+  }
+  if (failures) printf("%d checks failed in %d cases\n", failures, ran); else printf("all %d behaviour cases passed\n", ran);
+  return failures != 0;
+}

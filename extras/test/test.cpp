@@ -66,7 +66,7 @@ template <class P> static void fuzzStation(P& oled, FakePanel& ram, int mode) {
   station::App* a = new station::App; a->shell.offMs = 40000; station::Prefs prefs; srand(7 + mode);
   bool u = 0, d = 0, o = 0; int hold = 0, deep = 0; long miss = 0, off = 0, alerts = 0; const int N = 120000;
   for (int i = 0; i < N; i++) {
-    if (hold-- <= 0) { hold = 3 + rand() % (rand() % 4 ? 12 : 90); int r = rand() % 6; u = r == 0; d = r == 1; o = r == 2 || r == 3; if (rand() % 700 == 0) { hold = 3000; u = d = o = 0; } }
+    if (hold-- <= 0) { const int span = rand() % 4 ? 12 : 90; hold = 3 + rand() % span; int r = rand() % 6; u = r == 0; d = r == 1; o = r == 2 || r == 3; if (rand() % 700 == 0) { hold = 3000; u = d = o = 0; } }
     Keys& k = a->shell.keys;
     if (mode == 0) k.buttons(u, d, o, 16); else if (mode == 1) k.encoder(hold > 500 || rand() % 20 ? 0 : rand() % 7 - 3, o, 16);
     else if (mode == 2) k.single(o, 16); else k.buttons(u, d, o, hold < 500 && rand() % 400 == 0, 16);
