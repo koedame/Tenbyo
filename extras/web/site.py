@@ -16,6 +16,18 @@ ROOT = WEB.parent.parent
 AGENTS = json.loads((WEB / "agents.json").read_text("utf-8"))
 TYPE = (8, 10, 17, 27)
 esc = html.escape
+RULES = json.loads((WEB / "highlight.json").read_text("utf-8"))
+
+
+def highlight(code, lang):
+    rules = RULES[lang]
+    pattern = re.compile("|".join(f"({p})" for _, p in rules), re.M)
+    out, at = "", 0
+    for m in pattern.finditer(code):
+        if not m[0]: continue
+        out += f'{esc(code[at:m.start()], False)}<span class="{rules[m.lastindex - 1][0]}">{esc(m[0], False)}</span>'
+        at = m.end()
+    return out + esc(code[at:], False)
 
 
 def shape(v):
@@ -52,17 +64,17 @@ def grid(t):
         out += f"<h3>{name}</h3>"
         for i, title, text, code in parts:
             out += (f'<article><canvas data-part="{i}" role="img" aria-label="{t["components"]["sample"].format(title)}"></canvas>'
-                    f"<h4>{title}</h4><p>{text}</p><code>{esc(code, False)}</code></article>")
+                    f"<h4>{title}</h4><p>{text}</p><code>{highlight(code, "cpp")}</code></article>")
     return out
 
 
 def agents(t):
     a, out = t["agents"], ""
-    block = lambda id, title, text, code: (f'<div><h3>{title}</h3>' + (f"<p>{text}</p>" if text else "") + (
-        f'<pre class="board-code" id="{id}" tabindex="0">{esc(code, False)}</pre><button type="button" class="button" data-copy="{id}">{a["copy"]}</button>' if code else "") + "</div>")
+    block = lambda id, title, text, code, lang: (f'<div><h3>{title}</h3>' + (f"<p>{text}</p>" if text else "") + (
+        f'<pre class="board-code" id="{id}" tabindex="0">{highlight(code, lang)}</pre><button type="button" class="button" data-copy="{id}">{a["copy"]}</button>' if code else "") + "</div>")
     for i, x in enumerate(AGENTS):
         note = a["file"].format(f'<code>{x["file"]}</code>') if "file" in x else "" if x["mcp"] else a["included"]
-        out += f'<div class="agent"{" hidden" if i else ""}>{block(f"skill{i}", a["skill"], "", x["skill"])}{block(f"mcp{i}", a["server"], note, x["mcp"])}</div>'
+        out += f'<div class="agent"{" hidden" if i else ""}>{block(f"skill{i}", a["skill"], "", x["skill"], "sh")}{block(f"mcp{i}", a["server"], note, x["mcp"], "json" if "file" in x else "sh")}</div>'
     return out
 
 
@@ -87,10 +99,10 @@ def page(t):
     select = lambda items: "".join(f'<option value="{i}">{x}</option>' for i, x in enumerate(items))
     built = {
         "head": head(t), "grid": grid(t), "keypads": keypads(t["keys"]), "plan": plan, "type": kinds, "agents.names": select([x["name"] for x in AGENTS]), "agents.blocks": agents(t), "agents.tools": rules(a["tools"]), "repo": REPO,
-        "size.rules": rules(s["rules"]), "settings.rules": rules(t["settings"]["rules"]), "settings.code": esc(t["settings"]["code"], False),
+        "size.rules": rules(s["rules"]), "settings.rules": rules(t["settings"]["rules"]), "settings.code": highlight(t["settings"]["code"], "cpp"),
         "steps": "".join(f"<li>{x}</li>" for x in st["steps"]), "panels": select(st["panels"]), "inputs": select(t["options"]["input"][1]),
         "agents.other": a["other"].format(mcp=f"<code>{MCP}</code>"), "agents.markdown": a["markdown"].format(md=t["path"] + "index.md"), "facts": rules(t["facts"]["items"]),
-        "text": json.dumps({k: t[k] for k in ("japanese", "copied", "selected")}, ensure_ascii=False),
+        "text": json.dumps({**{k: t[k] for k in ("japanese", "copied", "selected")}, "highlight": RULES}, ensure_ascii=False),
         **{"options." + k: options(t, k) for k in t["options"]},
     }
 
@@ -176,7 +188,7 @@ def main():
     (WEB / "worker/data.json").write_text(json.dumps(data, ensure_ascii=False), "utf-8")
     shutil.rmtree(OUT, ignore_errors=True)
     shutil.copytree(WEB / "static", OUT)
-    for name in ("style.css", "app.js", "sketch.js", "kit.js"): shutil.copy(WEB / name, OUT)
+    for name in ("style.css", "app.js", "sketch.js", "kit.js", "highlight.js"): shutil.copy(WEB / name, OUT)
     shutil.copy(WEB.parent / "fonts/OFL.txt", OUT)
     for t in (en, ja):
         d = OUT / t["path"].strip("/"); d.mkdir(exist_ok=True)

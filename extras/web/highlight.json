@@ -1,0 +1,23 @@
+{
+  "cpp": [
+    ["c", "//[^\\n]*|/\\*[\\s\\S]*?\\*/"],
+    ["s", "\"(?:\\\\.|[^\"\\\\\\n])*\"|'(?:\\\\.|[^'\\\\\\n])+'|<[\\w./]+\\.h>"],
+    ["p", "#\\w+"],
+    ["k", "\\b(?:if|else|for|while|do|switch|case|break|continue|return|const|static|constexpr|void|int|bool|char|float|double|long|unsigned|struct|class|enum|namespace|using|public|private|true|false|nullptr|new|auto|sizeof)\\b"],
+    ["n", "\\b(?:0x[0-9a-fA-F]+|\\d+(?:\\.\\d+)?f?)\\b"],
+    ["f", "\\b[a-z_]\\w*(?=\\()"],
+    ["t", "\\b[A-Z][a-z]\\w*"]
+  ],
+  "sh": [
+    ["c", "#[^\\n]*"],
+    ["s", "\"[^\"\\n]*\"|'[^'\\n]*'|https?://\\S+"],
+    ["k", "^[a-z][\\w-]*"],
+    ["f", "\\B--?[a-z][\\w-]*"]
+  ],
+  "json": [
+    ["f", "\"(?:\\\\.|[^\"\\\\\\n])*\"(?=\\s*:)"],
+    ["s", "\"(?:\\\\.|[^\"\\\\\\n])*\""],
+    ["n", "-?\\b\\d+(?:\\.\\d+)?\\b"],
+    ["k", "\\b(?:true|false|null)\\b"]
+  ]
+}
