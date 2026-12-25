@@ -35,7 +35,7 @@ jobs:
             node --check "$f"
           done
       - name: Test the MCP server and the colours of the code
-        run: node --test extras/web/worker/test.mjs extras/web/highlight.test.mjs
+        run: node --test extras/web/worker/test.mjs extras/web/highlight.test.mjs extras/web/page.test.mjs
   raspberry-pi:
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 15

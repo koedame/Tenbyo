@@ -3,7 +3,7 @@
 {{head}}
 <link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="icon" href="/icon-192.png" sizes="192x192" type="image/png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="stylesheet" href="/style.css"><link rel="modulepreload" href="/kit.js"><link rel="modulepreload" href="/sketch.js">
-<script type="application/json" id="text">{{text}}</script><script type="module" src="/app.js"></script>
+<script type="application/json" id="text">{{text}}</script><script src="/ready.js"></script><script type="module" src="/app.js"></script>
 </head><body>
 <header class="top"><nav>
  <a href="#agents">{{nav.agents}}</a><a href="#components">{{nav.components}}</a><a href="#start">{{nav.start}}</a><a href="{{repo}}">GitHub</a><a href="{{other.path}}" lang="{{other.lang}}" hreflang="{{other.lang}}">{{other.label}}</a>
@@ -22,8 +22,8 @@
    <div class="glass" id="glass"><canvas id="screen" width="512" height="256" role="img" aria-label="{{panel.screen}}"></canvas></div>
    {{keypads}}
   </div>
-  <noscript><p>{{noscript}}</p></noscript>
-  <p class="note">{{panel.hint}}</p>
+  <noscript><p>{{noscript}}</p></noscript><p class="note" id="broken" hidden>{{broken}}</p>
+  <p class="note" id="hint">{{panel.hint}}</p>
   <div class="real"><div><canvas id="real" aria-hidden="true"></canvas></div><p class="note">{{real}}</p></div>
  </div>
 </div></section>
@@ -55,7 +55,7 @@
 <section class="band dark" id="start"><div class="in duo">
  <div><h2>{{start.title}}</h2><p class="lead">{{start.lead}}</p><ol class="steps">{{steps}}</ol>
   <div class="pick"><label>{{start.panel}}<select id="sketch-panel">{{panels}}</select></label><label>{{start.input}}<select id="sketch-input">{{inputs}}</select></label></div>
-  <pre id="sketch" tabindex="0"></pre><button type="button" class="button" data-copy="sketch">{{start.copy}}</button>
+  <pre id="sketch" tabindex="0">{{sketch}}</pre><button type="button" class="button" data-copy="sketch">{{start.copy}}</button>
   <p class="note">{{start.dark}}</p></div>
  <div><h2>{{facts.title}}</h2>{{facts}}</div>
 </div></section>

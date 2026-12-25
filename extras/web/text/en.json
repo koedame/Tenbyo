@@ -8,7 +8,12 @@
  "cta": "Get started", "agentLink": "Set up your AI coding agent",
  "status": "Version 0.4.0. Not tried on real hardware yet.",
  "noscript": "The screens on this page need JavaScript.",
- "panel": {"label": "OLED screen. Use the up and down arrow keys and Enter", "screen": "Screen of the sample product", "hint": "This runs the same C++ drawing code as a board. Press the keys under the screen, or use ↑ ↓ Enter."},
+ "broken": "The screens on this page did not start. Reload the page, or check that your browser runs JavaScript.",
+ "panel": {
+  "label": ["OLED screen. Use the up and down arrow keys and Enter", "OLED screen. Use the up and down arrow keys to turn the knob and Enter to press it", "OLED screen. Use Enter as the button"],
+  "screen": "Screen of the sample product",
+  "hint": ["This runs the same C++ drawing code as a board. Press the keys under the screen, or use ↑ ↓ Enter.", "This runs the same C++ drawing code as a board. Turn and press the knob under the screen, or use ↑ ↓ to turn and Enter to press.", "This runs the same C++ drawing code as a board. Press the button under the screen, or use Enter. Tap: next. Hold: select. Double tap: back."]
+ },
  "options": {
   "product": ["Product", ["Air sensor", "Hot plate"]],
   "themes": ["Theme", [["link", "Default. About 25% lit"], ["band", "Boldest. About 45% lit"], ["quiet", "Least burn-in. About 10% lit"]]],
