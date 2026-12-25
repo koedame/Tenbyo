@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Fixed: the MCP server now takes a JSON-RPC batch (an array of requests) from clients of version 2025-03-26, which that version requires, and answers with an array. A batch holds 1 to 10 messages and cannot include `initialize`; the other versions still refuse a batch with 400.
 - Fixed: with a single button, a number in a settings page can now be lowered. A tap at the top goes to the bottom (`Keys::upOnly` tells editors that values can only go up); the other inputs still stop at the ends.
 - Fixed: a choice in a settings page is no longer cut at 20 options. Only the rows on screen are asked for (new `List::draw` overload that takes a function). A page still holds up to 20 rows.
 - Fixed: with four buttons, Back closes the "hold to confirm" question of an action. With three buttons or an encoder, the Back that a long press makes while OK is held is still ignored, so a hold can finish.
