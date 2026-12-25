@@ -26,11 +26,13 @@ static int imin(int a, int b) { return a < b ? a : b; }
 static int rnd(float f) { return f < 0 ? -(int)(0.5f - f) : (int)(f + 0.5f); }
 
 void Canvas::clear() { memset(buf, 0, sizeof buf); }
+static int endOf(int a, int len) { return (int)((long long)a + len > 0x3FFFFFFF ? 0x3FFFFFFF : (long long)a + len); }
 void Canvas::clip(int x, int y, int w, int h) {
-  x0_ = imax(0, x); y0_ = imax(0, y); x1_ = imin(Width, x + w); y1_ = imin(Height, y + h);
+  x0_ = imax(0, x); y0_ = imax(0, y); x1_ = imin(Width, endOf(x, w)); y1_ = imin(Height, endOf(y, h));
 }
+void Canvas::setClip(const Clip& k) { x0_ = imax(0, k.x0); y0_ = imax(0, k.y0); x1_ = imin(Width, k.x1); y1_ = imin(Height, k.y1); }
 void Canvas::clipInside(int x, int y, int w, int h) {
-  x0_ = imax(x0_, x); y0_ = imax(y0_, y); x1_ = imin(x1_, x + w); y1_ = imin(y1_, y + h);
+  x0_ = imax(x0_, x); y0_ = imax(y0_, y); x1_ = imin(x1_, endOf(x, w)); y1_ = imin(y1_, endOf(y, h));
 }
 void Canvas::px(int x, int y, Ink k) {
   if (x < x0_ || x >= x1_ || y < y0_ || y >= y1_) return;
@@ -44,6 +46,7 @@ void Canvas::rect(int x, int y, int w, int h, Ink k) {
   for (int j = y; j < y + h; j++) for (int i = x; i < x + w; i++) px(i, j, k);
 }
 void Canvas::frame(int x, int y, int w, int h, Ink k) {
+  if (w <= 0 || h <= 0) return;
   rect(x, y, w, 1, k); rect(x, y + h - 1, w, 1, k);
   rect(x, y + 1, 1, h - 2, k); rect(x + w - 1, y + 1, 1, h - 2, k);
 }
@@ -137,6 +140,18 @@ char* format(int32_t v, uint8_t dec, char* o) {
   *o = 0; return o;
 }
 char* append(char* e, const char* s) { while (s && *s) *e++ = *s++; *e = 0; return e; }
+char* append(char* e, const char* s, const char* limit) {
+  if (e >= limit) return e;
+  while (s && *s) {
+    const uint8_t b = (uint8_t)*s;
+    int n = b < 0xC0 ? 1 : b < 0xE0 ? 2 : b < 0xF0 ? 3 : 4;
+    if (e + n >= limit) break;
+    for (int i = 0; i < n; i++) if (!s[i]) { n = i; break; }
+    for (int i = 0; i < n; i++) *e++ = *s++;
+    if (!n) break;
+  }
+  *e = 0; return e;
+}
 char* formatTime(int32_t s, char* o) {
   if (s < 0) { *o++ = '-'; s = -s; }
   int32_t h = s / 3600; int m = s / 60 % 60;
@@ -151,7 +166,7 @@ static int charWidth(uint16_t cp, const Font& f) {
 }
 static bool noLineStart(uint16_t c) {
   static const uint16_t k[] = {'!', ')', ',', '.', ':', ';', '?', '%', 0x2026, 0x3001, 0x3002, 0x300D, 0x300F, 0x30FC, 0x3063, 0x30C3,
-                               0x3083, 0x3085, 0x3087, 0x30E3, 0x30E5, 0x30E7, 0xFF01, 0xFF09, 0xFF1F, 0x2103};
+                               0x3041, 0x3043, 0x3045, 0x3047, 0x3049, 0x30A1, 0x30A3, 0x30A5, 0x30A7, 0x30A9, 0x3083, 0x3085, 0x3087, 0x30E3, 0x30E5, 0x30E7, 0xFF01, 0xFF09, 0xFF1F, 0x2103};
   for (uint16_t x : k) if (x == c) return true;
   return false;
 }
@@ -188,9 +203,10 @@ void header(Canvas& c, const char* title, const char* status, Icon ic) {
   int r = Width - (band ? 2 : 0);
   if (ic != Icon::None) { r -= 8; c.icon(r, 3, ic, k); r -= 2; }
   if (status) r = c.textR(r - 1, 2, status, font::body, k) - 1;
-  c.clip(0, 0, r - 2, HeadH);              // the status wins over a long title
+  const Canvas::Clip was = c.getClip();
+  c.clipInside(0, 0, r - 2, HeadH);        // the status wins over a long title
   int l = c.text(band ? 3 : 1, 2, title, font::body, k) + 2;
-  c.unclip();
+  c.setClip(was);
   if (T.head == Theme::Head::Leader) for (int x = (l + 3) & ~3; x < r - 2; x += 4) c.px(x, 7);
   if (T.head == Theme::Head::Rule) c.rect(0, 14, Width, 1);
 }
@@ -208,9 +224,10 @@ void header(Canvas& c, const char* title, const Status& s) {
   const Ink k = band ? Ink::Off : Ink::On;
   if (band) c.rect(0, 0, Width, 14);
   int r = status(c, s, Width - (band ? 2 : 0), k);
-  c.clip(0, 0, r - 2, HeadH);
+  const Canvas::Clip was = c.getClip();
+  c.clipInside(0, 0, r - 2, HeadH);
   int l = c.text(band ? 3 : 1, 2, title, font::body, k) + 2;
-  c.unclip();
+  c.setClip(was);
   if (T.head == Theme::Head::Leader) for (int x = (l + 3) & ~3; x < r - 2; x += 4) c.px(x, 7);
   if (T.head == Theme::Head::Rule) c.rect(0, 14, Width, 1);
 }
@@ -236,27 +253,28 @@ void List::draw(Canvas& c, const Item* it, int n, float dt) {
 
   still_ = sel == was_ ? still_ + dt : 0; was_ = sel;
   const bool marker = T.select == Theme::Select::Marker;
+  const Canvas::Clip was = c.getClip();
   for (int i = 0; i < n; i++) {
     int y = HeadH + rnd((i - top_) * RowH);
     if (y <= HeadH - RowH || y >= Height) continue;
-    c.clip(0, HeadH, Width, BodyH);
+    c.setClip(was); c.clipInside(0, HeadH, Width, BodyH);
     int x = marker ? 5 : 3, r = BAR_W;
     if (it[i].icon != Icon::None) { c.icon(x, y + 2, it[i].icon); x += 12; }
     if (it[i].toggle) { toggle(c, 100, y + 2, *it[i].toggle); r = 98; }
     else if (it[i].value) r = c.textR(115, y + 1, it[i].value) - 2;
     else if (it[i].mark != Icon::None) { c.icon(107, y + 2, it[i].mark); r = 105; }
-    c.clip(0, HeadH, r, BodyH);            // the value wins over a long label
+    c.setClip(was); c.clipInside(0, HeadH, r, BodyH);   // the value wins over a long label
     if (i == sel) marquee(c, x, y + 1, r - x - 1, it[i].label, still_);
     else c.text(x, y + 1, it[i].label);
   }
-  c.clip(0, HeadH, Width, BodyH);
+  c.setClip(was); c.clipInside(0, HeadH, Width, BodyH);
   const int th = imax(8, BodyH * vis / imax(n, vis));
   const int ty = HeadH + (n > 1 ? rnd(pos_ * (BodyH - th) / (n - 1)) : 0);
   const int by = HeadH + rnd((pos_ - top_) * RowH);
   if (n <= vis) {                          // nothing to scroll: no rail, full-width bar
     if (!marker) c.rect(0, by, Width, RowH, Ink::Invert);
     else { c.rect(0, by + 1, 3, RowH - 2); for (int x = 5; x < Width; x += 2) c.px(x, by + RowH - 1); }
-    c.unclip();
+    c.setClip(was);
     return;
   }
   for (int y = HeadH + 1; y < Height; y += 3) c.px(126, y);
@@ -276,7 +294,7 @@ void List::draw(Canvas& c, const Item* it, int n, float dt) {
       c.rect(BAR_W + i, a, 1, b - a);
     }
   }
-  c.unclip();
+  c.setClip(was);
 }
 
 void readout(Canvas& c, int x, int y, int32_t v, const char* unit, const Font& f, uint8_t dec) {
@@ -355,7 +373,7 @@ void profile(Canvas& c, const Knot* k, int n, float sec, const char* unit) {
   c.rect(cur, curY, 1, bot - curY); c.rect(cur - 2, curY - 2, 5, 5, Ink::Off); c.rect(cur - 1, curY - 1, 3, 3);
   int st = 1; while (st < n - 1 && sec > k[st].sec) st++;
   int e = c.text(1, HeadH + 1, k[st].stage ? k[st].stage : "");
-  char t[24]; append(format(curV, 0, t), unit);
+  char t[24]; append(format(curV, 0, t), unit, t + sizeof t);
   c.text(e + 4, HeadH + 1, t);
   int rest = imax(0, total - (int)sec);
   char* p = format(rest / 60, 0, t); *p++ = ':'; *p++ = '0' + rest % 60 / 10; *p++ = '0' + rest % 60 % 10; *p = 0;
@@ -457,7 +475,8 @@ void Message::draw(Canvas& c, const char* text, float dt) {
   if (top_ < 0) top_ = 0;
   end_ = top_ >= total - vis;
   pos_ = approach(pos_, top_, dt);
-  c.clip(0, HeadH, Width, BodyH);
+  const Canvas::Clip was = c.getClip();
+  c.clipInside(0, HeadH, Width, BodyH);
   int i = 0;
   for (const char *p = text, *n; *p; p = n, i++) {
     const char* e = wrapLine(p, 122, &n);
@@ -472,7 +491,7 @@ void Message::draw(Canvas& c, const char* text, float dt) {
     for (int y = HeadH + 1; y < Height; y += 3) c.px(126, y);
     c.rect(RAIL, HeadH + rnd(pos_ * (BodyH - th) / (total - vis)), 3, th);
   }
-  c.unclip();
+  c.setClip(was);
 }
 void choice(Canvas& c, int y, const char* const* l, int n, int sel) {
   if (n <= 0) return;

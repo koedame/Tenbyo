@@ -112,6 +112,7 @@ void QR::draw(Canvas& c, int x) const {
   for (int j = 0; j < n_; j++) for (int i = 0; i < n_; i++) if (module(i, j)) c.rect(x + o + i * 2, o + j * 2, 2, 2, Ink::Off);
 }
 bool wifiText(char* o, int size, const char* ssid, const char* pw) {
+  if (!o || size <= 0) return false;
   char* end = o + size - 1; bool ok = true;
   auto put = [&](const char* s, bool esc) { for (; *s; s++) {
     bool q = esc && strchr("\\;,\":", *s);

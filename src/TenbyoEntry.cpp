@@ -96,10 +96,11 @@ void TextEntry::draw(Canvas& c, float dt) {
   if (secret_) { int n = count(b_); w = n ? (n - 1) * 6 + textWidth(at(b_, n - 1)) : 0; }
   else w = textWidth(b_);
   int x = w > 118 ? 119 - w : 2;
-  c.clip(0, HeadH, Width, 16);
+  const Canvas::Clip was = c.getClip();
+  c.clipInside(0, HeadH, Width, 16);
   if (secret_) { int n = count(b_); for (int i = 0; i + 1 < n; i++) c.rect(x + i * 6 + 1, y + 3, 4, 4); if (n) c.text(x + (n - 1) * 6, y, at(b_, n - 1)); }
   else c.text(x, y, b_);
-  c.unclip();
+  c.setClip(was);
   blink_ += dt;
   if ((int)(blink_ / 450) % 2 == 0) c.rect(x + w + 1, y - 1, 1, 12);
   for (int i = 0; i < Width; i += 2) c.px(i, 32);
