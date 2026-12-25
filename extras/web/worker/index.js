@@ -4,6 +4,7 @@ import { errorBody, handleMessage, invalidRequest, parseError, RpcError } from '
 
 const ENDPOINT = '/mcp';
 const MAX_BODY_BYTES = 65536;
+const RETRY_AFTER_SECONDS = 60;
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 
 export function checkOrigin(value) {
@@ -62,10 +63,15 @@ function acceptsJson(accept) {
   return accept.split(',').some((part) => ['application/json', 'application/*', '*/*'].includes(mediaType(part)));
 }
 
-async function handleEndpoint(request) {
+async function handleEndpoint(request, env) {
   if (!checkOrigin(request.headers.get('Origin'))) return httpError(403, 'Origin not allowed');
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS_PREFLIGHT_HEADERS });
   if (request.method !== 'POST') return httpError(405, 'Use POST; this endpoint has no event stream and no sessions', { Allow: 'POST, OPTIONS' });
+
+  if (env.MCP_RATE_LIMITER) {
+    const { success } = await env.MCP_RATE_LIMITER.limit({ key: request.headers.get('CF-Connecting-IP') ?? 'unknown' });
+    if (!success) return httpError(429, 'Too many requests; try again shortly', { 'Retry-After': String(RETRY_AFTER_SECONDS) });
+  }
 
   if (mediaType(request.headers.get('Content-Type')) !== 'application/json') return httpError(415, 'Content-Type must be application/json');
   if (!acceptsJson(request.headers.get('Accept'))) return httpError(406, 'This endpoint answers with application/json');
@@ -100,7 +106,7 @@ export default {
     if (url.pathname !== ENDPOINT) return env.ASSETS.fetch(request);
     let response;
     try {
-      response = await handleEndpoint(request);
+      response = await handleEndpoint(request, env);
     } catch (error) {
       console.error(JSON.stringify({ message: 'mcp endpoint failed', error: String(error?.stack ?? error) }));
       response = json(500, errorBody(undefined, new RpcError(-32603, 'Internal error')));

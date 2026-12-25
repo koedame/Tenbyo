@@ -128,3 +128,29 @@ test('when server.json is read, it names the endpoint and the version of the lib
   assert.ok(server.description.length <= 100);
   assert.deepEqual(server.remotes, [{ type: 'streamable-http', url: 'https://tenbyo.koeda.me/mcp' }]);
 });
+
+test('when a client is over the rate limit, it gets 429 with Retry-After and nothing is run', async () => {
+  const seen = [];
+  const limited = { ...env, MCP_RATE_LIMITER: { limit: async ({ key }) => (seen.push(key), { success: false }) } };
+  const response = await worker.fetch(new Request('https://tenbyo.koeda.me/mcp', {
+    method: 'POST', body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }),
+    headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '203.0.113.7' },
+  }), limited);
+  assert.equal(response.status, 429);
+  assert.equal(response.headers.get('Retry-After'), '60');
+  assert.deepEqual(seen, ['203.0.113.7']);
+});
+
+test('when a client is under the rate limit, the call is answered as usual', async () => {
+  const open = { ...env, MCP_RATE_LIMITER: { limit: async () => ({ success: true }) } };
+  const response = await worker.fetch(new Request('https://tenbyo.koeda.me/mcp', {
+    method: 'POST', body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }), headers: { 'Content-Type': 'application/json' },
+  }), open);
+  assert.equal(response.status, 200);
+});
+
+test('when a preflight request arrives, it is not counted against the rate limit', async () => {
+  const limited = { ...env, MCP_RATE_LIMITER: { limit: async () => ({ success: false }) } };
+  const response = await worker.fetch(new Request('https://tenbyo.koeda.me/mcp', { method: 'OPTIONS' }), limited);
+  assert.equal(response.status, 204);
+});
