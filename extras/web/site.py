@@ -195,7 +195,7 @@ def main():
     (WEB / "worker/data.json").write_text(json.dumps(data, ensure_ascii=False), "utf-8")
     shutil.rmtree(OUT, ignore_errors=True)
     shutil.copytree(WEB / "static", OUT)
-    for name in ("style.css", "app.js", "ready.js", "sketch.js", "kit.js", "highlight.js"): shutil.copy(WEB / name, OUT)
+    for name in ("style.css", "app.js", "ready.js", "sketch.js", "kit.js", "highlight.js", "copy.js"): shutil.copy(WEB / name, OUT)
     shutil.copy(WEB.parent / "fonts/OFL.txt", OUT)
     for t in (en, ja):
         d = OUT / t["path"].strip("/"); d.mkdir(exist_ok=True)

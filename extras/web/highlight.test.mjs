@@ -3,13 +3,22 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { tokens } from './highlight.js';
+import { paint } from './highlight.js';
 import { PANELS, INPUTS, THEMES, sketch } from './sketch.js';
 
 const rules = JSON.parse(readFileSync(new URL('./highlight.json', import.meta.url), 'utf8'));
 const text = JSON.parse(readFileSync(new URL('./text/en.json', import.meta.url), 'utf8'));
 const escape = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-const highlight = (code, lang, rules) => tokens(code, lang, rules).map(([kind, text]) => kind ? `<span class="${kind}">${escape(text)}</span>` : escape(text)).join('');
+// The page colours a sketch with paint() into a real element. This stands in for the few parts of the DOM that paint() uses, and writes the result as HTML.
+globalThis.document = {
+  createTextNode: text => ({ text }),
+  createElement: () => ({ className: '', textContent: '' }),
+};
+const highlight = (code, lang, rules) => {
+  const element = { replaceChildren(...nodes) { this.nodes = nodes; } };
+  paint(element, code, lang, rules);
+  return element.nodes.map(n => 'text' in n ? escape(n.text) : `<span class="${n.className}">${escape(n.textContent)}</span>`).join('');
+};
 const strip = html => html.replace(/<span class="\w">/g, '').replace(/<\/span>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 
 const cpp = [...text.groups.flatMap(([, parts]) => parts.map(p => p[3])), text.settings.code,

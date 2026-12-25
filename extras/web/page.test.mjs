@@ -5,6 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { before, test } from 'node:test';
+import { bindCopy } from './copy.js';
 import { tokens } from './highlight.js';
 import { INPUTS, PANELS, THEMES, sketch } from './sketch.js';
 
@@ -45,6 +46,23 @@ for (const lang of ['en', 'ja']) {
     const html = read(pages[lang]);
     assert.match(html, new RegExp(`<p class="note" id="broken" hidden>${text[lang].broken}</p>`));
     assert.match(html, /<script src="\/ready\.js"><\/script><script type="module" src="\/app\.js"><\/script>/);
+  });
+
+  test(`when the page is built (${lang}), a visitor whose browser runs no script is told that the screens need it, and the notice for a script that failed is not visible`, () => {
+    const html = read(pages[lang]);
+    assert.ok(html.includes(`<noscript><p>${text[lang].noscript}</p></noscript>`));
+    assert.match(text[lang].noscript, /JavaScript/);
+    assert.match(html, /<p class="note" id="broken" hidden>/);
+  });
+
+  test(`when the page is built (${lang}), every copy button names a block that is on the page, and the words for copied and selected are the page's own`, () => {
+    const html = read(pages[lang]);
+    const buttons = [...html.matchAll(/data-copy="([^"]+)"/g)].map(m => m[1]);
+    assert.ok(buttons.length > 1);
+    for (const id of buttons) assert.ok(html.includes(`id="${id}"`), id);
+    const { copied, selected } = JSON.parse(/id="text">(.*?)<\/script>/s.exec(html)[1]);
+    assert.equal(copied, text[lang].copied); assert.equal(selected, text[lang].selected);
+    assert.notEqual(copied, selected);
   });
 
   test(`when the input is a single button (${lang}), the label and the hint do not tell to use the arrow keys`, () => {
@@ -89,4 +107,36 @@ test('when app.js has started by the time the page has loaded, the notice stays 
 
 test('when app.js has run to its end, it marks the page as started for ready.js', () => {
   assert.match(read('app.js'), /document\.documentElement\.dataset\.ready = ''/);
+});
+
+function copyButton(clipboard) {
+  const button = { textContent: 'Copy' }, source = { textContent: 'code to copy' }, waits = [], selected = [];
+  bindCopy(button, source, { copied: 'Copied', selected: 'Selected' }, { clipboard, select: el => selected.push(el), wait: (fn, ms) => waits.push([fn, ms]) });
+  return { button, source, waits, selected, click: () => button.onclick() };
+}
+
+test('when the browser copies the code, the button says it was copied and goes back to its own words after two seconds', async () => {
+  const written = [], c = copyButton(() => ({ writeText: async s => { written.push(s); } }));
+  await c.click();
+  assert.deepEqual(written, ['code to copy']); assert.equal(c.button.textContent, 'Copied'); assert.deepEqual(c.selected, []);
+  assert.equal(c.waits.length, 1); assert.equal(c.waits[0][1], 2000);
+  c.waits[0][0](); assert.equal(c.button.textContent, 'Copy');
+});
+
+test('when the browser refuses to copy, the code is selected and the button says to press Ctrl+C', async () => {
+  const c = copyButton(() => ({ writeText: async () => { throw new Error('denied'); } }));
+  await c.click();
+  assert.deepEqual(c.selected, [c.source]); assert.equal(c.button.textContent, 'Selected');
+  c.waits[0][0](); assert.equal(c.button.textContent, 'Copy');
+});
+
+test('when the page has no clipboard at all, as on a page that is not secure, the code is selected as when the browser refuses', async () => {
+  const c = copyButton(() => undefined);
+  await c.click();
+  assert.deepEqual(c.selected, [c.source]); assert.equal(c.button.textContent, 'Selected');
+});
+
+test('when app.js binds the copy buttons, it gives them the page text and selects through the browser', () => {
+  assert.match(read('app.js'), /bindCopy\(b, \$\(b\.dataset\.copy\), T, \{[^}]*select: el => getSelection\(\)\.selectAllChildren\(el\)/);
+  assert.ok(read('dist/copy.js').includes('export function bindCopy'));
 });
