@@ -21,7 +21,7 @@ English | [日本語](README.ja.md)
 Tenbyo gives you finished screen parts for 0.96" SSD1306 and 1.3" SH1106 panels, drawn for displays with no grey and tiny pixels (about 0.17 mm on a 0.96" panel). It is not another graphics library: you can keep U8g2 or Adafruit_SSD1306 as the driver. *Tenbyo* (点描, "ten-byo") is Japanese for pointillism: pictures made of dots.
 
 > [!WARNING]
-> Version 0.4.0 has not been tried on real hardware yet. Drawing and bus traffic are tested on a PC against a simulated controller, and CI compiles the examples for every platform listed below.
+> Tried on real hardware so far: a plain ESP32 (ESP32-D0WD-V3) with a 128×64 SSD1306 panel on I2C (SDA 21, SCL 22, address 0x3C), Arduino core. The OneButton, HelloMenu, Station, HotPlate and Gallery examples ran there; HelloMenu, Station and HotPlate with one button (`keys.single`), and HotPlate was only watched, not operated. **Not tried on real hardware:** SH1106, SPI panels, three- and four-button input, the rotary encoder, ESP-IDF, Raspberry Pi and boards other than that ESP32. For those, drawing and bus traffic are tested on a PC against a simulated controller, and CI compiles the examples for every platform listed below.
 
 ## Where it runs
 

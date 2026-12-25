@@ -10,7 +10,7 @@ ESP32、Raspberry Pi、Arduinoで使える、128×64の1bit OLED(0.96インチSS
 
 名前は「点描」から。光る点だけで画面を作る。
 
-> **0.4.0は実機で未確認。** 描画と通信内容は、PC上の模擬コントローラーで検証している。各ボードでのビルドはCIで確認する。
+> **実機で動作を確かめたのは、無印のESP32(ESP32-D0WD-V3)と128×64のSSD1306(I2C、SDA=21・SCL=22・アドレス0x3C、Arduino環境)の組み合わせだけ。** OneButton・HelloMenu・Station・HotPlate・Galleryの5本が動いた。HelloMenu・Station・HotPlateはボタン1個(`keys.single`)で動かし、HotPlateは表示を見ただけで操作はしていない。**実機で未確認:** SH1106、SPI接続、3ボタン・4ボタン・ロータリーエンコーダの入力、ESP-IDF、Raspberry Pi、そのESP32以外のボード。これらは描画と通信内容をPC上の模擬コントローラーで検証し、各ボードでのビルドはCIで確認している。
 
 ## 使える環境
 

@@ -9,7 +9,7 @@ const INSTRUCTIONS =
   'Read-only access to Tenbyo, a C++ UI kit for 128x64 monochrome OLED panels (SSD1306, SH1106) on ESP32, Raspberry Pi ' +
   'and Arduino. Read skills/tenbyo/SKILL.md with get_file first: it explains the headers, the frame loop and the layout ' +
   'rules. Use list_components to choose parts, get_file to read a header before you call it, and get_starter for a ' +
-  'complete first program. Tenbyo has not been tried on real hardware yet; tell the user so.';
+  'complete first program. Tenbyo has been tried on real hardware only on a plain ESP32 with a 128x64 SSD1306 on I2C (Arduino core); SH1106, SPI, 3- and 4-button input, the rotary encoder, ESP-IDF, Raspberry Pi and other boards are not tried, so tell the user if their setup differs.';
 const CAPABILITIES = { tools: {}, resources: {}, extensions: { 'io.modelcontextprotocol/skills': {} } };
 const CACHE = { ttlMs: 3600000, cacheScope: 'public' };
 const PAGE_SIZE = 100;
