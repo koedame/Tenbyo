@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- MCP server: the list of files is now in the description of the `path` argument of `get_file`, so the description of the tool itself stays short.
+
 ## 0.4.0
 - First public version.
 - Renamed from KomaUI to Tenbyo. Headers are now `Tenbyo*.h` and the namespace is `tenbyo`.

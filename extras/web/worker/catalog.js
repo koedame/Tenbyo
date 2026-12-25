@@ -81,12 +81,16 @@ export const TOOLS = [
   {
     name: 'get_file',
     title: 'Read a file of the library',
-    description:
-      'Returns one file of the Tenbyo repository. The headers in src/ are the API reference. The files are:\n' +
-      data.files.map((f) => `- ${f.path}: ${f.description}`).join('\n'),
+    description: 'Returns one file of the Tenbyo repository. The headers in src/ are the API reference.',
     inputSchema: {
       type: 'object',
-      properties: { path: { type: 'string', enum: data.files.map((f) => f.path), description: 'The path in the repository.' } },
+      properties: {
+        path: {
+          type: 'string',
+          enum: data.files.map((f) => f.path),
+          description: 'The path in the repository. The files are:\n' + data.files.map((f) => `- ${f.path}: ${f.description}`).join('\n'),
+        },
+      },
       required: ['path'],
       additionalProperties: false,
     },
