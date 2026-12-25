@@ -13,9 +13,28 @@ let product = 0, theme = 0, mode = 0, tint = 0, japanese = T.japanese, keys = 0,
 kit._initialize(); kit.setup(japanese);
 
 // ---- Painting a 1-bit frame buffer
-const off = document.createElement('canvas'); off.width = 128; off.height = 64;
-const ox = off.getContext('2d'), img = ox.createImageData(128, 64);
-const drawn = new WeakMap();
+const img = new ImageData(128, 64);
+let drawn = new WeakMap();
+// Every canvas is drawn from a 128x64 canvas of its own. One canvas shared by all of them is rewritten for the next one while the
+// browser may still be reading it for the last one, and a phone then shows a picture on the wrong canvas for a frame.
+const sources = new WeakMap(), grids = new Map();
+function source(cv) {
+  let s = sources.get(cv);
+  if (!s) { const c = document.createElement('canvas'); c.width = 128; c.height = 64; sources.set(cv, s = { c, x: c.getContext('2d') }); }
+  return s;
+}
+// The lines between the dots, drawn once for each size.
+function lines(k) {
+  let c = grids.get(k);
+  if (!c) {
+    c = document.createElement('canvas'); c.width = 128 * k; c.height = 64 * k;
+    const g = c.getContext('2d'); g.fillStyle = 'rgba(5,5,6,.35)';
+    for (let x = 1; x <= 128; x++) g.fillRect(x * k - 1, 0, 1, c.height);
+    for (let y = 1; y <= 64; y++) g.fillRect(0, y * k - 1, c.width, 1);
+    grids.set(k, c);
+  }
+  return c;
+}
 function paint(cv, ptr, gain = 1, gap = true) {
   const b = new Uint8Array(kit.memory.buffer, ptr, 1024), t = TINTS[tint], d = img.data;
   const was = drawn.get(cv);
@@ -28,14 +47,10 @@ function paint(cv, ptr, gain = 1, gap = true) {
       d[i] = on ? c[0] * gain : 5; d[i + 1] = on ? c[1] * gain : 5; d[i + 2] = on ? c[2] * gain : 6; d[i + 3] = 255;
     }
   }
-  ox.putImageData(img, 0, 0);
-  const g = cv.getContext('2d'), k = cv.width / 128;
-  g.imageSmoothingEnabled = false; g.drawImage(off, 0, 0, cv.width, cv.height);
-  if (gap && k >= 4) {
-    g.fillStyle = 'rgba(5,5,6,.35)';
-    for (let x = 1; x <= 128; x++) g.fillRect(x * k - 1, 0, 1, cv.height);
-    for (let y = 1; y <= 64; y++) g.fillRect(0, y * k - 1, cv.width, 1);
-  }
+  const s = source(cv), g = cv.getContext('2d'), k = cv.width / 128;
+  s.x.putImageData(img, 0, 0);
+  g.imageSmoothingEnabled = false; g.drawImage(s.c, 0, 0, cv.width, cv.height);
+  if (gap && k >= 4) g.drawImage(lines(k), 0, 0);
 }
 // Always a whole multiple of the panel's pixels, so that the dots are even.
 function fit(cv, width) {
@@ -43,6 +58,10 @@ function fit(cv, width) {
   if (cv.width !== 128 * k) { cv.width = 128 * k; cv.height = 64 * k; }
   cv.style.width = 128 * k / r + 'px'; cv.style.height = 64 * k / r + 'px';
 }
+
+// A phone that comes back to the page may have emptied the canvases.
+const repaint = () => { drawn = new WeakMap(); draw(true); };
+addEventListener('pageshow', repaint); document.addEventListener('visibilitychange', () => { if (!document.hidden) repaint(); });
 
 // ---- Components
 const parts = [...document.querySelectorAll('#grid canvas')].map(cv => ({ cv, id: +cv.dataset.part, seen: false }));
