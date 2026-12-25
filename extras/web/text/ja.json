@@ -96,8 +96,14 @@
    "file": "{}に追加する。",
    "included": "拡張機能に含まれている。",
    "copy": "コピー",
-   "other": "ChatGPTやClaudeのアプリなど、ほかのMCPクライアントには{mcp}をカスタムサーバーとして登録する。読み取り専用で、サインインは要らない。スキルを読むほかのエージェントでは<code>npx skills add koedame/Tenbyo</code>を使う。",
-   "markdown": "このページは<a href=\"{md}\">Markdown</a>でも読める。"
+   "other": "ChatGPTやClaudeのアプリなど、ほかのMCPクライアントには{mcp}をカスタムサーバーとして登録する。読み取り専用で、サインインは要らない。スキルを読むほかのエージェントでは<code>npx skills add koedame/Tenbyo</code>を使う。手で入れるなら、<a href=\"https://github.com/koedame/Tenbyo/tree/main/skills/tenbyo\">skills/tenbyo</a>を<code>~/.agents/skills/</code>にコピーする。",
+   "toolsTitle": "MCPのツール",
+   "tools": [
+     ["list_components", "30個の部品と、それぞれを描くコード。"],
+     ["get_file", "ヘッダー、例、README、スキル。"],
+     ["get_starter", "プラットフォーム、パネル、入力、テーマに合う最初のプログラム。"]
+   ],
+   "markdown": "このページは<a href=\"{md}\">Markdown</a>でも読める。ページとMCPサーバーの一覧は<a href=\"/llms.txt\">llms.txt</a>にある。"
  },
  "facts": {"title": "前提", "items": [
   ["RAM 約2〜4KB", "部品だけなら約2KB、画面遷移まで使うと約3.3KBと各画面の分。Arduino Uno R3(2KB)では動かない。"],

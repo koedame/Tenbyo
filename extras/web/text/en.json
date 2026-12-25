@@ -96,8 +96,14 @@
    "file": "Add this to {}.",
    "included": "Included in the extension.",
    "copy": "Copy",
-   "other": "For ChatGPT, the Claude apps and other MCP clients, add {mcp} as a custom server. It is read-only and needs no sign-in. For other agents that read skills, run <code>npx skills add koedame/Tenbyo</code>.",
-   "markdown": "This page is also available as <a href=\"{md}\">Markdown</a>."
+   "other": "For ChatGPT, the Claude apps and other MCP clients, add {mcp} as a custom server. It is read-only and needs no sign-in. For other agents that read skills, run <code>npx skills add koedame/Tenbyo</code>, or copy <a href=\"https://github.com/koedame/Tenbyo/tree/main/skills/tenbyo\">skills/tenbyo</a> to <code>~/.agents/skills/</code> by hand.",
+   "toolsTitle": "MCP tools",
+   "tools": [
+     ["list_components", "The 30 components, with the code that draws each."],
+     ["get_file", "A header, an example, the README or the skill."],
+     ["get_starter", "A first program for your platform, panel, input and theme."]
+   ],
+   "markdown": "This page is also available as <a href=\"{md}\">Markdown</a>. <a href=\"/llms.txt\">llms.txt</a> lists the pages and the MCP server."
  },
  "facts": {"title": "Requirements", "items": [
   ["2 to 4 KB of RAM", "About 2 KB for the components, or about 3.3 KB plus your screens with transitions. An Arduino Uno R3 (2 KB) cannot run it."],

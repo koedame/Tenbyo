@@ -86,7 +86,7 @@ def page(t):
     kinds = "".join(f'<div><span>{n}</span><i class="px{px}"></i><span>{px * .17:.1f}mm</span></div>' for n, px in zip(s["type"], TYPE))
     select = lambda items: "".join(f'<option value="{i}">{x}</option>' for i, x in enumerate(items))
     built = {
-        "head": head(t), "grid": grid(t), "keypads": keypads(t["keys"]), "plan": plan, "type": kinds, "agents.names": select([x["name"] for x in AGENTS]), "agents.blocks": agents(t), "repo": REPO,
+        "head": head(t), "grid": grid(t), "keypads": keypads(t["keys"]), "plan": plan, "type": kinds, "agents.names": select([x["name"] for x in AGENTS]), "agents.blocks": agents(t), "agents.tools": rules(a["tools"]), "repo": REPO,
         "size.rules": rules(s["rules"]), "settings.rules": rules(t["settings"]["rules"]), "settings.code": esc(t["settings"]["code"], False),
         "steps": "".join(f"<li>{x}</li>" for x in st["steps"]), "panels": select(st["panels"]), "inputs": select(t["options"]["input"][1]),
         "agents.other": a["other"].format(mcp=f"<code>{MCP}</code>"), "agents.markdown": a["markdown"].format(md=t["path"] + "index.md"), "facts": rules(t["facts"]["items"]),
@@ -114,7 +114,7 @@ def markdown(t):
         if not x["mcp"]: setup.append(a["included"])
         elif "file" in x: setup += [a["server"] + ": " + a["file"].format(f'`{x["file"]}`'), code(x["mcp"], "json")]
         else: setup += [a["server"] + ":", code(x["mcp"], "sh")]
-    out = [f"# Tenbyo", t["lead"], t["status"], f"GitHub: {REPO}", f'## {a["title"]}', a["lead"], *setup, md(a["other"].format(mcp=f"`{MCP}`")),
+    out = [f"# Tenbyo", t["lead"], t["status"], f"GitHub: {REPO}", f'## {a["title"]}', a["lead"], *setup, f'### {a["toolsTitle"]}', bullets(a["tools"]), md(a["other"].format(mcp=f"`{MCP}`")),
            f'## {st["title"]}', md(st["lead"]),
            "\n".join(f"{i}. {md(x)}" for i, x in enumerate(st["steps"][:3], 1)), md(st["dark"]),
            f'## {t["components"]["title"]}']
