@@ -7,7 +7,7 @@ using namespace tenbyo;
 
 enum { I2C_FD = 1001, CHIP_FD, LINE_FD };
 static FakePanel ram;
-static bool answers = true;
+static bool answers = true, readFails = false;   // readFails: the button lines answer the read with an error but leave the bits set
 static int passes = 0, failures = 0;     // let `passes` writes through, then fail the next `failures`
 static int address = 0, closed = 0;
 static size_t longest = 0;
@@ -28,7 +28,7 @@ int __wrap_ioctl(int fd, unsigned long request, ...) {
     flags = r->config.flags; r->fd = LINE_FD; return 0;
   }
   if (fd == LINE_FD && request == GPIO_V2_LINE_GET_VALUES_IOCTL) {
-    auto* v = (gpio_v2_line_values*)arg; v->bits = down & v->mask; return 0;
+    auto* v = (gpio_v2_line_values*)arg; v->bits = down & v->mask; return readFails ? -1 : 0;
   }
   return -1;
 }
@@ -70,6 +70,15 @@ template <class P> static int recovers(bool sh) {
   return 0;
 }
 
+static int sendFails() {
+  Canvas c; header(c, "Hi"); c.rect(10, 30, 40, 20);
+  ram = FakePanel(); passes = failures = 0;
+  { SSD1306_I2C oled; CHECK(oled.begin()); failures = 1; CHECK(!oled.show(c)); failures = 0; CHECK(oled.show(c)); CHECK(ram.equals(c.buf)); }
+  { SSD1306_I2C oled; failures = 1; CHECK(!oled.begin()); failures = 0; CHECK(oled.begin()); }
+  { LinuxI2C bus; uint8_t one[1] = {0xAF}; CHECK(bus.probe()); failures = 1; CHECK(!bus.command(one, 1)); failures = 1; CHECK(!bus.data(one, 1)); failures = 0; CHECK(bus.command(one, 1)); }
+  return 0;
+}
+
 int main() {
   if (draws<SSD1306_I2C>(false) || draws<SH1106_I2C>(true)) return 1;
   CHECK(closed == 2); CHECK(longest == 1 + 128);
@@ -78,11 +87,13 @@ int main() {
   answers = false; { SSD1306_I2C oled; CHECK(!oled.begin()); } answers = true;
   { SSD1306_I2C oled("/dev/none"); CHECK(!oled.begin()); }
   { SSD1306_I2C oled("/dev/i2c-1", 0x3D); CHECK(oled.begin()); CHECK(address == 0x3D); }
+  if (sendFails()) return 1;
   Buttons b;
   CHECK(!b.pressed(0)); CHECK(!b.begin({})); CHECK(!b.begin({17}, "/dev/none"));
   CHECK(b.begin({17, 27, 22})); CHECK(!b.begin({5}));
   CHECK(offsets[0] == 17 && offsets[1] == 27 && offsets[2] == 22);
   CHECK(flags == (GPIO_V2_LINE_FLAG_INPUT | GPIO_V2_LINE_FLAG_BIAS_PULL_UP | GPIO_V2_LINE_FLAG_ACTIVE_LOW));
   down = 2; CHECK(!b.pressed(0) && b.pressed(1) && !b.pressed(2));
+  readFails = true; CHECK(!b.pressed(0) && !b.pressed(1) && !b.pressed(2)); readFails = false; CHECK(b.pressed(1));
   puts("ok: Linux I2C and buttons");
 }

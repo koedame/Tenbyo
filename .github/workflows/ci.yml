@@ -20,6 +20,12 @@ jobs:
       - run: sh extras/test/run.sh
       - name: Every file carries the same version
         run: python3 extras/test/versions.py
+      - name: Test the font and image tools and the site builder
+        run: |
+          python3 -m venv "$RUNNER_TEMP/tools"
+          "$RUNNER_TEMP/tools/bin/pip" install -r extras/test/requirements.txt
+          "$RUNNER_TEMP/tools/bin/python" extras/test/tools_test.py
+          python3 extras/test/site_test.py
       - name: Build the website and compile the sketches it offers
         run: |
           python3 extras/web/site.py

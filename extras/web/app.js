@@ -2,6 +2,7 @@
 import kit from './kit.js';
 import { PANELS, INPUTS, THEMES, sketch } from './sketch.js';
 import { paint as colour } from './highlight.js';
+import { bindCopy } from './copy.js';
 
 const $ = id => document.getElementById(id);
 const T = JSON.parse($('text').textContent);
@@ -130,15 +131,7 @@ $('sketch-panel').onchange = showSketch;
 const showAgent = () => document.querySelectorAll('.agent').forEach((a, i) => { a.hidden = i !== +$('agent').value; });
 $('agent').onchange = showAgent; showAgent();
 $('sketch-input').onchange = e => $('input').querySelectorAll('button')[e.target.value].click();
-for (const b of document.querySelectorAll('[data-copy]')) {
-  const label = b.textContent;
-  b.onclick = async () => {
-    const from = $(b.dataset.copy);
-    try { await navigator.clipboard.writeText(from.textContent); b.textContent = T.copied; }
-    catch { getSelection().selectAllChildren(from); b.textContent = T.selected; }
-    setTimeout(() => { b.textContent = label; }, 2000);
-  };
-}
+for (const b of document.querySelectorAll('[data-copy]')) bindCopy(b, $(b.dataset.copy), T, { clipboard: () => navigator.clipboard, select: el => getSelection().selectAllChildren(el), wait: setTimeout });
 
 // ---- Start
 setMode(0);

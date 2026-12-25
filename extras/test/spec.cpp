@@ -98,6 +98,13 @@ TEST(icon_scale, "when an icon is scaled by two, it covers 16x16 pixels") {
   Canvas a, b; a.icon(0, 0, Icon::Bell); b.icon(0, 0, Icon::Bell, Ink::On, 2);
   CHECK(lit(a) > 0 && lit(b) == lit(a) * 4); CHECK(litIn(b, 16, 0, Width, Height) == 0 && litIn(b, 0, 16, Width, Height) == 0);
 }
+TEST(icon_scale_dots, "when any icon is scaled by two, every dot of it becomes a 2x2 block at twice its place, laid out as at normal size, and no other dot is lit") {
+  for (int i = 0; i < (int)Icon::Count; i++) {
+    Canvas a, b; a.icon(0, 0, (Icon)i); b.icon(0, 0, (Icon)i, Ink::On, 2);
+    for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) CHECK(b.get(x, y) == a.get(x / 2, y / 2));
+    CHECK(litIn(b, 16, 0, Width, Height) == 0 && litIn(b, 0, 16, Width, Height) == 0);
+  }
+}
 
 TEST(format_decimals, "when a value has implied decimals, they are written with leading zeros and the sign kept") {
   char t[14];
@@ -529,6 +536,66 @@ TEST(wrap_small_kana, "when a small kana would start a line, the previous charac
       for (const char* p = text; *p; p = n) { wrapLine(p, w, &n); if (p != text) CHECK(strncmp(p, k, 3) != 0); if (n <= p) break; }
     }
   }
+}
+Keys keys(int step, int value, bool ok, bool back) { Keys k; k.step = step; k.value = value; k.ok = ok; k.back = back; return k; }
+// One key event for a Form that is being edited: the frame that sees it, then a quiet one.
+void tap(Shell& s, int step, int value, bool ok, bool back) { s.keys.step = step; s.keys.value = value; s.keys.ok = ok; s.keys.back = back; s.frame(16); s.keys.swallow(); s.frame(16); }
+
+TEST(entry_date, "when a date is edited, each field wraps inside its own range, OK moves on, and the last OK finishes") {
+  Field d[] = {{2026, 2000, 2099, 4}, {12, 1, 12, 2}, {25, 1, 31, 2}}; FieldEntry e; e.begin(d, 3, "--");
+  e.update(keys(0, 1, 0, 0)); CHECK(d[0].v == 2027); e.update(keys(0, -27, 0, 0)); CHECK(d[0].v == 2000);
+  e.update(keys(0, -1, 0, 0)); CHECK(d[0].v == 2099); e.update(keys(0, 1, 0, 0)); CHECK(d[0].v == 2000); e.update(keys(0, 100, 0, 0)); CHECK(d[0].v == 2000);
+  CHECK(e.update(keys(0, 0, 1, 0)) == Entry::Editing && e.current() == 1);
+  e.update(keys(0, 1, 0, 0)); CHECK(d[1].v == 1); e.update(keys(0, -1, 0, 0)); CHECK(d[1].v == 12);
+  CHECK(e.update(keys(0, 0, 1, 0)) == Entry::Editing && e.current() == 2); CHECK(d[2].v == 25);
+  CHECK(e.update(keys(0, 0, 1, 0)) == Entry::Done); CHECK(d[0].v == 2000 && d[1].v == 12 && d[2].v == 25);
+}
+TEST(entry_clamped, "when a field starts outside its range, it is brought to the nearest end of the range") {
+  Field d[] = {{5000, 2000, 2099, 4}, {0, 1, 12, 2}}; FieldEntry e; e.begin(d, 2, "-"); CHECK(d[0].v == 2099 && d[1].v == 1);
+}
+TEST(entry_ip, "when an address is edited, four fields of 0 to 255 are edited in turn and Back goes to the previous field until the first") {
+  Field a[] = {{192, 0, 255, 3}, {168, 0, 255, 3}, {0, 0, 255, 3}, {1, 0, 255, 3}}; FieldEntry e; e.begin(a, 4, "...");
+  e.update(keys(0, 64, 0, 0)); CHECK(a[0].v == 0); e.update(keys(0, -1, 0, 0)); CHECK(a[0].v == 255);
+  for (int i = 1; i < 4; i++) { CHECK(e.update(keys(0, 0, 1, 0)) == Entry::Editing); CHECK(e.current() == i); }
+  CHECK(e.update(keys(0, 0, 0, 1)) == Entry::Editing && e.current() == 2);
+  CHECK(e.update(keys(0, 0, 1, 0)) == Entry::Editing && e.current() == 3); CHECK(e.update(keys(0, 0, 1, 0)) == Entry::Done);
+  CHECK(a[1].v == 168 && a[3].v == 1);
+  e.begin(a, 4, "..."); CHECK(e.update(keys(0, 0, 0, 1)) == Entry::Cancelled);
+}
+TEST(entry_pin, "when a PIN is edited, every digit wraps from 9 to 0 and the digits already set are not shown, but the one being edited is") {
+  auto show = [](int first, int rest, bool secret) {
+    Field p[] = {{(int16_t)first, 0, 9, 1}, {(int16_t)rest, 0, 9, 1}, {(int16_t)rest, 0, 9, 1}, {(int16_t)rest, 0, 9, 1}};
+    FieldEntry e; e.begin(p, 4, "", secret); Canvas c; e.draw(c, 16); return c;
+  };
+  Field w[] = {{9, 0, 9, 1}}; FieldEntry e; e.begin(w, 1, ""); e.update(keys(0, 1, 0, 0)); CHECK(w[0].v == 0); e.update(keys(0, -1, 0, 0)); CHECK(w[0].v == 9);
+  const Canvas a = show(1, 2, true), b = show(1, 7, true), c = show(2, 2, true);
+  CHECK(!memcmp(a.buf, b.buf, sizeof a.buf)); CHECK(memcmp(a.buf, c.buf, sizeof a.buf));
+  const Canvas p = show(1, 2, false), q = show(1, 7, false); CHECK(memcmp(p.buf, q.buf, sizeof p.buf));
+}
+TEST(entry_kana_delete, "when a kana is deleted, all three bytes of it go and nothing is left behind, on an empty text too") {
+  static const TextEntry::Set ja[] = {{"kana", "あいう"}}; char b[16] = ""; TextEntry e; e.sets(ja, 1); e.begin(b, sizeof b);
+  e.update(keys(0, 0, 1, 0)); e.update(keys(1, 0, 1, 0)); CHECK(!strcmp(b, "あい"));
+  e.update(keys(-3, 0, 1, 0)); CHECK(!strcmp(b, "あ")); e.update(keys(0, 0, 1, 0)); CHECK(!strcmp(b, "")); e.update(keys(0, 0, 1, 0)); CHECK(!strcmp(b, ""));
+  strcpy(b, "aあ"); e.begin(b, sizeof b); e.update(keys(-2, 0, 1, 0)); CHECK(!strcmp(b, "a"));
+}
+TEST(entry_kana_full, "when a kana would not leave room for the terminator, it is not added at all, never as a part of a character") {
+  static const TextEntry::Set ja[] = {{"kana", "あいう"}}; char b[6] = ""; TextEntry e; e.sets(ja, 1); e.begin(b, sizeof b);
+  e.update(keys(0, 0, 1, 0)); e.update(keys(0, 0, 1, 0)); e.update(keys(0, 0, 1, 0)); CHECK(!strcmp(b, "あ"));
+}
+TEST(entry_time_back, "when Back is pressed in the minutes of a time, the hours are edited again, and the time is saved only when OK has finished it") {
+  Blank root; int t = 61; const Setting rows[] = {Setting::time("t", Icon::None, &t)};
+  Form f("t", rows, 1); Shell s(root); s.push(f); s.frame(16);
+  tap(s, 0, 0, 1, 0); tap(s, 0, 1, 0, 0); tap(s, 0, 0, 1, 0); tap(s, 0, 1, 0, 0);       // 02:02 in the editor
+  tap(s, 0, 0, 0, 1); CHECK(t == 61);                                                  // back to the hours, still editing
+  tap(s, 0, 0, 1, 0); tap(s, 0, 0, 1, 0); CHECK(t == 122);                             // OK, OK saves what was typed
+  tap(s, 0, 0, 1, 0); tap(s, 0, 1, 0, 0); tap(s, 0, 0, 0, 1); CHECK(t == 122 && s.depth() == 1);   // Back in the hours drops the edit, not the form
+  tap(s, 0, 0, 0, 1); CHECK(s.depth() == 0);
+}
+TEST(entry_text_back, "when Back is pressed while text is typed, what was typed is dropped, the old text stays and the form stays open") {
+  Blank root; char x[6] = "ab"; const Setting rows[] = {Setting::text("x", Icon::None, x, sizeof x)};
+  Form f("t", rows, 1); Shell s(root); s.push(f); s.frame(16);
+  tap(s, 0, 0, 1, 0); tap(s, 0, 0, 1, 0); tap(s, 0, 0, 0, 1); CHECK(!strcmp(x, "ab") && s.depth() == 1);
+  tap(s, 0, 0, 1, 0); tap(s, 0, 0, 1, 0); tap(s, -3, 0, 0, 0); tap(s, 0, 0, 1, 0); CHECK(!strcmp(x, "aba") && s.depth() == 1);   // typed again, then "finish"
 }
 }
 
