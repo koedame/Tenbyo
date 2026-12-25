@@ -1,7 +1,7 @@
 // Everything drawn on the page comes from kit.js: the C++ of src/ and examples/, compiled for the browser.
 import kit from './kit.js';
 import { PANELS, INPUTS, THEMES, sketch } from './sketch.js';
-import { paint } from './highlight.js';
+import { paint as colour } from './highlight.js';
 
 const $ = id => document.getElementById(id);
 const T = JSON.parse($('text').textContent);
@@ -103,7 +103,7 @@ board.onkeyup = release; board.addEventListener('focusout', release); addEventLi
 function setMode(i) { release(); mode = i; pads.forEach((p, n) => { p.hidden = n !== i; }); $('sketch-input').value = i; showSketch(); }
 
 // ---- Sketch
-function showSketch() { paint($('sketch'), sketch(PANELS[$('sketch-panel').value], INPUTS[mode], THEMES[theme]), 'cpp', T.highlight); }
+function showSketch() { colour($('sketch'), sketch(PANELS[$('sketch-panel').value], INPUTS[mode], THEMES[theme]), 'cpp', T.highlight); }
 $('sketch-panel').onchange = showSketch;
 const showAgent = () => document.querySelectorAll('.agent').forEach((a, i) => { a.hidden = i !== +$('agent').value; });
 $('agent').onchange = showAgent; showAgent();
