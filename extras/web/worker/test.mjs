@@ -105,3 +105,26 @@ test('when the website lists the MCP tools, the names are the ones the server of
     assert.deepEqual(agents.tools.map(([name]) => name), offered, language);
   }
 });
+
+test('when the tools are listed, each has an outputSchema, and each answer has the structuredContent the schema describes', async () => {
+  const { result } = await rpc('tools/list');
+  for (const tool of result.tools) assert.equal(tool.outputSchema.type, 'object', tool.name);
+  const keys = (name) => Object.keys(result.tools.find((t) => t.name === name).outputSchema.properties).sort();
+  const file = await call('get_file', { path: 'README.md' });
+  assert.deepEqual(Object.keys(file.structuredContent).sort(), keys('get_file'));
+  assert.equal(file.structuredContent.text, file.content[0].text);
+  const starter = await call('get_starter', { platform: 'arduino', panel: 'ssd1306_i2c' });
+  assert.deepEqual(Object.keys(starter.structuredContent).sort(), keys('get_starter'));
+  assert.equal(starter.structuredContent.code, starter.content[0].text);
+  assert.ok(starter.structuredContent.notes.every((n) => typeof n === 'string'));
+  const components = await call('list_components');
+  assert.deepEqual(Object.keys(components.structuredContent), Object.keys(result.tools[0].outputSchema.properties));
+});
+
+test('when server.json is read, it names the endpoint and the version of the library', () => {
+  const server = JSON.parse(read('server.json'));
+  assert.equal(server.name, 'io.github.koedame/Tenbyo');
+  assert.equal(server.version, read('library.properties').match(/^version=(.+)$/m)[1]);
+  assert.ok(server.description.length <= 100);
+  assert.deepEqual(server.remotes, [{ type: 'streamable-http', url: 'https://tenbyo.koeda.me/mcp' }]);
+});
