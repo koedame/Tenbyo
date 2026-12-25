@@ -341,6 +341,66 @@ TEST(form_row_limit, "when a form is given more rows than it can hold, it still 
   for (int i = 0; i < 30; i++) { s.keys.step = 1; s.keys.any = true; s.frame(16); s.keys.swallow(); s.keys.any = false; s.frame(16); }
   CHECK(s.depth() == 1);
 }
+TEST(form_number_single_wrap, "when one button is the only input and a number is at its top, the next tap takes it to the bottom, so it can be lowered") {
+  Blank root; int v = 5; const Setting rows[] = {Setting::number("n", Icon::None, &v, 0, 10)};
+  Form f("t", rows, 1); Shell s(root); s.push(f); s.frame(16);
+  auto run = [&](bool b, int ms) { for (int t = 0; t < ms; t += 16) { s.keys.single(b, 16); s.frame(16); } };
+  auto tap = [&] { run(true, 80); run(false, 400); };
+  run(true, 600); run(false, 100);                       // hold: opens the ruler
+  for (int i = 0; i < 5; i++) tap();
+  run(true, 600); run(false, 100); CHECK(v == 10);      // 5 taps reach the top and stay there when saved
+  run(true, 600); run(false, 100); tap(); tap();
+  run(true, 600); run(false, 100); CHECK(v == 1);       // one tap past 10 goes to 0, the next gives 1
+  CHECK(s.depth() == 1);
+}
+TEST(form_number_single_step, "when one button is the only input and the step does not divide the range, two taps from the last step before the top end at the bottom") {
+  Blank root; int v = 9; const Setting rows[] = {Setting::number("n", Icon::None, &v, 0, 10, 3)};
+  Form f("t", rows, 1); Shell s(root); s.push(f); s.frame(16);
+  auto run = [&](bool b, int ms) { for (int t = 0; t < ms; t += 16) { s.keys.single(b, 16); s.frame(16); } };
+  run(true, 600); run(false, 100); run(true, 80); run(false, 400);   // 9 + 3 is past 10: it stops at 10 first
+  run(true, 80); run(false, 400);
+  run(true, 600); run(false, 100); CHECK(v == 0);
+}
+TEST(form_number_buttons_stop, "when Up is pressed on a number that is at its top, with three buttons, it stays at the top") {
+  Blank root; int v = 10; const Setting rows[] = {Setting::number("n", Icon::None, &v, 0, 10)};
+  Form f("t", rows, 1); Shell s(root); s.push(f); s.frame(16);
+  auto run = [&](bool u, bool o, int ms) { for (int t = 0; t < ms; t += 16) { s.keys.buttons(u, false, o, 16); s.frame(16); } };
+  run(false, true, 80); run(false, false, 80);
+  for (int i = 0; i < 3; i++) { run(true, false, 80); run(false, false, 80); }
+  run(false, true, 80); run(false, false, 80); CHECK(v == 10);
+}
+TEST(form_choice_many, "when a choice has more than 20 options, the 25th and the last can be selected and are kept") {
+  Blank root; int v = 24; static const char* const names[30] = {"a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p", "q", "r", "s", "t", "u", "v", "w", "x", "y", "z", "A", "B", "C", "D"};
+  const Setting rows[] = {Setting::choice("c", Icon::None, &v, names, 30)};
+  Form f("t", rows, 1); Shell s(root); s.push(f); s.frame(16); press(s, true, false); s.frame(300); CHECK(litIn(s.c, 0, 16, 120, 64) > 0);
+  press(s, true, false); CHECK(v == 24);
+  press(s, true, false); s.keys.step = 1; s.keys.any = true; for (int i = 0; i < 5; i++) { s.frame(16); } s.keys.swallow(); s.keys.any = false;
+  press(s, true, false); CHECK(v == 29);
+}
+TEST(form_choice_draws_row, "when a choice has more than 20 options and one beyond the 20th is selected, its name is drawn in the list") {
+  Blank root; int v = 25; static const char* names[30] = {"a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p", "q", "r", "s", "t", "u", "v", "w", "x", "y", "z", "WWWWWW", "B", "C", "D"};
+  const Setting rows[] = {Setting::choice("c", Icon::None, &v, names, 30)};
+  auto draw = [&](const char* name) {
+    names[25] = name; Form f("t", rows, 1); Shell s(root); s.push(f); s.frame(16); press(s, true, false); s.frame(400); return s.c;
+  };
+  const Canvas named = draw("WWWWWW"), empty = draw("");
+  CHECK(memcmp(named.buf, empty.buf, sizeof named.buf) != 0);
+}
+TEST(form_action_back_four, "when Back is pressed on four buttons while a warning asks for a hold, the question closes and nothing runs") {
+  Blank root; static int ran; ran = 0; const Setting rows[] = {Setting::action("a", Icon::None, [](Shell&) { ran++; }, "sure?")};
+  Form f("t", rows, 1); Shell s(root); s.push(f); s.frame(16); s.frame(400); const Canvas list = s.c;
+  auto run = [&](bool o, bool b, int ms) { for (int t = 0; t < ms; t += 16) { s.keys.buttons(false, false, o, b, 16); s.frame(16); } };
+  run(true, false, 80); run(false, false, 400); CHECK(memcmp(list.buf, s.c.buf, sizeof list.buf) != 0);
+  run(false, true, 80); run(false, false, 400);
+  CHECK(!ran); CHECK(s.depth() == 1); CHECK(!memcmp(list.buf, s.c.buf, sizeof list.buf));
+}
+TEST(form_action_hold_three, "when OK is held for the warning on three buttons, the question stays open through the Back that a long press makes, and then runs") {
+  Blank root; static int ran; ran = 0; const Setting rows[] = {Setting::action("a", Icon::None, [](Shell&) { ran++; }, "sure?")};
+  Form f("t", rows, 1); Shell s(root); s.push(f); s.frame(16);
+  auto run = [&](bool o, int ms) { for (int t = 0; t < ms; t += 16) { s.keys.buttons(false, false, o, 16); s.frame(16); } };
+  run(true, 80); run(false, 400); run(true, 1200); run(false, 100);
+  CHECK(ran == 1); CHECK(s.depth() == 1);
+}
 
 uint8_t gfMul(uint8_t a, uint8_t b) { uint8_t r = 0; for (; b; b >>= 1) { if (b & 1) r ^= a; a = (uint8_t)(a << 1 ^ (a & 0x80 ? 0x11D : 0)); } return r; }
 int formatRemainder(int data5) { int r = data5 << 10; for (int i = 14; i >= 10; i--) if (r >> i & 1) r ^= 0x537 << (i - 10); return r; }
