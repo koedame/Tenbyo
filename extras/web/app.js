@@ -15,8 +15,12 @@ kit._initialize(); kit.setup(japanese);
 // ---- Painting a 1-bit frame buffer
 const off = document.createElement('canvas'); off.width = 128; off.height = 64;
 const ox = off.getContext('2d'), img = ox.createImageData(128, 64);
+const drawn = new WeakMap();
 function paint(cv, ptr, gain = 1, gap = true) {
   const b = new Uint8Array(kit.memory.buffer, ptr, 1024), t = TINTS[tint], d = img.data;
+  const was = drawn.get(cv);
+  if (was && was.width === cv.width && was.tint === tint && was.gain === gain && was.gap === gap && was.bits.every((v, i) => v === b[i])) return;
+  drawn.set(cv, { width: cv.width, tint, gain, gap, bits: b.slice() });
   for (let y = 0; y < 64; y++) {
     const c = t[y < 16 ? 0 : t.length - 1];
     for (let x = 0; x < 128; x++) {
@@ -46,7 +50,7 @@ const part = (p, step) => paint(p.cv, kit.specimen(p.id, p.id, theme, time, step
 const io = new IntersectionObserver(es => es.forEach(e => { 
   const p = parts.find(p => p.cv === e.target);
   if ((p.seen = e.isIntersecting)) part(p, .001);
-}), { rootMargin: '100px' });
+}), { rootMargin: '300px' });
 const themes = THEMES.map((_, i) => $('theme' + i).querySelector('canvas'));
 function draw(all) {
   const gain = Math.min(1, .2 + kit.bright() / 100);
