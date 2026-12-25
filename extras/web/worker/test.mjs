@@ -198,6 +198,11 @@ test('when the tools are listed, each has an outputSchema, and each answer has t
   assert.deepEqual(Object.keys(components.structuredContent), Object.keys(result.tools[0].outputSchema.properties));
 });
 
+test('when the tools are listed, each description is from 40 to 1000 characters long', async () => {
+  const { result } = await rpc('tools/list');
+  for (const { name, description } of result.tools) assert.ok(description.length >= 40 && description.length <= 1000, `${name}: ${description.length}`);
+});
+
 test('when server.json is read, it names the endpoint and the version of the library', () => {
   const server = JSON.parse(read('server.json'));
   assert.equal(server.name, 'io.github.koedame/Tenbyo');
