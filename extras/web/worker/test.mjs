@@ -85,11 +85,50 @@ test('when a request is not a JSON-RPC POST from the web, it is refused', async 
   const ping = { jsonrpc: '2.0', id: 1, method: 'ping' };
   assert.equal((await send(undefined, {}, { method: 'GET', body: undefined })).status, 405);
   assert.equal((await send('{')).status, 400);
-  assert.equal((await send([ping])).status, 400);
+  for (const version of ['2025-06-18', '2025-11-25', '2026-07-28']) assert.equal((await send([ping], { 'MCP-Protocol-Version': version })).status, 400, version);
   assert.equal((await send('x'.repeat(100000))).status, 413);
   assert.equal((await send(ping, { 'Content-Type': 'text/plain' })).status, 415);
   assert.equal((await send(ping, { Origin: 'http://example.com' })).status, 403);
   assert.equal((await send(ping, { Origin: 'https://example.com' })).status, 200);
+});
+
+test('when a client of the 2025-03-26 version sends a batch, each request is answered in an array and notifications are not', async () => {
+  const ping = (id) => ({ jsonrpc: '2.0', id, method: 'ping' });
+  const note = { jsonrpc: '2.0', method: 'notifications/initialized' };
+  for (const headers of [{}, { 'MCP-Protocol-Version': '2025-03-26' }]) {
+    const response = await send([ping(1), note, { jsonrpc: '2.0', id: 'b', method: 'tools/list' }], headers);
+    assert.equal(response.status, 200);
+    const answers = await response.json();
+    assert.deepEqual(answers.map((a) => a.id), [1, 'b']);
+    assert.deepEqual(answers[0].result, {});
+    assert.ok(answers[1].result.tools.length > 0);
+  }
+  const quiet = await send([note, note]);
+  assert.equal(quiet.status, 202);
+  assert.equal(await quiet.text(), '');
+});
+
+test('when a batch has a bad member, only that member fails; and a batch that is empty or too long is refused', async () => {
+  const ping = (id) => ({ jsonrpc: '2.0', id, method: 'ping' });
+  const mixed = await (await send([ping(1), 5, { jsonrpc: '2.0', id: 3, method: 'initialize', params: { protocolVersion: '2025-03-26' } }, [ping(4)], ping(5)])).json();
+  assert.equal(mixed.length, 5);
+  assert.deepEqual(mixed[0], { jsonrpc: '2.0', id: 1, result: {} });
+  assert.equal(mixed[1].error.code, -32600);
+  assert.deepEqual([mixed[2].id, mixed[2].error.code], [3, -32600]);
+  assert.equal(mixed[3].error.code, -32600);
+  assert.deepEqual(mixed[4], { jsonrpc: '2.0', id: 5, result: {} });
+  assert.equal((await send([])).status, 400);
+  assert.equal((await send(Array.from({ length: 10 }, (_, i) => ping(i)))).status, 200);
+  assert.equal((await send(Array.from({ length: 11 }, (_, i) => ping(i)))).status, 400);
+});
+
+test('when a batch is sent, the rate limiter counts the one request, so a batch can cost at most 10 times a single message', async () => {
+  const keys = [];
+  const counting = { ...env, MCP_RATE_LIMITER: { limit: async ({ key }) => { keys.push(key); return { success: true }; } } };
+  const batch = Array.from({ length: 10 }, (_, id) => ({ jsonrpc: '2.0', id, method: 'ping' }));
+  const response = await worker.fetch(new Request('https://tenbyo.koeda.me/mcp', { method: 'POST', body: JSON.stringify(batch), headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '203.0.113.9' } }), counting);
+  assert.equal(response.status, 200);
+  assert.deepEqual(keys, ['203.0.113.9']);
 });
 
 test('when the address is not /mcp, the static file is served', async () => {

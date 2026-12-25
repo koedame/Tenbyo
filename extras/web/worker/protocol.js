@@ -3,6 +3,8 @@ import { callTool, NotFound, readResource, RESOURCES, SKILLS, TOOLS, VERSION } f
 
 export const MODERN_VERSIONS = ['2026-07-28'];
 export const LEGACY_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26'];
+export const BATCH_VERSION = '2025-03-26';
+export const MAX_BATCH = 10;
 
 const SERVER_INFO = { name: 'tenbyo', title: 'Tenbyo', version: VERSION };
 const INSTRUCTIONS =
@@ -230,4 +232,29 @@ export async function handleMessage(message, headers) {
     console.error(JSON.stringify({ message: 'mcp handler failed', method: message.method, error: String(error?.stack ?? error) }));
     return { status: 500, body: errorBody(id, new RpcError(INTERNAL_ERROR, 'Internal error')) };
   }
+}
+
+export async function handleBatch(messages, headers) {
+  const version = headers.get('MCP-Protocol-Version');
+  if (version !== null && version !== BATCH_VERSION) throw invalidRequest(`Only version ${BATCH_VERSION} takes a batch; send one JSON-RPC request or notification`);
+  if (messages.length === 0) throw invalidRequest('A batch must not be empty');
+  if (messages.length > MAX_BATCH) throw invalidRequest(`A batch holds at most ${MAX_BATCH} messages`);
+
+  const answers = [];
+  for (const message of messages) {
+    let answer;
+    if (isObject(message) && message.method === 'initialize') {
+      const id = typeof message.id === 'string' || typeof message.id === 'number' ? message.id : undefined;
+      answer = errorBody(id, invalidRequest('initialize must not be part of a batch'));
+    } else {
+      try {
+        ({ body: answer } = await handleMessage(message, headers));
+      } catch (error) {
+        if (!(error instanceof RpcError)) throw error;
+        answer = errorBody(undefined, error);
+      }
+    }
+    if (answer !== null) answers.push(answer);
+  }
+  return answers.length === 0 ? { status: 202, body: null } : { status: 200, body: answers };
 }

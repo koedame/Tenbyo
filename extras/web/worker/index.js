@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 import { CORS_HEADERS, CORS_PREFLIGHT_HEADERS, SECURITY_HEADERS, withHeaders } from './headers.js';
-import { errorBody, handleMessage, invalidRequest, parseError, RpcError } from './protocol.js';
+import { errorBody, handleBatch, handleMessage, invalidRequest, parseError, RpcError } from './protocol.js';
 
 const ENDPOINT = '/mcp';
 const MAX_BODY_BYTES = 65536;
@@ -92,7 +92,7 @@ async function handleEndpoint(request, env) {
   }
 
   try {
-    const { status, body } = await handleMessage(message, request.headers);
+    const { status, body } = await (Array.isArray(message) ? handleBatch : handleMessage)(message, request.headers);
     return json(status, body);
   } catch (error) {
     if (error instanceof RpcError) return json(error.status, errorBody(undefined, error));
