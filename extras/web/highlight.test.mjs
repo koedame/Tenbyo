@@ -3,11 +3,13 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { highlight } from './highlight.js';
+import { tokens } from './highlight.js';
 import { PANELS, INPUTS, THEMES, sketch } from './sketch.js';
 
 const rules = JSON.parse(readFileSync(new URL('./highlight.json', import.meta.url), 'utf8'));
 const text = JSON.parse(readFileSync(new URL('./text/en.json', import.meta.url), 'utf8'));
+const escape = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const highlight = (code, lang, rules) => tokens(code, lang, rules).map(([kind, text]) => kind ? `<span class="${kind}">${escape(text)}</span>` : escape(text)).join('');
 const strip = html => html.replace(/<span class="\w">/g, '').replace(/<\/span>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 
 const cpp = [...text.groups.flatMap(([, parts]) => parts.map(p => p[3])), text.settings.code,
