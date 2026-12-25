@@ -5,6 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { before, test } from 'node:test';
+import { tokens } from './highlight.js';
 import { INPUTS, PANELS, THEMES, sketch } from './sketch.js';
 
 const web = new URL('.', import.meta.url);
@@ -12,7 +13,9 @@ const read = path => readFileSync(new URL(path, web), 'utf8');
 const REPO = 'https://github.com/koedame/Tenbyo';
 const pages = { en: 'dist/index.html', ja: 'dist/ja/index.html' };
 const text = { en: JSON.parse(read('text/en.json')), ja: JSON.parse(read('text/ja.json')) };
-const unescape = s => s.replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+const rules = JSON.parse(read('highlight.json'));
+const escape = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const coloured = code => tokens(code, 'cpp', rules).map(([kind, part]) => kind ? `<span class="${kind}">${escape(part)}</span>` : escape(part)).join('');
 
 before(() => { execFileSync('python3', [new URL('site.py', web).pathname], { stdio: 'ignore' }); });
 
@@ -28,7 +31,7 @@ for (const lang of ['en', 'ja']) {
     const html = read(pages[lang]);
     const pre = /<pre id="sketch" tabindex="0">(.*?)<\/pre>/s.exec(html);
     assert.ok(pre, 'the sketch element');
-    assert.equal(unescape(pre[1]), sketch(PANELS[0], INPUTS[0], THEMES[0]));
+    assert.equal(pre[1], coloured(sketch(PANELS[0], INPUTS[0], THEMES[0])));
   });
 
   test(`when the page is built (${lang}), every agent's install commands are visible until the script has chosen one`, () => {
