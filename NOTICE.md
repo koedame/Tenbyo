@@ -7,3 +7,12 @@ The font files in `extras/fonts/` are under the same license. Font data stays un
 when you redistribute it.
 
 Everything else, including the numerals and icons, is covered by `LICENSE` (MIT).
+
+# Trademarks
+
+Arduino is a trademark of Arduino S.r.l. Raspberry Pi is a trademark of Raspberry Pi Ltd. ESP32 is a trademark of
+Espressif Systems (Shanghai) Co., Ltd. QR Code is a registered trademark of DENSO WAVE INCORPORATED.
+Adafruit, U8g2 and the other product names in this repository belong to their owners.
+
+The names are used only to say which boards, drivers and standards Tenbyo works with. Tenbyo is not affiliated with,
+sponsored by or endorsed by any of them.
