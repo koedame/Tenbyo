@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: MIT
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { test } from 'node:test';
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { mock, test } from 'node:test';
 import worker from './index.js';
 import { SECURITY_HEADERS } from './headers.js';
 
@@ -92,9 +96,43 @@ test('when the address is not /mcp, the static file is served', async () => {
   assert.equal(await (await worker.fetch(new Request('https://tenbyo.koeda.me/'), env)).text(), 'page');
 });
 
-test('the endpoint sends the same security headers as the pages', () => {
-  const pages = Object.fromEntries(read('extras/web/static/_headers').split(/\n(?=\S)/)[0].split('\n').slice(1).filter(Boolean).map((l) => l.trim().split(/: (.*)/s).slice(0, 2)));
-  for (const [name, value] of Object.entries(SECURITY_HEADERS)) if (name !== 'Content-Security-Policy') assert.equal(pages[name], value, name);
+const REQUIRED_HEADERS = ['Content-Security-Policy', 'Permissions-Policy', 'Referrer-Policy', 'Strict-Transport-Security', 'X-Content-Type-Options'];
+const pageHeaders = () => Object.fromEntries(read('extras/web/static/_headers').split(/\n(?=\S)/)[0].split('\n').slice(1).filter(Boolean).map((l) => l.trim().split(/: (.*)/s).slice(0, 2)));
+
+test('when the security headers are listed, the pages and the endpoint each list exactly the required five, and all but the policy are equal', () => {
+  assert.deepEqual(Object.keys(pageHeaders()).sort(), REQUIRED_HEADERS);
+  assert.deepEqual(Object.keys(SECURITY_HEADERS).sort(), REQUIRED_HEADERS);
+  for (const name of REQUIRED_HEADERS) if (name !== 'Content-Security-Policy') assert.equal(pageHeaders()[name], SECURITY_HEADERS[name], name);
+});
+
+test('when the content security policy is read, the pages and the endpoint both refuse framing, a base tag and form posts', () => {
+  for (const policy of [pageHeaders()['Content-Security-Policy'], SECURITY_HEADERS['Content-Security-Policy']]) {
+    const rules = new Map(policy.split(';').map((d) => d.trim().split(/ (.*)/s)));
+    for (const name of ['default-src', 'base-uri', 'form-action', 'frame-ancestors']) assert.equal(rules.get(name), "'none'", `${name} in ${policy}`);
+  }
+});
+
+test('when the endpoint answers anything, even an error, the response carries every security header and is not cached', async () => {
+  const ping = { jsonrpc: '2.0', id: 1, method: 'ping' };
+  const failing = { ...env, MCP_RATE_LIMITER: { limit: async () => { throw new Error('limiter down'); } } };
+  const refused = { ...env, MCP_RATE_LIMITER: { limit: async () => ({ success: false }) } };
+  const quiet = mock.method(console, 'error', () => {});
+  const post = (body, headers, withEnv = env) => worker.fetch(new Request('https://tenbyo.koeda.me/mcp', { method: 'POST', body, headers: { 'Content-Type': 'application/json', ...headers } }), withEnv);
+  try {
+    const responses = {
+      200: await send(ping), 202: await send({ jsonrpc: '2.0', method: 'notifications/initialized' }), 204: await send(undefined, {}, { method: 'OPTIONS', body: undefined }),
+      400: await send('{'), 403: await send(ping, { Origin: 'http://example.com' }), 405: await send(undefined, {}, { method: 'GET', body: undefined }),
+      406: await send(ping, { Accept: 'text/html' }), 413: await send('x'.repeat(65537)), 415: await send(ping, { 'Content-Type': 'text/plain' }),
+      429: await post(JSON.stringify(ping), {}, refused), 500: await post(JSON.stringify(ping), {}, failing),
+    };
+    for (const [status, response] of Object.entries(responses)) {
+      assert.equal(response.status, Number(status));
+      for (const [name, value] of Object.entries(SECURITY_HEADERS)) assert.equal(response.headers.get(name), value, `${status} ${name}`);
+      assert.equal(response.headers.get('Cache-Control'), 'no-store', status);
+    }
+  } finally {
+    quiet.mock.restore();
+  }
 });
 
 test('when the website lists the MCP tools, the names are the ones the server offers', async () => {
@@ -127,6 +165,85 @@ test('when server.json is read, it names the endpoint and the version of the lib
   assert.equal(server.version, read('library.properties').match(/^version=(.+)$/m)[1]);
   assert.ok(server.description.length <= 100);
   assert.deepEqual(server.remotes, [{ type: 'streamable-http', url: 'https://tenbyo.koeda.me/mcp' }]);
+});
+
+test('when one file carries another version or the tag names another, the version check fails and names the file', () => {
+  const files = ['library.properties', 'library.json', 'server.json', 'gemini-extension.json', 'src/Tenbyo.h'];
+  const version = read('library.properties').match(/^version=(.+)$/m)[1];
+  const check = (changed, ...extra) => {
+    const root = mkdtempSync(join(tmpdir(), 'tenbyo-version-'));
+    for (const file of files) {
+      mkdirSync(dirname(join(root, file)), { recursive: true });
+      writeFileSync(join(root, file), file === changed ? read(file).replaceAll(version, '9.9.9') : read(file));
+    }
+    return spawnSync('python3', [fileURLToPath(new URL('../../test/versions.py', import.meta.url)), '--root', root, ...extra], { encoding: 'utf8' });
+  };
+  assert.equal(check(null).status, 0);
+  assert.equal(check(null, '--tag', `v${version}`).status, 0);
+  for (const bad of [`v9.9.9`, version, 'v']) assert.equal(check(null, '--tag', bad).status, 1, bad);
+  for (const file of files) {
+    const result = check(file);
+    assert.equal(result.status, 1, file);
+    assert.ok(result.stderr.includes(`${file}: 9.9.9`), `${file}: ${result.stderr}`);
+  }
+});
+
+test('when a client asks for any version it knows, it gets that version back, and for one it does not know, the newest known one', async () => {
+  const ask = async (protocolVersion) => (await rpc('initialize', { protocolVersion, capabilities: {}, clientInfo: { name: 't', version: '1' } })).result.protocolVersion;
+  for (const version of ['2025-11-25', '2025-06-18', '2025-03-26']) assert.equal(await ask(version), version);
+  assert.equal(await ask('2024-11-05'), '2025-11-25');
+});
+
+test('when the body is exactly 65536 bytes it is read, and with one byte more it is refused', async () => {
+  const ping = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'ping' });
+  assert.equal((await send(ping + ' '.repeat(65536 - ping.length))).status, 200);
+  assert.equal((await send(ping + ' '.repeat(65537 - ping.length))).status, 413);
+});
+
+test('when the Origin is a page on this machine it is allowed, and when it only looks like one it is refused', async () => {
+  const ping = { jsonrpc: '2.0', id: 1, method: 'ping' };
+  for (const origin of ['http://localhost:3000', 'http://127.0.0.1:8080', 'http://[::1]:8080', 'https://example.com'])
+    assert.equal((await send(ping, { Origin: origin })).status, 200, origin);
+  for (const origin of ['http://localhost.example.com', 'http://example.com', 'null', 'https://example.com/path', 'ftp://localhost'])
+    assert.equal((await send(ping, { Origin: origin })).status, 403, origin);
+});
+
+test('when the client accepts only something else than JSON, it is told so with 406, and when it accepts JSON in any form, it is answered', async () => {
+  const ping = { jsonrpc: '2.0', id: 1, method: 'ping' };
+  assert.equal((await send(ping, { Accept: 'text/html' })).status, 406);
+  for (const accept of ['application/json', 'application/*', '*/*', 'text/event-stream, application/json'])
+    assert.equal((await send(ping, { Accept: accept })).status, 200, accept);
+});
+
+test('when a list is asked for with a cursor, only a number inside the list is taken', async () => {
+  const all = (await rpc('resources/list')).result.resources;
+  assert.equal((await rpc('resources/list', { cursor: '1' })).result.resources.length, all.length - 1);
+  for (const cursor of ['0', String(all.length), 'x', '-1', '1.5', '1'.repeat(33), 1, null])
+    assert.equal((await rpc('resources/list', { cursor })).error?.code, -32602, JSON.stringify(cursor));
+});
+
+const conforms = (schema, value, where = 'value') => {
+  if (schema.type === 'object') {
+    assert.ok(value !== null && typeof value === 'object' && !Array.isArray(value), `${where} is an object`);
+    for (const key of schema.required ?? []) assert.ok(Object.hasOwn(value, key), `${where}.${key} is there`);
+    for (const [key, item] of Object.entries(value)) {
+      assert.ok(schema.properties?.[key], `${where}.${key} is described`);
+      conforms(schema.properties[key], item, `${where}.${key}`);
+    }
+  } else if (schema.type === 'array') {
+    assert.ok(Array.isArray(value), `${where} is an array`);
+    value.forEach((item, i) => conforms(schema.items, item, `${where}[${i}]`));
+  } else assert.equal(typeof value, schema.type, where);
+};
+
+test('when a tool answers, the structured content has the shape its outputSchema describes all the way down', async () => {
+  const { result } = await rpc('tools/list');
+  const schema = (name) => result.tools.find((t) => t.name === name).outputSchema;
+  conforms(schema('list_components'), (await call('list_components')).structuredContent);
+  conforms(schema('get_file'), (await call('get_file', { path: 'README.md' })).structuredContent);
+  for (const platform of ['arduino', 'esp-idf', 'raspberry-pi']) conforms(schema('get_starter'), (await call('get_starter', { platform, panel: 'ssd1306_i2c' })).structuredContent, platform);
+  assert.throws(() => conforms(schema('get_starter'), { code: 1, notes: [] }), /code/);
+  assert.throws(() => conforms(schema('list_components'), { components: [{ name: 'a' }] }), /group/);
 });
 
 test('when a client is over the rate limit, it gets 429 with Retry-After and nothing is run', async () => {

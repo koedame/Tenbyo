@@ -30,15 +30,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: The tag names the version in server.json and library.properties
-        if: github.ref_type == 'tag'
+      - name: Every file carries the same version, and the tag names it
         env:
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
         run: |
           set -euo pipefail
-          server="$(jq -r .version server.json)"
-          library="$(sed -n 's/^version=//p' library.properties)"
-          test "$TAG" = "v$server" -a "$server" = "$library" || { echo "tag $TAG, server.json $server, library.properties $library"; exit 1; }
+          if [ -n "$TAG" ]; then python3 extras/test/versions.py --tag "$TAG"; else python3 extras/test/versions.py; fi
       - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
       - name: Download and verify mcp-publisher
         run: |
