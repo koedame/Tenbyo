@@ -119,7 +119,10 @@ board.onkeydown = e => {
 };
 const release = () => press(7, false);
 board.onkeyup = release; board.addEventListener('focusout', release); addEventListener('blur', release);
-function setMode(i) { release(); mode = i; pads.forEach((p, n) => { p.hidden = n !== i; }); $('sketch-input').value = i; showSketch(); }
+function setMode(i) {
+  release(); mode = i; pads.forEach((p, n) => { p.hidden = n !== i; }); $('sketch-input').value = i; showSketch();
+  board.setAttribute('aria-label', T.panel.label[i]); $('hint').textContent = T.panel.hint[i];
+}
 
 // ---- Sketch
 function showSketch() { colour($('sketch'), sketch(PANELS[$('sketch-panel').value], INPUTS[mode], THEMES[theme]), 'cpp', T.highlight); }
@@ -162,3 +165,4 @@ requestAnimationFrame(function frame(now) {
   draw(warming);
   requestAnimationFrame(frame);
 });
+document.documentElement.dataset.ready = '';   // ready.js shows the notice when this is missing after the page has loaded
