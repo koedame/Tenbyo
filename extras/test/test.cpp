@@ -124,6 +124,16 @@ template <class P> static void sendsOnlyChanges(bool sh) {
   bytes = Wire.panel.bytes; c.px(3, 2, Ink::Invert); c.px(3, 60, Ink::Invert); CHECK(p.show(c));
   CHECK(Wire.panel.bytes == bytes + 2); CHECK(Wire.panel.equals(c.buf));
 }
+template <class P> static void flipAndPower(bool sh) {
+  for (int flip = 0; flip < 2; flip++) {
+    Wire.panel = FakePanel(); Wire.panel.sh = sh; Wire.passes = Wire.failures = 0; P p; CHECK(p.begin(flip));
+    CHECK(Wire.panel.seg == (flip ? 0xA0 : 0xA1) && Wire.panel.com == (flip ? 0xC0 : 0xC8)); CHECK(Wire.panel.on);
+    CHECK(p.contrast(100) && Wire.panel.contrast == 100); CHECK(p.power(false) && !Wire.panel.on); CHECK(p.power(true) && Wire.panel.on);
+    Wire.failures = 1; CHECK(!p.contrast(7)); Wire.failures = 1; CHECK(!p.power(false)); Wire.passes = Wire.failures = 0;
+    CHECK(Wire.panel.contrast == 100 && Wire.panel.on);
+  }
+  Wire.panel = FakePanel(); Wire.panel.sh = sh; Wire.failures = 1; P absent; CHECK(!absent.begin()); Wire.passes = Wire.failures = 0;
+}
 static bool str(int32_t v, int d, const char* w) { char t[14]; tenbyo::format(v, d, t); return !strcmp(t, w); }
 
 int main(int argc, char** argv) {
@@ -179,12 +189,21 @@ int main(int argc, char** argv) {
     run(1, 0, 80); run(0, 0, 80); CHECK(step == -1); run(0, 1, 80); run(0, 0, 80); CHECK(ok == 1 && !back); run(0, 1, 900); run(0, 0, 80); CHECK(ok == 1 && back == 1); }
   { Encoder e; e.begin(1, 2); auto turn = [](int dir, int n) { static const int s[] = {3, 1, 0, 2}; static int i = 0;
       while (n--) { i = (i + dir + 4) & 3; g_level[1] = s[i] >> 1; g_isr(); g_level[2] = s[i] & 1; g_isr(); } };
-    turn(1, 40); int a = e.take(); turn(-1, 40); int b = e.take(); CHECK(abs(a) == 10 && a == -b); turn(1, 2); CHECK(e.take() == 0); turn(1, 2); CHECK(abs(e.take()) == 1); }
-  { struct { uint8_t b[1024]; int sent = 0; uint8_t* getBufferPtr() { return b; } uint8_t* getBuffer() { return b; } void sendBuffer() { sent++; } void display() { sent++; } void clearDisplay() {} } lib;
-    Canvas c; header(c, "x"); showU8g2(lib, c); CHECK(!memcmp(lib.b, c.buf, 1024)); showAdafruit(lib, c); CHECK(lib.sent == 2); }
+    turn(1, 40); int a = e.take(); turn(-1, 40); int b = e.take(); CHECK(a == 10 && b == -10); turn(1, 2); CHECK(e.take() == 0); turn(1, 2); CHECK(abs(e.take()) == 1); }
+  { auto turn = [](int pinA, int pinB, int dir, int n) { static const int s[] = {3, 1, 0, 2}; static int i = 0;
+      while (n--) { i = (i + dir + 4) & 3; g_level[pinA] = s[i] >> 1; g_isr(); g_level[pinB] = s[i] & 1; g_isr(); } };
+    Encoder e; e.begin(5, 6, 2); turn(5, 6, 1, 40); CHECK(e.take() == 20);
+    e.begin(5, 6, 0); turn(5, 6, -1, 40); CHECK(e.take() == -10);
+    e.begin(5, 6, -3); turn(5, 6, 1, 40); CHECK(e.take() == 10);
+    pinMode(7, INPUT_PULLUP); CHECK(!pressed(7)); g_level[7] = LOW; CHECK(pressed(7)); g_level[7] = HIGH; CHECK(!pressed(7)); }
+  { struct Lib { uint8_t b[1024]; int sent = 0, cleared = 0, shown = 0; uint8_t* getBufferPtr() { return b; } uint8_t* getBuffer() { return b; }
+      void sendBuffer() { sent++; } void display() { shown++; } void clearDisplay() { cleared++; memset(b, 0, sizeof b); } };
+    Canvas c; header(c, "x"); c.rect(60, 30, 20, 10);
+    Lib u; memset(u.b, 0xAA, sizeof u.b); showU8g2(u, c); CHECK(!memcmp(u.b, c.buf, 1024) && u.sent == 1 && u.shown == 0 && u.cleared == 0);
+    Lib a; memset(a.b, 0xAA, sizeof a.b); showAdafruit(a, c); CHECK(!memcmp(a.b, c.buf, 1024) && a.cleared == 1 && a.shown == 1 && a.sent == 0); }
 
-  { SSD1306_I2C p; fuzz(p, Wire.panel, false, ::App::BUTTONS); } CHECK(Wire.longest <= 32);
-  { Wire.panel = FakePanel(); SH1106_I2C p; fuzz(p, Wire.panel, true, ::App::ENCODER); }
+  { SSD1306_I2C p; fuzz(p, Wire.panel, false, ::App::BUTTONS); } CHECK(Wire.longest > 0 && Wire.longest <= 32);
+  { Wire.panel = FakePanel(); Wire.longest = 0; SH1106_I2C p; fuzz(p, Wire.panel, true, ::App::ENCODER); } CHECK(Wire.longest > 0 && Wire.longest <= 32);
   SPI.dc = 16;
   { SSD1306_SPI p(5, 16, 17); fuzz(p, SPI.panel, false, ::App::SINGLE); }
   { SPI.panel = FakePanel(); SH1106_SPI p(5, 16); fuzz(p, SPI.panel, true, ::App::BUTTONS); }
@@ -193,6 +212,8 @@ int main(int argc, char** argv) {
   beginAgain<SSD1306_I2C>(false); beginAgain<SH1106_I2C>(true);
   beforeBegin<SSD1306_I2C>(false); beforeBegin<SH1106_I2C>(true);
   sendsOnlyChanges<SSD1306_I2C>(false); sendsOnlyChanges<SH1106_I2C>(true);
+  flipAndPower<SSD1306_I2C>(false); flipAndPower<SH1106_I2C>(true);
+  CHECK(Wire.longest <= 32);
   printf(bad ? "%d FAILED\n" : "all tests passed\n", bad);
   return bad != 0;
 }

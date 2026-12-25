@@ -18,17 +18,14 @@ jobs:
         with:
           persist-credentials: false
       - run: sh extras/test/run.sh
+      - name: Every file carries the same version
+        run: python3 extras/test/versions.py
       - name: Build the website and compile the sketches it offers
         run: |
           python3 extras/web/site.py
           mkdir -p "$RUNNER_TEMP/sketches"
           node extras/web/test.mjs "$RUNNER_TEMP/sketches"
-          for s in "$RUNNER_TEMP"/sketches/*.ino; do
-            g++ -std=c++17 -Wall -Wextra -Werror -fsyntax-only -Iextras/test/mock -Isrc -include Arduino.h -x c++ "$s"
-          done
-          for s in "$RUNNER_TEMP"/sketches/*.cpp; do
-            g++ -std=c++17 -Wall -Wextra -Werror -fsyntax-only -Isrc "$s"
-          done
+          sh extras/test/compile-sketches.sh "$RUNNER_TEMP/sketches"
       - name: Check that every script of the website parses as a module
         run: |
           for f in extras/web/*.js extras/web/*.mjs extras/web/worker/*.js extras/web/worker/*.mjs; do

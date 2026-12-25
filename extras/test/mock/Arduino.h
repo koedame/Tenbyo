@@ -22,6 +22,7 @@ inline void attachInterrupt(int, void (*f)(), int) { g_isr = f; }
 // Panel memory as the controller sees it: 132 columns, SSD1306 windowed or SH1106 paged.
 struct FakePanel {
   bool sh = false; uint8_t ram[8][132]; int c = 0, p = 0, c0 = 0, c1 = 127, p0 = 0, p1 = 7; long bytes = 0;
+  int seg = 0, com = 0, contrast = -1; bool on = false;
   FakePanel() { memset(ram, 0x5A, sizeof ram); }
   void data(uint8_t v) {
     bytes++;
@@ -32,6 +33,10 @@ struct FakePanel {
   void cmd(const uint8_t* b, int n) {
     for (int i = 0; i < n; i++) {
       uint8_t k = b[i];
+      if (k == 0x81 && i + 1 < n) contrast = b[i + 1];
+      if (k == 0xAE || k == 0xAF) on = k == 0xAF;
+      if (k == 0xA0 || k == 0xA1) seg = k;
+      if (k == 0xC0 || k == 0xC8) com = k;
       if (k == 0xD5 || k == 0xA8 || k == 0xD3 || k == 0xDA || k == 0x81 || k == 0xD9 || k == 0xDB || k == 0xAD || k == 0x8D || (!sh && k == 0x20)) i++;
       else if (!sh && k == 0x21) { c0 = c = b[i + 1]; c1 = b[i + 2]; i += 2; }
       else if (!sh && k == 0x22) { p0 = p = b[i + 1]; p1 = b[i + 2]; i += 2; }

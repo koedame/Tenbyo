@@ -8,8 +8,9 @@ $CXX -std=c++17 -Wall -Wextra -O1 -g -fsanitize=address,undefined -fno-sanitize-
 if [ $# -eq 0 ]; then
   $CXX -std=c++17 -Wall -Wextra -Werror -O1 -g -fsanitize=address,undefined -fno-sanitize-recover $I src/*.cpp extras/test/spec.cpp -o "$B-spec"
   "$B-spec"
-  for s in HelloMenu Gallery HotPlate Station RotaryEncoder OneButton SpiPanel; do   # sketches must at least compile
-    $CXX -std=c++17 -Wall -Wextra -fsyntax-only $I -include Arduino.h -x c++ examples/$s/$s.ino && echo "syntax ok: $s"
+  for s in HelloMenu Gallery HotPlate Station RotaryEncoder OneButton SpiPanel WithU8g2 WithAdafruit; do   # sketches must at least compile
+    $CXX -std=c++17 -Wall -Wextra -fsyntax-only $I -include Arduino.h -x c++ examples/$s/$s.ino
+    echo "syntax ok: $s"
   done
   if [ "$(uname)" = Linux ]; then
     CORE="src/Tenbyo.cpp src/TenbyoEntry.cpp src/TenbyoQR.cpp src/TenbyoShell.cpp"
@@ -17,6 +18,7 @@ if [ $# -eq 0 ]; then
     $CXX $W -Iextras/test/mock -g -U_FORTIFY_SOURCE -fsanitize=address,undefined -fno-sanitize-recover \
       -Wl,--wrap=open,--wrap=close,--wrap=ioctl,--wrap=write $CORE extras/test/linux.cpp -o "$B-linux"
     "$B-linux"
-    $CXX $W src/*.cpp extras/raspberry-pi/main.cpp -o "$B-pi" && echo "build ok: raspberry-pi"
+    $CXX $W src/*.cpp extras/raspberry-pi/main.cpp -o "$B-pi"
+    echo "build ok: raspberry-pi"
   fi
 fi

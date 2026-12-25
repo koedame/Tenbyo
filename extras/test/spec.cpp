@@ -3,6 +3,7 @@
 #include <TenbyoQR.h>
 #include <TenbyoShell.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 using namespace tenbyo;
 
@@ -55,9 +56,17 @@ TEST(frame, "when a frame is drawn, only its border is lit") {
 TEST(line_horizontal, "when a horizontal line is drawn, every pixel between its ends is lit") {
   Canvas c; c.line(0, 5, 127, 5); CHECK(lit(c) == Width && litIn(c, 0, 5, Width, 6) == Width);
 }
-TEST(line_reversed, "when a line is drawn from the other end, the same pixels are lit") {
-  Canvas a, b; a.line(3, 2, 90, 50); b.line(90, 50, 3, 2);
-  CHECK(lit(a) == lit(b)); CHECK(a.get(3, 2) && a.get(90, 50) && b.get(3, 2) && b.get(90, 50));
+TEST(line_reversed, "when a line is drawn from either end, both ends are lit, each step has one pixel, and every pixel is within half a pixel of the true line") {
+  const int pts[][4] = {{3, 2, 90, 50}, {90, 50, 3, 2}, {0, 0, 127, 63}, {127, 63, 0, 0}, {10, 60, 12, 0}, {12, 0, 10, 60}, {5, 5, 100, 7}, {100, 7, 5, 5}, {64, 0, 64, 63}, {0, 30, 127, 30}, {20, 40, 20, 3}};
+  for (const auto& p : pts) {
+    Canvas c; c.line(p[0], p[1], p[2], p[3]);
+    const int dx = abs(p[2] - p[0]), dy = abs(p[3] - p[1]);
+    CHECK(c.get(p[0], p[1]) && c.get(p[2], p[3])); CHECK(lit(c) == (dx > dy ? dx : dy) + 1);
+    for (int y = 0; y < Height; y++) for (int x = 0; x < Width; x++) if (c.get(x, y)) {
+      const double off = dx >= dy ? y - (p[1] + (double)(x - p[0]) * (p[3] - p[1]) / (p[2] - p[0])) : x - (p[0] + (double)(y - p[1]) * (p[2] - p[0]) / (p[3] - p[1]));
+      CHECK(off <= 0.5 + 1e-9 && off >= -0.5 - 1e-9);
+    }
+  }
 }
 TEST(line_dashed, "when a line is dashed every second pixel, half of its pixels are lit") {
   Canvas c; c.line(0, 0, 99, 0, 2); CHECK(lit(c) == 50 && c.get(0, 0) && !c.get(1, 0));
@@ -132,6 +141,12 @@ TEST(buttons_up_value, "when Up is pressed, the list moves back and a value incr
 TEST(buttons_four_back, "when the Back key is held on a four-key pad, Back fires once and does not repeat") {
   Keys k; int back = 0; for (int t = 0; t < 2000; t += 16) { k.buttons(false, false, false, true, 16); back += k.back; } CHECK(back == 1);
 }
+TEST(buttons_four_ok, "when OK is pressed and released on a four-key pad, OK fires once on release and Back never fires, however long OK was held") {
+  Keys k; int ok = 0, back = 0;
+  auto run = [&](bool o, int ms) { for (int t = 0; t < ms; t += 16) { k.buttons(false, false, o, false, 16); ok += k.ok; back += k.back; } };
+  run(true, 80); CHECK(ok == 0 && k.okHeld); run(false, 80); CHECK(ok == 1 && back == 0 && !k.okHeld);
+  run(true, 2000); CHECK(ok == 1); run(false, 80); CHECK(ok == 2 && back == 0);
+}
 TEST(hold_full, "when the button is held long enough, the hold completes once and drains after release") {
   Hold h; h.update(false, 16); int done = 0;
   for (int t = 0; t < 2000; t += 16) done += h.update(true, 16, 900);
@@ -162,15 +177,31 @@ TEST(toast_expires, "when a toast has been shown long enough, it leaves the pane
   for (int i = 0; i < 400; i++) t.draw(c, 16);
   c.clear(); t.draw(c, 16); CHECK(lit(c) == 0);
 }
-TEST(log_overflow, "when more lines are added than the log holds, drawing still works and scrolling back is bounded") {
-  Log g; Canvas c; for (int i = 0; i < 100; i++) g.add("line"); g.move(-1000); g.draw(c); g.move(1000); g.draw(c);
-  CHECK(lit(c) > 0);
+TEST(log_overflow, "when more lines are added than the log holds, the newest are shown and scrolling back stops at the oldest one kept") {
+  Log g; char t[16]; for (int i = 0; i < 100; i++) { snprintf(t, sizeof t, "L%d", i); g.add(t); }
+  auto shows = [&](int first, bool more) {
+    Canvas want, got; for (int i = 0; i < 4; i++) { snprintf(t, sizeof t, "L%d", first + i); want.text(1, HeadH + i * RowH + 1, t); }
+    if (more) want.icon(119, 55, Icon::Down);
+    g.draw(got); return !memcmp(got.buf, want.buf, sizeof got.buf);
+  };
+  CHECK(shows(96, false));
+  g.move(-1000); CHECK(shows(84, true));
+  g.move(1000); CHECK(shows(96, false));
 }
-TEST(wipe_finishes, "when a transition has run its course, the new frame is shown unchanged") {
+TEST(wipe_finishes, "when a transition starts, the old frame still shows, it fades out as time passes, and after 160 ms the new frame is shown unchanged") {
   Canvas from, to; from.rect(0, 0, Width, Height); to.px(5, 5); Wipe w; w.begin(from, false);
-  for (int i = 0; i < 100; i++) { Canvas t = to; w.apply(t, 16); if (i == 99) CHECK(!memcmp(t.buf, to.buf, sizeof t.buf)); }
+  int prev = Width * Height + 1;
+  for (int i = 0; i < 100; i++) {
+    Canvas t = to; w.apply(t, 16);
+    if (i < 9) { CHECK(lit(t) > lit(to)); CHECK(lit(t) <= prev); prev = lit(t); }
+    if (i >= 9) CHECK(!memcmp(t.buf, to.buf, sizeof t.buf));
+  }
 }
-
+TEST(wipe_back, "when a transition goes back, the old frame is kept on the right while the new one appears from the left") {
+  Canvas from, to; from.rect(0, 0, Width, Height); Wipe w; w.begin(from, true);
+  Canvas t = to; w.apply(t, 16 * 4);
+  CHECK(!t.get(0, 10) && t.get(Width - 1, 10));
+}
 struct Probe : Screen {
   int inputs = 0, draws = 0, oks = 0, guards = 0;
   void input(Shell& s) override { inputs++; oks += s.keys.ok; Screen::input(s); }
@@ -202,6 +233,17 @@ TEST(shell_guard_draws_root, "when the panel is in guard mode, only the guard sc
   Probe p; Shell s(p); s.dimMs = 100; s.guardMs = 200; idle(s, 100); const int d = p.draws; idle(s, 500);
   CHECK(p.draws == d); CHECK(p.guards > 0); CHECK(lit(s.c) == 1);
 }
+TEST(shell_guard_bottom, "when two screens are stacked and the panel guards against burn-in, the screen at the bottom is asked and the one on top is not") {
+  Probe root, top; Shell s(root); s.dimMs = 100; s.guardMs = 200; s.push(top); idle(s, 500);
+  CHECK(s.power() == Power::Guard); CHECK(root.guards > 0 && top.guards == 0);
+}
+TEST(shell_never_dim, "when the dim time is zero, the panel stays fully lit however long it idles") {
+  Probe p; Shell s(p); s.dimMs = 0; s.guardMs = 0; s.offMs = 0; idle(s, 600000); CHECK(s.power() == Power::Active);
+}
+TEST(shell_wake_off_press_ignored, "when the press that wakes a switched-off panel arrives, the panel is lit again and the screen does not see the press") {
+  Probe p; Shell s(p); s.dimMs = 100; s.guardMs = 200; s.offMs = 300; idle(s, 1000); CHECK(s.power() == Power::Off);
+  const int before = p.oks; press(s, true, false); CHECK(s.power() == Power::Active); CHECK(p.oks == before);
+}
 TEST(shell_off_dark, "when the panel is off, the frame is empty") {
   Probe p; Shell s(p); s.guardMs = 0; s.offMs = 500; idle(s, 1000); CHECK(s.power() == Power::Off && lit(s.c) == 0);
 }
@@ -211,13 +253,25 @@ TEST(shell_alert, "when an alert is raised, the panel stays lit and the screen g
   const int before = p.inputs; idle(s, 1000); CHECK(p.inputs == before && s.alerting() && lit(s.c) > 0);
   press(s, true, false); CHECK(!s.alerting()); CHECK(p.inputs == before);
 }
+TEST(shell_alert_again, "when a second alert is raised while one is open, it replaces the first, the cue sounds for both, and one OK closes it") {
+  static int alerts; alerts = 0;
+  Probe p; Shell s(p); s.cue = [](Cue c) { alerts += c == Cue::Alert; };
+  s.alert("first"); s.frame(16); s.alert("second", "line"); s.frame(16); CHECK(alerts == 2 && s.alerting());
+  Canvas want; alarm(want, Icon::Warn, "second", "line", 16); CHECK(!memcmp(s.c.buf, want.buf, sizeof want.buf));
+  press(s, true, false); CHECK(!s.alerting());
+}
 TEST(shell_alert_back, "when Back is pressed during an alert, the alert closes and the screen below is not popped") {
   Probe a, b; Shell s(a); s.push(b); s.alert("x"); press(s, false, true);
   CHECK(!s.alerting() && s.depth() == 1);
 }
-TEST(shell_depth, "when more screens are pushed than the stack holds, the extra pushes are ignored") {
+TEST(shell_depth, "when more screens are pushed than the stack holds, seven stay stacked above the root and the extra pushes are ignored") {
   Probe root, p[12]; Shell s(root); for (auto& x : p) s.push(x);
-  CHECK(s.depth() >= 1 && s.depth() < 12); const int d = s.depth(); s.push(p[0]); CHECK(s.depth() == d);
+  CHECK(s.depth() == 7 && &s.top() == &p[6]);
+  s.push(p[11]); CHECK(s.depth() == 7 && &s.top() == &p[6]);
+}
+TEST(shell_push_during_wipe, "when a screen is pushed while the transition of the last push is still running, the new screen is on top and is shown whole when the transition ends") {
+  Probe root, a, b; Shell s(root); s.push(a); s.frame(16); s.frame(16); s.push(b); CHECK(s.depth() == 2 && &s.top() == &b);
+  idle(s, 300); s.frame(16); CHECK(lit(s.c) == 16);
 }
 TEST(shell_pop_root, "when the root screen is shown, popping and going home change nothing") {
   Probe root; Shell s(root); s.pop(); s.home(); CHECK(s.depth() == 0 && &s.top() == &root);
@@ -270,9 +324,11 @@ TEST(shell_off_retry, "when switching the panel off fails, the panel is told aga
   panel.works = true; CHECK(s.show(panel)); CHECK(panel.offs == 1);
 }
 
-TEST(form_info_readonly, "when OK is pressed on an info row, nothing changes and no editor opens") {
+TEST(form_info_readonly, "when OK is pressed on an info row, nothing changes, and Back then closes the form because no editor is open") {
   Blank root; const Setting rows[] = {Setting::info("Version", Icon::Info, "1.0")};
-  Form f("t", rows, 1); Shell s(root); s.push(f); s.frame(16); press(s, true, false); s.frame(16); CHECK(s.depth() == 1);
+  Form f("t", rows, 1); Shell s(root); s.push(f); s.frame(16); s.frame(200); const Canvas before = s.c;
+  press(s, true, false); s.frame(200); CHECK(s.depth() == 1); CHECK(!memcmp(s.c.buf, before.buf, sizeof before.buf));
+  press(s, false, true); CHECK(s.depth() == 0);
 }
 TEST(form_page, "when OK is pressed on a page row, that page opens on top of the form") {
   Blank root; Probe sub; const Setting rows[] = {Setting::page("More", Icon::Gear, sub)};
@@ -399,9 +455,19 @@ TEST(wifi_open, "when the password is empty, the text describes an open network 
 TEST(wifi_escape, "when the name has special characters, each is escaped with a backslash") {
   char w[80]; CHECK(wifiText(w, sizeof w, "a,b:c\"d\\e", "x")); CHECK(!strcmp(w, "WIFI:T:WPA;S:a\\,b\\:c\\\"d\\\\e;P:x;;"));
 }
-TEST(wifi_exact_fit, "when the text fills the buffer exactly, it is accepted, and one byte less is refused without overrunning") {
-  char w[54]; const int need = (int)strlen("WIFI:T:WPA;S:ab;P:cd;;") + 1;
-  CHECK(wifiText(w, need, "ab", "cd")); CHECK(!wifiText(w, need - 1, "ab", "cd"));
+TEST(wifi_exact_fit, "when the text fills the buffer exactly, it is accepted and nothing is written past it, and one byte less is refused without writing past it") {
+  const int need = (int)strlen("WIFI:T:WPA;S:ab;P:cd;;") + 1;
+  char w[54]; memset(w, 0x7F, sizeof w);
+  CHECK(wifiText(w, need, "ab", "cd")); CHECK(!strcmp(w, "WIFI:T:WPA;S:ab;P:cd;;"));
+  for (int i = need; i < (int)sizeof w; i++) CHECK(w[i] == 0x7F);
+  memset(w, 0x7F, sizeof w); CHECK(!wifiText(w, need - 1, "ab", "cd"));
+  for (int i = need - 1; i < (int)sizeof w; i++) CHECK(w[i] == 0x7F);
+}
+TEST(qr_refused_keeps_symbol, "when a text is too long, it is refused and the symbol made before is still there") {
+  QR q; CHECK(q.make("Tenbyo")); const int n = q.size(); bool before[25][25];
+  for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) before[y][x] = q.module(x, y);
+  CHECK(!q.make("123456789012345678901234567890123456789012345678901234")); CHECK(q.size() == n);
+  for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) CHECK(q.module(x, y) == before[y][x]);
 }
 bool sameClip(const Canvas::Clip& a, const Canvas::Clip& b) { return a.x0 == b.x0 && a.y0 == b.y0 && a.x1 == b.x1 && a.y1 == b.y1; }
 template <class F> void staysInClip(F draw) {
