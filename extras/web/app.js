@@ -66,6 +66,7 @@ addEventListener('pageshow', repaint); document.addEventListener('visibilitychan
 
 // ---- Components
 const parts = [...document.querySelectorAll('#grid canvas')].map(cv => ({ cv, id: +cv.dataset.part, seen: false }));
+const themeSlot = Math.max(...parts.map(p => p.id)) + 1;
 const part = (p, step) => paint(p.cv, kit.specimen(p.id, p.id, theme, time, step));
 const io = new IntersectionObserver(es => es.forEach(e => { 
   const p = parts.find(p => p.cv === e.target);
@@ -76,7 +77,7 @@ function draw(all) {
   const gain = Math.min(1, .2 + kit.bright() / 100);
   paint($('screen'), kit.fb(), gain); paint($('real'), kit.fb(), gain, false);
   for (const p of parts) if (p.seen && (all || !still)) part(p, all ? .001 : dt);
-  if (all || !still) themes.forEach((cv, i) => paint(cv, kit.specimen(30 + i, 1, i, time, all ? .001 : dt)));
+  if (all || !still) themes.forEach((cv, i) => paint(cv, kit.specimen(themeSlot + i, 1, i, time, all ? .001 : dt)));
 }
 
 // ---- Rows of options
@@ -138,9 +139,9 @@ setMode(0);
 $('real').width = 512; $('real').height = 256;
 for (let i = 0; i < 120; i++) kit.step(16, 0, 0, 0, 0, 0);
 // Bring each sample to a state worth looking at before it scrolls into view, a few per frame.
-const cold = [...parts.map(p => p.id), 30, 31, 32];
+const cold = [...parts.map(p => [p.id, p.id, 0]), ...themes.map((_, i) => [themeSlot + i, 1, i])];
 function warm() {
-  for (const id of cold.splice(0, 3)) for (let i = 1; i <= 120; i++) kit.specimen(id, id < 30 ? id : 1, id < 30 ? 0 : id - 30, i * 16, 16);
+  for (const sample of cold.splice(0, 3)) for (let i = 1; i <= 120; i++) kit.specimen(...sample, i * 16, 16);
 }
 time = 1920;
 new ResizeObserver(() => {

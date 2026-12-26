@@ -954,6 +954,154 @@ TEST(newer_parts_clip, "when the caller has set a clip, a dialog, a countdown an
     CHECK(lit(c) > 0 && lit(c) == litIn(c, 40, 25, 70, 55)); const Canvas::Clip k = c.getClip(); CHECK(k.x0 == 40 && k.y0 == 25 && k.x1 == 70 && k.y1 == 55);
   }
 }
+TEST(pie_shares, "when a pie is drawn, the percentages add up to 100 and each slice covers its share of the circle") {
+  setTheme(theme::link);
+  const Amount thirds[] = {{"a", 1}, {"b", 1}, {"c", 1}}; Canvas c, want; pie(c, thirds, 3);
+  want.textR(Width - 1, HeadH + 1, "34%"); want.textR(Width - 1, HeadH + RowH + 1, "33%"); want.textR(Width - 1, HeadH + 2 * RowH + 1, "33%");
+  for (int y = HeadH; y < Height; y++) for (int x = 100; x < Width; x++) CHECK(c.get(x, y) == want.get(x, y));
+  for (int share : {10, 25, 50, 75, 90}) {
+    const Amount two[] = {{nullptr, share}, {nullptr, 0}, {nullptr, 0}, {nullptr, 100 - share}}; Canvas p; pie(p, two, 4);
+    const int area = 47 * 47 * 355 / 113 / 4, solid = litIn(p, 0, HeadH, 47, Height);
+    CHECK(solid > area * share / 100 - 60 && solid < area * share / 100 + 120);
+  }
+}
+TEST(pie_quarter, "when the first slice is a quarter, it fills the upper right and leaves the other three quarters empty") {
+  const Amount a[] = {{nullptr, 1}, {nullptr, 0}, {nullptr, 0}, {nullptr, 3}}; Canvas c; pie(c, a, 4);
+  CHECK(litIn(c, 27, HeadH + 8, 35, HeadH + 20) == 8 * 12);
+  CHECK(litIn(c, 27, HeadH + 28, 35, HeadH + 40) == 0 && litIn(c, 12, HeadH + 28, 20, HeadH + 40) == 0 && litIn(c, 12, HeadH + 8, 20, HeadH + 20) == 0);
+}
+TEST(pie_rest, "when there are more than four amounts, the fourth slice holds all the others and says how many they are") {
+  const Amount many[] = {{"a", 40}, {"b", 30}, {"c", 10}, {"d", 5}, {"e", 5}, {"f", 10}}, folded[] = {{"a", 40}, {"b", 30}, {"c", 10}, {"+3", 20}};
+  Canvas a, b; pie(a, many, 6); pie(b, folded, 4); CHECK(!memcmp(a.buf, b.buf, sizeof a.buf));
+}
+TEST(pie_nothing, "when the amounts are zero, negative or missing, they take no share, and with no share at all every row shows --") {
+  const Amount some[] = {{"a", 3}, {"b", -5}, {"c", NoValue}, {"d", 1}}, zero[] = {{"a", 3}, {"b", 0}, {"c", 0}, {"d", 1}}, none[] = {{"a", 0}, {"b", NoValue}}, huge[] = {{"a", INT32_MAX}, {"b", INT32_MAX}, {"c", INT32_MAX}, {"d", INT32_MAX}};
+  Canvas a, b, n, h, want; pie(a, some, 4); pie(b, zero, 4); CHECK(!memcmp(a.buf, b.buf, sizeof a.buf));
+  pie(n, none, 2); want.textR(Width - 1, HeadH + 1, "--%"); for (int x = 100; x < Width; x++) for (int y = HeadH; y < HeadH + RowH; y++) CHECK(n.get(x, y) == want.get(x, y));
+  pie(h, huge, 4, "all"); CHECK(litIn(h, 24, HeadH + 2, 40, HeadH + 10) > 60);
+  Canvas e; pie(e, none, 0); CHECK(lit(e) == 0);
+}
+TEST(hbars_length, "when amounts are listed as bars, the largest fills the room, half of it is half as long, and one too small to show still leaves a mark") {
+  const Amount a[] = {{"ab", 1000}, {"cd", 500}, {"ef", 1}, {"gh", 0}}; Canvas c; hbars(c, a, 4);
+  int n[4]; for (int i = 0; i < 4; i++) n[i] = litIn(c, 14, HeadH + i * RowH + 5, 108, HeadH + i * RowH + 6);
+  CHECK(n[0] > 70 && n[1] >= n[0] / 2 - 1 && n[1] <= n[0] / 2 + 1 && n[2] == n[3] + 1);
+}
+TEST(hbars_values, "when a label is long or a value is negative, missing or the largest there is, the value is written whole") {
+  const Amount a[] = {{"A label that is far too long", INT32_MAX}, {"b", -40}, {"c", NoValue}, {nullptr, 7}, {"never drawn", 9}}; Canvas c, want, four; hbars(c, a, 5, 1);
+  char t[14]; for (int i = 0; i < 4; i++) {
+    format(a[i].value, 1, t); want.textR(Width - 1, HeadH + i * RowH + 1, t); const int left = Width - 1 - textWidth(t);
+    for (int y = HeadH + i * RowH; y < HeadH + (i + 1) * RowH; y++) for (int x = left; x < Width; x++) CHECK(c.get(x, y) == want.get(x, y));
+  }
+  hbars(four, a, 4, 1); CHECK(!memcmp(c.buf, four.buf, sizeof c.buf));
+}
+TEST(quartiles, "when quartiles are taken from measurements in any order, they are the lowest, the three quarter points and the highest, and missing ones do not count") {
+  const auto is = [](const Quartiles& q, int32_t a, int32_t b, int32_t c, int32_t d, int32_t e) { return q.lo == a && q.q1 == b && q.mid == c && q.q3 == d && q.hi == e; };
+  const int32_t five[] = {30, 10, 50, 20, 40}, gaps[] = {NoValue, 30, 10, NoValue, 50, 20, 40}, four[] = {40, 0, 20, 10}, same[] = {7, 7, 7}, one[] = {NoValue, -3}, none[] = {NoValue}, wide[] = {INT32_MAX, INT32_MIN + 1};
+  CHECK(is(Quartiles::of("", five, 5), 10, 20, 30, 40, 50) && is(Quartiles::of("", gaps, 7), 10, 20, 30, 40, 50));
+  CHECK(is(Quartiles::of("", four, 4), 0, 8, 15, 25, 40)); CHECK(is(Quartiles::of("", same, 3), 7, 7, 7, 7, 7)); CHECK(is(Quartiles::of("", one, 2), -3, -3, -3, -3, -3));
+  CHECK(is(Quartiles::of("", none, 1), NoValue, NoValue, NoValue, NoValue, NoValue) && is(Quartiles::of("", none, 0), NoValue, NoValue, NoValue, NoValue, NoValue));
+  const Quartiles w = Quartiles::of("", wide, 2); CHECK(w.lo == INT32_MIN + 1 && w.hi == INT32_MAX && w.q1 < w.mid && w.mid < w.q3);
+}
+TEST(charts_missing, "when one day was not measured, its place stays empty and its label and the other days stay as they were") {
+  const Quartiles q[] = {{"a", 1, 2, 3, 4, 5}, {"b", 2, 3, 4, 5, 5}, {"c", 1, 2, 3, 4, 5}}; Quartiles qm[] = {q[0], {"b", NoValue, NoValue, NoValue, NoValue, NoValue}, q[2]};
+  const Range r[] = {{"a", 1, 5}, {"b", 2, 4}, {"c", 1, 5}}; Range rm[] = {r[0], {"b", NoValue, NoValue}, r[2]};
+  for (int id = 0; id < 2; id++) {
+    Canvas a, b; if (id) { ranges(a, 0, 16, 128, 48, r, 3); ranges(b, 0, 16, 128, 48, rm, 3); } else { boxes(a, 0, 16, 128, 48, q, 3); boxes(b, 0, 16, 128, 48, qm, 3); }
+    CHECK(litIn(a, 52, 16, 86, 52) > 0 && litIn(b, 52, 16, 86, 52) == 0);
+    for (int y = 0; y < Height; y++) for (int x = 0; x < Width; x++) if (x < 52 || x >= 86 || y >= 53) CHECK(a.get(x, y) == b.get(x, y));
+  }
+}
+TEST(ranges_selected, "when one range is selected, only that one is solid, and with none selected all are") {
+  const Range r[] = {{nullptr, 0, 10}, {nullptr, 0, 10}, {nullptr, 0, 10}}; Canvas all, one, off;
+  ranges(all, 0, 16, 128, 48, r, 3); ranges(one, 0, 16, 128, 48, r, 3, 0, 1); ranges(off, 0, 16, 128, 48, r, 3, 0, 9);
+  int solid = 0; for (int x = 10; x < Width; x++) solid += litIn(one, x, 20, x + 1, 60) == 40; CHECK(solid == 9 + 4);
+  CHECK(lit(all) > lit(one) && lit(one) > lit(off));
+}
+TEST(compare_lines, "when two series are compared, both share one scale, the second is broken into dashes and each ends in its own mark") {
+  const int32_t hi[] = {100, 100, 100}, lo[] = {0, 0, 0}; Canvas c, swapped; compare(c, 0, 16, 128, 48, hi, lo, 3); compare(swapped, 0, 16, 128, 48, lo, hi, 3);
+  const int top = litIn(c, 30, 17, 120, 18), bottom = litIn(c, 30, 62, 120, 63);
+  CHECK(top == 90 && bottom >= 43 && bottom <= 47); CHECK(litIn(swapped, 30, 17, 120, 18) == bottom && litIn(swapped, 30, 62, 120, 63) == 90);
+  Canvas named, bare; compare(named, 0, 16, 128, 48, hi, lo, 3, 0, "In", "Out"); compare(bare, 0, 28, 128, 36, hi, lo, 3);
+  CHECK(litIn(named, 0, 16, 64, 27) > 10 && litIn(named, 64, 16, 128, 27) > 5); for (int y = 28; y < Height; y++) for (int x = 0; x < Width; x++) CHECK(named.get(x, y) == bare.get(x, y));
+}
+TEST(scatter_pairs, "when points are plotted, a pair with a missing half is left out and does not stretch the scale") {
+  const int32_t x[] = {0, 10, 5, NoValue}, y[] = {0, 10, NoValue, 900}; Canvas a, b; scatter(a, 0, 16, 128, 48, x, y, 4); scatter(b, 0, 16, 128, 48, x, y, 2);
+  CHECK(!memcmp(a.buf, b.buf, sizeof a.buf)); CHECK(a.get(126, 17) && a.get(125, 18));
+}
+TEST(heatmap_levels, "when a cell is higher, it is lit more, from a single dot at 0 to solid at 255") {
+  const uint8_t v[] = {0, 64, 128, 191, 255}; Canvas c; heatmap(c, 0, 16, 49, 9, v, 5, 1);
+  int before = 0; for (int i = 0; i < 5; i++) { const int n = litIn(c, i * 10, 16, i * 10 + 9, 25); CHECK(n > before); before = n; }
+  CHECK(litIn(c, 0, 16, 9, 25) == 1 && litIn(c, 40, 16, 49, 25) == 81);
+}
+TEST(dial_needle, "when the value goes from 0 to 1, the needle turns from left to right through the top, and a value outside or not a number stays on the dial") {
+  const auto at = [](float v) { Canvas c; dial(c, 64, 60, 40, v); return c; };
+  const auto same = [](const Canvas& a, const Canvas& b) { return !memcmp(a.buf, b.buf, sizeof a.buf); };
+  CHECK(at(0).get(40, 60) && at(.5f).get(64, 35) && at(1).get(88, 60) && !at(0).get(88, 60) && !at(1).get(64, 35));
+  CHECK(at(.25f).get(48, 44) && at(.75f).get(80, 44));
+  CHECK(same(at(-3), at(0)) && same(at(9), at(1)) && !at(NAN).get(40, 60) && lit(at(NAN)) < lit(at(0)));
+  Canvas zone, all; dial(zone, 64, 60, 40, 0, .75f, 1); dial(all, 64, 60, 40, 0, 0, 1);
+  CHECK(litIn(zone, 64, 16, 80, 30) == litIn(at(0), 64, 16, 80, 30) && litIn(zone, 98, 40, 106, 61) > litIn(at(0), 98, 40, 106, 61) + 40 && lit(all) > lit(zone));
+}
+TEST(boxes_shape, "when a box plot is drawn, the box spans the two quarter points with a line at the median, and the whiskers end at the lowest and the highest value") {
+  const Quartiles q[] = {{nullptr, 0, 25, 50, 75, 100}}; Canvas c; boxes(c, 0, 10, 128, 43, q, 1);
+  const struct { int y, lit; } rows[] = {{10, 0}, {11, 7}, {16, 1}, {21, 13}, {26, 2}, {31, 13}, {36, 2}, {41, 13}, {46, 1}, {51, 7}, {52, 0}};
+  for (const auto& r : rows) CHECK(litIn(c, 40, r.y, 110, r.y + 1) == r.lit);
+}
+TEST(ranges_ends, "when a range is drawn, its bar reaches from the lowest to the highest value, also when they are given the other way round") {
+  const Range r[] = {{nullptr, 25, 75}, {nullptr, 0, 100}}, turned[] = {{nullptr, 75, 25}, {nullptr, 0, 100}}; Canvas c, d; ranges(c, 0, 10, 128, 43, r, 2); ranges(d, 0, 10, 128, 43, turned, 2);
+  CHECK(litIn(c, 30, 20, 70, 21) == 0 && litIn(c, 30, 21, 70, 42) == 9 * 21 && litIn(c, 30, 42, 70, 43) == 0); CHECK(!memcmp(c.buf, d.buf, sizeof c.buf));
+}
+TEST(charts_half_missing, "when one end of a range is missing or quartiles are out of order, that one is left out and does not stretch the scale") {
+  const Range r[] = {{"a", 1, 5}, {"b", NoValue, 1000}}, rm[] = {{"a", 1, 5}, {"b", NoValue, NoValue}}; const Quartiles q[] = {{"a", 1, 2, 3, 4, 5}, {"b", 0, 800, 500, 200, 1000}}, qm[] = {{"a", 1, 2, 3, 4, 5}, {"b", NoValue, NoValue, NoValue, NoValue, NoValue}};
+  Canvas a, b, e, f; ranges(a, 0, 16, 128, 48, r, 2); ranges(b, 0, 16, 128, 48, rm, 2); boxes(e, 0, 16, 128, 48, q, 2); boxes(f, 0, 16, 128, 48, qm, 2);
+  CHECK(!memcmp(a.buf, b.buf, sizeof a.buf) && !memcmp(e.buf, f.buf, sizeof e.buf));
+}
+TEST(pie_patterns, "when a pie has four slices, each has its own pattern, and the mark beside each name shows the same one") {
+  const Amount a[] = {{nullptr, 1}, {nullptr, 1}, {nullptr, 1}, {nullptr, 1}}; Canvas c; pie(c, a, 4);
+  const int slice[] = {litIn(c, 27, HeadH + 8, 35, HeadH + 20), litIn(c, 27, HeadH + 28, 35, HeadH + 40), litIn(c, 12, HeadH + 28, 20, HeadH + 40), litIn(c, 12, HeadH + 8, 20, HeadH + 20)}, want[] = {96, 48, 24, 0};
+  for (int i = 0; i < 4; i++) { CHECK(slice[i] == want[i]); const int mark = litIn(c, 52, HeadH + i * RowH + 3, 58, HeadH + i * RowH + 9); CHECK(mark >= want[i] * 36 / 96 - 1 && mark <= want[i] * 36 / 96 + 1); }
+}
+TEST(pie_center, "when the text for the middle of a ring does not fit, it is left out instead of running over the slices") {
+  const Amount a[] = {{nullptr, 1}}; Canvas wide, blank, fits; pie(wide, a, 1, "8.4kWh"); pie(blank, a, 1, ""); pie(fits, a, 1, "100%");
+  CHECK(!memcmp(wide.buf, blank.buf, sizeof wide.buf) && lit(fits) > lit(blank) + 20);
+}
+TEST(charts_words, "when a chart has numbers at its scale or names at its bars, they are written whole, and those without room are left out") {
+  const auto has = [](const Canvas& c, const char* s, int x, int y, const Font& f) { Canvas w; w.text(x, y, s, f); bool ok = true; for (int j = y; j < y + f.height; j++) for (int i = x; i < x + textWidth(s, f) - 1; i++) ok = ok && c.get(i, j) == w.get(i, j); return ok; };
+  const int32_t vx[] = {200, 700}, vy[] = {100, 900}; Canvas s, t, h, few, many; scatter(s, 0, 16, 128, 48, vx, vy, 2); trend(t, 0, 16, 128, 48, vy, 2);
+  CHECK(has(s, "900", 0, 16, font::small) && has(s, "100", 0, 47, font::small) && has(s, "700", Width - textWidth("700", font::small), 56, font::small)); CHECK(has(t, "900", 0, 16, font::small) && has(t, "100", 0, 56, font::small));
+  const Amount a[] = {{"Hall", 5}}; hbars(h, a, 1); CHECK(has(h, "Hall", 1, HeadH + 1, font::body));
+  Range r[14], bare[14]; for (int i = 0; i < 14; i++) { r[i] = {"10", 0, i + 1}; bare[i] = {"", 0, i + 1}; } ranges(few, 0, 16, 100, 48, r, 14); ranges(many, 0, 16, 100, 48, bare, 14); CHECK(!memcmp(few.buf, many.buf, sizeof few.buf));
+  const int32_t big[] = {100000, 200000}; Canvas n; trend(n, 0, 16, 18, 40, big, 2); compare(n, 30, 16, 18, 40, big, big, 2); scatter(n, 60, 16, 30, 40, big, big, 2); CHECK(lit(n) == 0);
+}
+TEST(heatmap_small, "when cells are as small as one or two pixels, the lowest and the highest value still look different, and with fewer pixels than cells nothing is drawn") {
+  uint8_t low[168], high[168]; memset(low, 0, sizeof low); memset(high, 255, sizeof high);
+  for (int step : {2, 3}) { Canvas a, b; heatmap(a, 0, 0, 24 * step - 1, 7 * step - 1, low, 24, 7); heatmap(b, 0, 0, 24 * step - 1, 7 * step - 1, high, 24, 7); CHECK(lit(a) == 0 && lit(b) == 168 * (step - 1) * (step - 1)); }
+  Canvas none; heatmap(none, 0, 0, 23, 40, high, 24, 7); heatmap(none, 0, 0, 100, 6, high, 24, 7); CHECK(lit(none) == 0);
+}
+TEST(charts_extremes, "when a chart is empty, all missing, flat, tiny or spans the whole range of a value, it stays inside its box") {
+  const int32_t none[] = {NoValue, NoValue}, flat[] = {5, 5, 5}, wide[] = {INT32_MIN + 1, INT32_MAX, 0};
+  const struct { const int32_t* v; int n; } k[] = {{none, 0}, {none, 2}, {flat, 1}, {flat, 3}, {wide, 3}};
+  const uint8_t cell[] = {0, 128, 255};
+  for (const auto& i : k) for (int w : {0, 1, 20, 60, 100}) for (int h : {0, 1, 9, 30}) for (int id = 0; id < 6; id++) {
+    Quartiles q[3]; Range r[3]; Canvas a;
+    for (int j = 0; j < i.n; j++) { q[j] = Quartiles::of("name", i.v, i.n); r[j] = {"name", i.v[j], i.v[j]}; }
+    if (i.v == wide) r[0] = {"name", wide[0], wide[1]};
+    if (id == 0) boxes(a, 10, 20, w, h, q, i.n, 1); else if (id == 1) ranges(a, 10, 20, w, h, r, i.n, 1, 0); else if (id == 2) compare(a, 10, 20, w, h, i.v, i.v, i.n);
+    else if (id == 3) compare(a, 10, 20, w, h, i.v, i.v, i.n, 1, "first", "second"); else if (id == 4) scatter(a, 10, 20, w, h, i.v, i.v, i.n); else heatmap(a, 10, 20, w, h, cell, i.n, 1);
+    CHECK(lit(a) == litIn(a, 10, 20, 10 + w, 20 + h));
+  }
+  for (int r : {-5, 0, 1, 5, 9, 60, 100000}) { Canvas a; dial(a, 64, 40, r, .3f, .1f, .9f); CHECK((lit(a) > 0) == (r >= 8)); }
+}
+TEST(charts_clip, "when the caller has set a clip, every chart draws only inside it and leaves it as it was") {
+  const Amount m[] = {{"a long name", 5}, {"b", 3}, {"c", 2}}; const Quartiles q[] = {{"a", 1, 2, 3, 4, 5}, {"b", 2, 3, 4, 5, 6}}; const Range r[] = {{"a", 1, 5}, {"b", 2, 4}};
+  const int32_t v[] = {0, 6, 10}, w[] = {0, 3, 10}; const uint8_t cell[] = {255, 255, 255, 255};
+  for (int id = 0; id < 8; id++) {
+    Canvas c; c.clip(40, 25, 30, 20);
+    if (id == 0) pie(c, m, 3, "10"); else if (id == 1) hbars(c, m, 3); else if (id == 2) boxes(c, 0, 16, 128, 48, q, 2); else if (id == 3) ranges(c, 0, 16, 128, 48, r, 2);
+    else if (id == 4) compare(c, 0, 16, 128, 48, v, w, 3, 0, "a", "b"); else if (id == 5) scatter(c, 0, 16, 128, 48, w, v, 3); else if (id == 6) heatmap(c, 0, 16, 128, 48, cell, 2, 2); else dial(c, 64, 60, 40, .3f, 0, 1);
+    CHECK(lit(c) > 0 && lit(c) == litIn(c, 40, 25, 70, 45)); const Canvas::Clip k = c.getClip(); CHECK(k.x0 == 40 && k.y0 == 25 && k.x1 == 70 && k.y1 == 45);
+  }
+}
 }
 
 int main(int argc, char** argv) {

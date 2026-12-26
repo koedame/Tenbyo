@@ -6,7 +6,7 @@ English | [日本語](README.ja.md)
 
 **A UI kit for 128×64 monochrome OLED panels, for ESP32, Raspberry Pi and Arduino.**
 
-![Forty small OLED screens drawn with Tenbyo: lists, switches, gauges, charts, a QR code, text entry and more](extras/images/components.png)
+![Forty-eight small OLED screens drawn with Tenbyo: lists, switches, gauges, line, pie and box charts, a QR code, text entry and more](extras/images/components.png)
 
 [![CI](https://github.com/koedame/Tenbyo/actions/workflows/ci.yml/badge.svg)](https://github.com/koedame/Tenbyo/actions/workflows/ci.yml)
 ![Panels: SSD1306, SH1106](https://img.shields.io/badge/panels-SSD1306%20%7C%20SH1106-1f6feb)
@@ -16,7 +16,7 @@ English | [日本語](README.ja.md)
 
 </div>
 
-**[Try all 40 components in your browser](https://tenbyo.koeda.me/)**, drawn by the same C++ code that runs on a board. The site also writes a starter sketch for your panel and input.
+**[Try all 48 components in your browser](https://tenbyo.koeda.me/)**, drawn by the same C++ code that runs on a board. The site also writes a starter sketch for your panel and input.
 
 Tenbyo gives you finished screen parts for 0.96" SSD1306 and 1.3" SH1106 panels, drawn for displays with no grey and tiny pixels (about 0.17 mm on a 0.96" panel). It is not another graphics library: you can keep U8g2 or Adafruit_SSD1306 as the driver. *Tenbyo* (点描, "ten-byo") is Japanese for pointillism: pictures made of dots.
 
@@ -32,7 +32,7 @@ The components and `Shell` are plain C++17 and are the same everywhere. Only the
 
 ## Highlights
 
-- **40 components.** Lists, a launcher, number and text entry, charts, gauges, sensor tiles, countdowns, setup steps, dialogs, alerts, QR codes and more.
+- **48 components.** Lists, a launcher, number and text entry, ten kinds of charts, gauges, sensor tiles, countdowns, setup steps, dialogs, alerts, QR codes and more.
 - **3 themes.** `link`, `band` and `quiet` light about 25%, 45% and 10% of the pixels on the sample screens.
 - **3 kinds of input.** Buttons, a rotary encoder, or a single button.
 - **About 2 KB of RAM.** That is the canvas and the panel driver together. Only the columns that changed are sent.
@@ -131,7 +131,7 @@ Give your coding agent the skill, which teaches it how to build screens with Ten
 
 | MCP tool | What it returns |
 |---|---|
-| `list_components` | The 40 components, with the code that draws each |
+| `list_components` | The 48 components, with the code that draws each |
 | `get_file` | A header, an example, this README or the skill |
 | `get_starter` | A first program for your platform, panel, input and theme |
 
@@ -170,12 +170,23 @@ From top to bottom: `link` (default), `band`, `quiet`. On the three screens abov
 | Label and value | `row(c, 0-3, "Voltage", "3.31V")` |
 | Readout, sparkline | `readout(c, x, y, value, "ppm", font::numL, decimals)`, `spark(c, x, y, w, h, data, n, reference)` |
 | Several readings | `tiles(c, readings, n)`: one to three `Reading{icon, label, value, unit, decimals, state}`. Two stand side by side while both numbers fit. `Stale` turns the icon into a clock, `Alert` makes the tile stand out |
-| Trend | `trend(c, x, y, w, h, data, n, decimals, limit)`: real values with the highest and lowest at the side. The limit is drawn while it lies between them |
 | Missing value, age | `NoValue` is written as `--` and leaves a gap in a trend. `formatAge(seconds, text)` writes `45s`, `12m`, `3h` or `2d` |
-| Bars | `bars(c, x, y, w, h, data, n, sel)` |
 | Gauge, balance | `gauge(c, x, y, w, v, lo, hi)`, `balance(c, x, y, w, -1.0-1.0)` |
 | Meter, profile curve | `meter(c, x, y, w, cells, v)`, `profile(c, knots, n, seconds, "℃")` |
 | Icons, pictures | 71 icons at any whole scale, `setExtraIcons()`, `c.image()` with `extras/mkimage.py` |
+
+| Chart | |
+|---|---|
+| Trend | `trend(c, x, y, w, h, data, n, decimals, limit)`: real values with the highest and lowest at the side. The limit is drawn while it lies between them |
+| Two lines | `compare(c, x, y, w, h, a, b, n, decimals, "Indoor", "Outdoor")`: one scale for both. The second line is dashed. Names are optional |
+| Bars | `bars(c, x, y, w, h, data, n, sel)` |
+| Ranking | `hbars(c, amounts, n, decimals)`: up to four `Amount{label, value}`, in the order given |
+| Pie, ring | `pie(c, amounts, n, center)`: up to four slices, clockwise from the top. With five or more amounts, the fourth and all after it become one slice such as `+3`. A `center` text of up to four characters makes it a ring |
+| Box plot | `boxes(c, x, y, w, h, quartiles, n, decimals)`. `Quartiles::of(label, data, n)` works them out; call it when the data changes, not on every frame. The whiskers reach the lowest and highest values |
+| Lowest and highest | `ranges(c, x, y, w, h, ranges, n, decimals, sel)`: `Range{label, lo, hi}` |
+| Scatter | `scatter(c, x, y, w, h, dataX, dataY, n, decimalsX, decimalsY)` |
+| Heatmap | `heatmap(c, x, y, w, h, cells, cols, rows)`: 0 to 255 per cell, shown in five steps. Leave at least 4 px per cell |
+| Half-circle meter | `dial(c, cx, cy, r, v, lo, hi)`: `v` from 0 to 1, `r` from 8. The arc is thick between `lo` and `hi` |
 
 | Tell | |
 |---|---|
