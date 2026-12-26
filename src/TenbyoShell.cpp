@@ -55,6 +55,7 @@ void Shell::frame(float d) {
   } else idle_ += d;
   const bool fresh = touched && untouched_ >= Settle;   // not a button still down, nor the late tap of a single button
   untouched_ = touched ? 0 : untouched_ + d;
+  if (dropOk_) { keys.ok = false; dropOk_ = keys.okHeld; }
   if (swallow_) {
     if (touched) quiet_ = 0; else if ((quiet_ += d) > Settle) swallow_ = false;
     keys.swallow();
@@ -68,7 +69,17 @@ void Shell::frame(float d) {
       if (anyKey_) { swallow_ = true; quiet_ = 0; keys.swallow(); }   // OK and a single button report after the press
     }
   }
-  else if (p < Power::Guard) { if (askText_) answer(); else top().input(*this); }
+  else if (p < Power::Guard) {
+    if (askText_) answer();
+    else {
+      const int depth = depth_;
+      const Screen* screen = stack_[depth_];
+      top().input(*this);
+      const bool opened = depth_ != depth || stack_[depth_] != screen || alertTitle_ || askText_;
+      if (keys.okDown && opened) { swallow_ = true; quiet_ = 0; }
+      else if (keys.okHeld && opened) dropOk_ = true;
+    }
+  }
   c.clear(); c.unclip();
   if (alertTitle_) { alarm(c, alertIcon_, alertTitle_, alertLine_, alertMs_); return; }
   if (p == Power::Off) return;
@@ -146,7 +157,7 @@ void Form::input(Shell& sh) {
     case Setting::Text: e = text_.update(k); break;
     case Setting::Action:                                  // holding must not count as Back
       e = k.step || (k.back && !k.okHeld) ? Entry::Cancelled : Entry::Editing;   // the Back of a long press comes with OK still held
-      if (hold_.update(k.okHeld, sh.dt)) { edit_ = -1; s.run(sh); return; }
+      if (hold_.update(k.okHeld, sh.dt)) { edit_ = -1; sh.dropOk_ = true; s.run(sh); return; }
       break;
     default: break;
   }

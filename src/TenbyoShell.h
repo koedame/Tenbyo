@@ -63,9 +63,10 @@ class Shell {
     return ok;
   }
  private:
+  friend class Form;
   static constexpr int Max = 8;
   static constexpr int Settle = 300;       // ms with nothing touched that tells one press from the next
-  Screen* stack_[Max]; int8_t depth_ = 0; bool started_ = false, swallow_ = false, anyKey_ = false;
+  Screen* stack_[Max]; int8_t depth_ = 0; bool started_ = false, swallow_ = false, dropOk_ = false, anyKey_ = false;
   float idle_ = 0, quiet_ = 0, alertMs_ = 0, untouched_ = Settle; int sent_ = -2;
   Wipe wipe_; Toast toast_;
   const char *alertTitle_ = nullptr, *alertLine_ = nullptr; Icon alertIcon_ = Icon::Warn;

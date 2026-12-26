@@ -7,6 +7,8 @@
 namespace tenbyo {
 inline bool pressed(int pin) { return digitalRead(pin) == LOW; }
 
+void timePresses(int pin, PressClock& clock);
+
 // Rotary encoder read by interrupts, so no detent is lost while a frame is being sent.
 // One instance per sketch. Both pins must support interrupts.
 class Encoder {

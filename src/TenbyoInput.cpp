@@ -6,6 +6,15 @@
 #endif
 
 namespace tenbyo {
+static PressClock* g_clock = nullptr;
+static int g_clockPin = 0;
+static void IRAM_ATTR pressEdge() { g_clock->edge(digitalRead(g_clockPin) == LOW, millis()); }
+void timePresses(int pin, PressClock& clock) {
+  g_clock = &clock; g_clockPin = pin;
+  pinMode(pin, INPUT_PULLUP);
+  attachInterrupt(digitalPinToInterrupt(pin), pressEdge, CHANGE);
+}
+
 Encoder::State Encoder::state_ = {0, 0, 0, 0};
 
 void IRAM_ATTR Encoder::isr() {

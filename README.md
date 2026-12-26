@@ -235,6 +235,40 @@ A row that opens your own screen can show what is set there: `Setting::page("Bat
 
 Saving to flash is up to you, in `changed`. The PIN screen in `Station` is a user interface sample, not a security feature: it does not limit attempts.
 
+## Time a press
+
+`keys.ok` comes when OK is let go, or for one button once it has been held, so that a long press can mean something else. `keys.okDown` is true in the frame in which OK goes down: the OK button, the push switch of a knob, or the one button.
+
+A frame looks at the button only now and then, and less often while a screen is being sent. To have the time of the press itself, let an interrupt note it in a `PressClock` ([`examples/Stopwatch`](examples/Stopwatch/Stopwatch.ino)):
+
+```cpp
+PressClock press;
+// in setup()
+timePresses(PIN_OK, press);                  // TenbyoInput.h, Arduino core
+// in loop()
+keys.buttons(pressed(PIN_UP), pressed(PIN_DOWN), press.read(pressed(PIN_OK), millis()), dt);
+if (keys.okDown) start = press.at();         // millis() when the button went down
+```
+
+- Give the keys what `press.read` returns, not the pin. It also reports, once, a press that was over before the frame looked.
+- `timePresses` watches one switch per sketch, on a pin that supports interrupts.
+- A press that no interrupt saw, such as one from `Remote`, gets the time of the `read`.
+- With `Shell`, the press that wakes a guarded panel or closes an alert gives no `okDown`. When a screen pushes a screen or raises an alert or a question as OK goes down, the rest of that press does nothing.
+
+On ESP-IDF, call `press.edge` from your own GPIO interrupt, with the same clock as in `read`:
+
+```cpp
+static PressClock press;
+static uint32_t now_ms() { return esp_timer_get_time() / 1000; }
+static void on_edge(void*) { press.edge(pressed(PIN_OK), now_ms()); }
+// after buttonPin(PIN_OK)
+gpio_install_isr_service(0);
+gpio_set_intr_type((gpio_num_t)PIN_OK, GPIO_INTR_ANYEDGE);
+gpio_isr_handler_add((gpio_num_t)PIN_OK, on_edge, nullptr);
+// in the loop
+keys.buttons(pressed(PIN_UP), pressed(PIN_DOWN), press.read(pressed(PIN_OK), now_ms()), dt);
+```
+
 ## See your screens on a PC
 
 Writing to a board takes a while, and you may not have it at hand. The drawing code is plain C++, so a PC can run your screens and save them as PNG files. `savePNG` in `TenbyoPNG.h` needs no image library.

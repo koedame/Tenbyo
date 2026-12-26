@@ -26,7 +26,7 @@ headers and examples with `get_file` when the `tenbyo` MCP server is connected (
 | The same I2C panels on Linux, plus `Buttons` | `TenbyoLinux.h` |
 | SPI panel, Arduino core only: `SSD1306_SPI`, `SH1106_SPI` | `TenbyoSPI.h` |
 | Draw through U8g2 or Adafruit_SSD1306 | `TenbyoAdapters.h` |
-| `pressed(pin)` and `Encoder`, Arduino core only | `TenbyoInput.h` |
+| `pressed(pin)`, `timePresses()` and `Encoder`, Arduino core only | `TenbyoInput.h` |
 | Time, IP, PIN and text editors | `TenbyoEntry.h` |
 | Screen stack, alerts, idle stages, settings from a table | `TenbyoShell.h` |
 | QR codes, up to 53 bytes | `TenbyoQR.h` |
@@ -40,7 +40,7 @@ from `extras/raspberry-pi/main.cpp`. The drawing code from the sketches works th
 ## Frame loop
 
 1. Call exactly one of `keys.buttons()`, `keys.encoder()` or `keys.single()` per frame, about every 16 ms.
-2. Update the state from `keys.step`, `keys.value`, `keys.ok` and `keys.back`.
+2. Update the state from `keys.step`, `keys.value`, `keys.ok` and `keys.back`. To act the moment OK goes down, as a stopwatch does, use `keys.okDown`; for the time of that press, see the `Stopwatch` example (`PressClock`).
 3. `c.clear()`, draw everything again, then `oled.show(c)`. It returns `false` when a send failed; keep calling it every frame and what did not arrive is sent again.
 
 With `Shell`, do not clear or show the canvas yourself. Call one of `shell.keys.buttons()`, `shell.keys.encoder()` or
