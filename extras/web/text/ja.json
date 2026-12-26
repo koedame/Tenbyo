@@ -2,9 +2,9 @@
  "lang": "ja", "path": "/ja/", "japanese": 1, "locale": "ja_JP",
  "other": {"lang": "en", "path": "/", "label": "English"},
  "title": "Tenbyo: ESP32・Raspberry Pi・Arduinoで使う128×64 OLED用UIキット",
- "description": "SSD1306・SH1106の128×64 OLEDに、メニューや設定画面を作るライブラリ。ESP32、Raspberry Pi、Arduinoに対応。部品49種、テーマ3種、ボタンとロータリーエンコーダに対応。ブラウザで試せる。",
+ "description": "SSD1306・SH1106の128×64 OLEDに、メニューや設定画面を作るライブラリ。ESP32、Raspberry Pi、Arduinoに対応。部品50種、テーマ3種、ボタンとロータリーエンコーダに対応。ブラウザで試せる。",
  "nav": {"components": "部品", "start": "始め方", "agents": "AIエージェント"},
- "lead": "ESP32、Raspberry Pi、Arduinoで使える、128×64モノクロOLED用のUIキット。部品49種に、画面遷移と設定画面の仕組みまで揃う。",
+ "lead": "ESP32、Raspberry Pi、Arduinoで使える、128×64モノクロOLED用のUIキット。部品50種に、画面遷移と設定画面の仕組みまで揃う。",
  "cta": "始め方", "agentLink": "AIエージェントで使う",
  "status": "バージョン0.8.0。",
  "noscript": "画面の見本を動かすにはJavaScriptが必要。",
@@ -47,6 +47,7 @@
   ["見せる", [
    [0, "ヘッダー", "題名と状態を1行に収める。見え方はテーマで変わる。", "header(c, \"配線チェック\", \"3/8\", Icon::Bolt)"],
    [13, "状態と一覧", "電池、充電中、電波の強さ。下は項目と値を点線でつなぐ行。", "header(c, \"状態\", Status(\"12:34\", 80, 3));\nrow(c, 0, \"稼働時間\", \"3日4時間\")"],
+   [49, "読むだけの一覧", "1画面に入らない名前と値の組。1行ずつ送り、右のレールで位置を示す。", "list.move(k.step, 7);\nheader(c, \"本体情報\");\nlist.draw(c, rows, 7, dt);"],
    [4, "数値と推移", "大きな数字に折れ線を添える。点線は基準値。", "readout(c, 1, 18, ppm, \"ppm\");\nspark(c, 1, 49, 125, 14, hist, 32, 170)"],
    [30, "タイル", "2〜3個の測定値を並べる。古い値は時計、範囲外は強調、測れない値は -- で分かる。", "Reading r[] = {{Icon::Temp, \"温度\", 236, \"℃\", 1}, …};\ntiles(c, r, 2);"],
    [22, "ゲージ", "上は適正範囲と現在値。下は中央からの偏り。", "gauge(c, 1, 27, 126, v, .35, .65);\nbalance(c, 1, 54, 126, pan)"],
@@ -124,7 +125,7 @@
    "other": "ChatGPTやClaudeのアプリなど、ほかのMCPクライアントには{mcp}をカスタムサーバーとして登録する。読み取り専用で、サインインは要らない。無償で、現状のまま提供し、保証も稼働の約束もしない。リクエストを制限・拒否することがあり、予告なく変更・停止することがある。スキルを読むほかのエージェントでは<code>npx skills add koedame/Tenbyo</code>を使う。手で入れるなら、<a href=\"https://github.com/koedame/Tenbyo/tree/main/skills/tenbyo\">skills/tenbyo</a>を<code>~/.agents/skills/</code>にコピーする。",
    "toolsTitle": "MCPのツール",
    "tools": [
-     ["list_components", "49個の部品と、それぞれを描くコード。"],
+     ["list_components", "50個の部品と、それぞれを描くコード。"],
      ["get_file", "ヘッダー、例、README、スキル。"],
      ["get_starter", "プラットフォーム、パネル、入力、テーマに合う最初のプログラム。"]
    ],

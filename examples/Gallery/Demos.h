@@ -9,7 +9,7 @@ using namespace tenbyo;
 
 class Demos {
  public:
-  static constexpr int COUNT = 49;
+  static constexpr int COUNT = 50;
   bool japanese = false;                   // needs an extra font, see extras/mkfont.py
 
   void draw(Canvas& c, int id, float t, float dt) {   // t: ms since the demo started
@@ -348,6 +348,16 @@ class Demos {
         calendar(c, sel, today, dec ? on(25) | on(28) | on(31) : on(1) | on(4) | on(9));
         break;
       }
+      case 49: {
+        const Row r[] = {{T("Version", "バージョン"), "1.4.0"}, {T("Built", "ビルド日"), "2026-12-27"}, {"MAC", "A4:CF:12:9B:00:7E"},
+                         {T("Last boot", "前回の起動"), T("Power on", "電源投入")}, {T("Free heap", "空きメモリ"), "182KB"},
+                         {T("Flash", "フラッシュ"), "4MB"}, {T("Uptime", "稼働時間"), "3d 4h"}};
+        const int s = (int)(t / 900) % 8;
+        info_.top = s < 4 ? s : 7 - s;
+        header(c, T("About", "本体情報"));
+        info_.draw(c, r, 7, dt);
+        break;
+      }
     }
   }
 
@@ -360,7 +370,7 @@ class Demos {
   }
   static float tri(float t, float p) { float a = fmodf(t, p) / p; return a < .5f ? a * 2 : 2 - a * 2; }
   List list_, sw_, checks_; Hold hold_; Toast toast_; Quartiles spread_[7] = {};
-  Carousel home_; List long_; Message msg_; Log log_; FieldEntry fields_; Field f_[4]; TextEntry text_; QR qr_; char buf_[17];
+  Carousel home_; List long_; InfoList info_; Message msg_; Log log_; FieldEntry fields_; Field f_[4]; TextEntry text_; QR qr_; char buf_[17];
   int msgStep_ = 0, logStep_ = -1, kind_ = -1, n_ = 0, textStep_ = -1, left_ = 0; float tick_ = 0, tick2_ = 0;
   float ruler_ = 180; int toastN_ = -1, levelN_ = -1; bool a_ = false, b_ = false;
 };

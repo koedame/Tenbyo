@@ -523,6 +523,11 @@ void busy(Canvas& c, const char* label, float ms, const char* detail) {
   }
   if (detail) c.textC(64, 50, detail);
 }
+static void rail(Canvas& c, float pos, int vis, int total) {
+  const int th = imax(8, BodyH * vis / total);
+  for (int y = HeadH + 1; y < Height; y += 3) c.px(126, y);
+  c.rect(RAIL, HeadH + rnd(pos * (BodyH - th) / (total - vis)), 3, th);
+}
 void Message::draw(Canvas& c, const char* text, float dt) {
   const int vis = BodyH / RowH;
   int total = 0;
@@ -542,11 +547,7 @@ void Message::draw(Canvas& c, const char* text, float dt) {
     memcpy(t, p, k); t[k] = 0;
     c.text(1, y, t);
   }
-  if (total > vis) {
-    int th = imax(8, BodyH * vis / total);
-    for (int y = HeadH + 1; y < Height; y += 3) c.px(126, y);
-    c.rect(RAIL, HeadH + rnd(pos_ * (BodyH - th) / (total - vis)), 3, th);
-  }
+  if (total > vis) rail(c, pos_, vis, total);
   c.setClip(was);
 }
 void choice(Canvas& c, int y, const char* const* l, int n, int sel) {
@@ -605,11 +606,37 @@ void pager(Canvas& c, int y, int page, int n) {
   int x = 64 - (n * 6 + 3) / 2;
   for (int i = 0; i < n; i++) { int w = i == page ? 7 : 3; c.rect(x, y, w, i == page ? 3 : 1); x += w + 3; }
 }
-void row(Canvas& c, int i, const char* label, const char* value) {
-  int y = HeadH + i * RowH + 1, r = c.textR(Width - 1, y, value) - 3;
+static void leaderRow(Canvas& c, int y, const char* label, const char* value, int right) {
+  int r = c.textR(right, y, value) - 3;
   Canvas::Clip was = c.getClip(); c.clipInside(0, y, r, RowH);
   int l = c.text(1, y, label) + 2;
   for (int x = (l + 3) & ~3; x < r; x += 4) c.px(x, y + 8);
+  c.setClip(was);
+}
+void row(Canvas& c, int i, const char* label, const char* value) { leaderRow(c, HeadH + i * RowH + 1, label, value, Width - 1); }
+
+void InfoList::move(int d, int n) {
+  const int ends = imax(1, n - BodyH / RowH + 1);
+  top = ((top + d) % ends + ends) % ends;
+}
+void InfoList::draw(Canvas& c, const Row* rows, int n, float dt) {
+  draw(c, [](int i, const void* p) { return static_cast<const Row*>(p)[i]; }, rows, n, dt);
+}
+void InfoList::draw(Canvas& c, Row (*at)(int, const void*), const void* ctx, int n, float dt) {
+  const int vis = BodyH / RowH;
+  if (n <= 0) return;
+  top = imax(0, imin(top, n - vis));
+  if (first_) { pos_ = top; first_ = false; }
+  pos_ = approach(pos_, top, dt);
+  const Canvas::Clip was = c.getClip();
+  c.clipInside(0, HeadH, Width, BodyH);
+  for (int i = 0; i < n; i++) {
+    const int y = HeadH + rnd((i - pos_) * RowH);
+    if (y <= HeadH - RowH || y >= Height) continue;
+    const Row r = at(i, ctx);
+    leaderRow(c, y + 1, r.label, r.value, n > vis ? RAIL - 3 : Width - 1);
+  }
+  if (n > vis) rail(c, pos_, vis, n);
   c.setClip(was);
 }
 

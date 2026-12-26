@@ -2,9 +2,9 @@
  "lang": "en", "path": "/", "japanese": 0, "locale": "en_US",
  "other": {"lang": "ja", "path": "/ja/", "label": "日本語"},
  "title": "Tenbyo: a UI kit for 128×64 OLED panels on ESP32, Raspberry Pi and Arduino",
- "description": "Finished screen parts for SSD1306 and SH1106 OLED panels on ESP32, Raspberry Pi and Arduino: 49 components, 3 themes, buttons or a rotary encoder. Try them in the browser.",
+ "description": "Finished screen parts for SSD1306 and SH1106 OLED panels on ESP32, Raspberry Pi and Arduino: 50 components, 3 themes, buttons or a rotary encoder. Try them in the browser.",
  "nav": {"components": "Components", "start": "Get started", "agents": "AI agents"},
- "lead": "A UI kit for 128×64 monochrome OLED panels, for ESP32, Raspberry Pi and Arduino. Forty-nine components, plus the screen transitions and settings pages that turn them into a product.",
+ "lead": "A UI kit for 128×64 monochrome OLED panels, for ESP32, Raspberry Pi and Arduino. Fifty components, plus the screen transitions and settings pages that turn them into a product.",
  "cta": "Get started", "agentLink": "Set up your AI coding agent",
  "status": "Version 0.8.0.",
  "noscript": "The screens on this page need JavaScript.",
@@ -47,6 +47,7 @@
   ["Show", [
    [0, "Header", "Title and status in one row. Its look follows the theme.", "header(c, \"Wiring\", \"3/8\", Icon::Bolt)"],
    [13, "Status and rows", "Battery, charging and signal strength. Below, labels joined to their values by dots.", "header(c, \"Status\", Status(\"12:34\", 80, 3));\nrow(c, 0, \"Uptime\", \"3d 4h\")"],
+   [49, "Read-only list", "Names and values that do not fit on one screen. One row moves at a time, and a rail at the right says where you are.", "list.move(k.step, 7);\nheader(c, \"About\");\nlist.draw(c, rows, 7, dt);"],
    [4, "Readout and trend", "A large number with a sparkline. The dotted line is the reference value.", "readout(c, 1, 18, ppm, \"ppm\");\nspark(c, 1, 49, 125, 14, hist, 32, 170)"],
    [30, "Tiles", "Two or three readings at once. A clock marks an old one, a tile that stands out one that is out of range, and -- one that could not be measured.", "Reading r[] = {{Icon::Temp, \"Temp\", 236, \"℃\", 1}, …};\ntiles(c, r, 2);"],
    [22, "Gauges", "Top: a value against its target range. Bottom: how far it is from the centre.", "gauge(c, 1, 27, 126, v, .35, .65);\nbalance(c, 1, 54, 126, pan)"],
@@ -124,7 +125,7 @@
    "other": "For ChatGPT, the Claude apps and other MCP clients, add {mcp} as a custom server. It is read-only and needs no sign-in. It is free and provided as is, without warranty or any promise of uptime; requests may be limited or refused, and it may change or stop without notice. For other agents that read skills, run <code>npx skills add koedame/Tenbyo</code>, or copy <a href=\"https://github.com/koedame/Tenbyo/tree/main/skills/tenbyo\">skills/tenbyo</a> to <code>~/.agents/skills/</code> by hand.",
    "toolsTitle": "MCP tools",
    "tools": [
-     ["list_components", "The 49 components, with the code that draws each."],
+     ["list_components", "The 50 components, with the code that draws each."],
      ["get_file", "A header, an example, the README or the skill."],
      ["get_starter", "A first program for your platform, panel, input and theme."]
    ],

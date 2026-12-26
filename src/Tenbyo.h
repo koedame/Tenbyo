@@ -231,6 +231,21 @@ void empty(Canvas& c, Icon icon, const char* line1, const char* line2 = nullptr)
 void softkeys(Canvas& c, const char* left, const char* mid = nullptr, const char* right = nullptr);  // bottom 12px
 void pager(Canvas& c, int y, int page, int pages);                                 // 3px tall, centred
 void row(Canvas& c, int i, const char* label, const char* value);                  // i: 0-3, dotted leader
+struct Row {
+  const char* label;
+  const char* value;
+  Row(const char* l = "", const char* v = "") : label(l), value(v) {}
+};
+class InfoList {
+ public:
+  int top = 0;
+  void move(int d, int count);
+  void reset() { top = 0; first_ = true; }
+  void draw(Canvas& c, const Row* rows, int count, float dtMs);
+  void draw(Canvas& c, Row (*at)(int, const void*), const void* ctx, int count, float dtMs);
+ private:
+  float pos_ = 0; bool first_ = true;
+};
 
 // ---- Measurements ----
 void bars(Canvas& c, int x, int y, int w, int h, const uint8_t* v, int n, int sel = -1);   // v: 0-255
