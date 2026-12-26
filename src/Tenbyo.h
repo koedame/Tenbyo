@@ -142,12 +142,14 @@ struct Item {
   const char* value;     // right-aligned text
   const bool* toggle;    // right-aligned switch, wins over value
   Icon mark = Icon::None;   // right-aligned icon, used when there is no switch or value
+  int8_t level = -1;        // signal strength 0-4 at the right edge, -1 hides it
   Item(const char* l = "", Icon i = Icon::None, const char* v = nullptr) : label(l), icon(i), value(v), toggle(nullptr) {}
   Item(const char* l, Icon i, const bool* t) : label(l), icon(i), value(nullptr), toggle(t) {}
   Item& radio(bool on) { mark = on ? Icon::RadioOn : Icon::RadioOff; return *this; }   // one of many
   Item& check(bool on) { mark = on ? Icon::CheckOn : Icon::CheckOff; return *this; }
   Item& sub() { mark = Icon::Right; return *this; }                                    // opens a page
   Item& locked() { mark = Icon::Lock; return *this; }                                  // shown, not available
+  Item& signal(int n) { level = n < 0 ? -1 : n > 4 ? 4 : n; return *this; }           // beside any of the above
 };
 class List {
  public:
