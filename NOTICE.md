@@ -12,6 +12,8 @@ Everything else, including the numerals and icons, is covered by `LICENSE` (MIT)
 
 Arduino is a trademark of Arduino S.r.l. Raspberry Pi is a trademark of Raspberry Pi Ltd. ESP32 is a trademark of
 Espressif Systems (Shanghai) Co., Ltd. QR Code is a registered trademark of DENSO WAVE INCORPORATED.
+Bluetooth is a registered trademark of Bluetooth SIG, Inc. `Icon::Bluetooth` is a drawing of a device sending
+a signal, not the Bluetooth logo.
 Adafruit, U8g2 and the other product names in this repository belong to their owners.
 
 The names are used only to say which boards, drivers and standards Tenbyo works with. Tenbyo is not affiliated with,

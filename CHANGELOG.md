@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- `Icon::Bluetooth` is now a device sending a signal. It no longer draws the Bluetooth logo, which is a trademark of Bluetooth SIG. The name of the icon is the same.
 - `Shell` has a `status` that the headers of `Form` and of `ask` show, so a battery stays in sight on settings pages and questions: `shell.status.battery = 80;`. In an editor the icon of the setting stands left of it. Until `status` is set, these screens draw as before.
 - `header(c, title, status)` takes an icon as a fourth argument.
 - `Setting::page` takes a fourth argument, the value shown on the row that opens your screen, such as the time until power off or the battery level. The string is read on every draw, so write into your own buffer and the row follows. Calls without it draw as before.
