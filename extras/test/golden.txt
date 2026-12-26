@@ -47,6 +47,7 @@ en-link-45 2d47c83d
 en-link-46 bfc69d99
 en-link-47 35613224
 en-link-48 ad1f1908
+en-link-49 ba16907f
 en-band-00 724b56d1
 en-band-01 b77faf6c
 en-band-02 d3572d99
@@ -96,6 +97,7 @@ en-band-45 d1571301
 en-band-46 16e7074d
 en-band-47 239827d4
 en-band-48 c0e19e74
+en-band-49 194deebb
 en-quiet-00 d26d281d
 en-quiet-01 6c443b68
 en-quiet-02 037ea2e0
@@ -145,6 +147,7 @@ en-quiet-45 4c91813d
 en-quiet-46 b5c4b099
 en-quiet-47 018af524
 en-quiet-48 b8534dea
+en-quiet-49 c017f47f
 ja-link-00 3f3a6dbf
 ja-link-01 d5570648
 ja-link-02 301d0fda
@@ -194,6 +197,7 @@ ja-link-45 3a0347a9
 ja-link-46 f86d5a9e
 ja-link-47 d1840ef6
 ja-link-48 29ed0f1c
+ja-link-49 bc20812b
 ja-band-00 b6e7f203
 ja-band-01 104354aa
 ja-band-02 040948fe
@@ -243,6 +247,7 @@ ja-band-45 d6d3ec39
 ja-band-46 8e81a71a
 ja-band-47 de70270e
 ja-band-48 05be0fa8
+ja-band-49 c2fedc5b
 ja-quiet-00 2b8749bf
 ja-quiet-01 a6385dae
 ja-quiet-02 dc84f1ff
@@ -292,3 +297,4 @@ ja-quiet-45 c5c29b29
 ja-quiet-46 9623581e
 ja-quiet-47 2284c5f6
 ja-quiet-48 106de3a6
+ja-quiet-49 f4dbc0ab

@@ -1387,6 +1387,91 @@ TEST(add_days_walk, "when a date is moved one day at a time through 400 years, e
   CHECK(inOrder); CHECK(steps == 146097); CHECK(sameDate(d, 2400, 1, 1));
   CHECK(sameDate(addDays({2000, 1, 1}, 146097), 2400, 1, 1)); CHECK(sameDate(addDays({2400, 1, 1}, -146097), 2000, 1, 1));
 }
+const Row kFacts[] = {{"Version", "1.4.0"}, {"Built", "2026-12-27"}, {"MAC", "A4:CF:12:9B:00:7E"}, {"Last boot", "Power on"},
+                      {"Free heap", "182KB"}, {"Flash", "4MB"}, {"Uptime", "3d 4h"}};
+struct FactsAsked { int log[16]; int n; char value[24]; };
+FactsAsked facts;
+Row factAt(int i, const void*) {
+  if (facts.n < 16) facts.log[facts.n++] = i;
+  strcpy(facts.value, kFacts[i].value);
+  return Row(kFacts[i].label, facts.value);
+}
+struct FactsPage : Screen {
+  InfoList list;
+  void enter(Shell&) override { list.reset(); }
+  void input(Shell& s) override { list.move(s.keys.step, 7); Screen::input(s); }
+  void draw(Shell& s) override { header(s.c, "Device"); list.draw(s.c, factAt, nullptr, 7, s.dt); }
+};
+struct Home : Screen { void draw(Shell&) override {} };
+bool shows(const Canvas& c, int first, int count) {
+  Canvas want;
+  for (int i = 0; i < 4 && first + i < count; i++) row(want, i, kFacts[first + i].label, kFacts[first + i].value);
+  if (count <= 4) { for (int y = HeadH; y < Height; y++) for (int x = 0; x < Width; x++) if (c.get(x, y) != want.get(x, y)) return false; return true; }
+  InfoList l; l.top = first; Canvas same; l.draw(same, kFacts, count, 16);
+  for (int y = HeadH; y < Height; y++) for (int x = 0; x < Width; x++) if (c.get(x, y) != same.get(x, y)) return false;
+  return true;
+}
+template <class Next, class Back> void readToTheEndAndBack(Next next, Back back) {
+  Home home; FactsPage page; Shell sh(home); sh.push(page);
+  auto settle = [&] { for (int i = 0; i < 60; i++) { facts.n = 0; next(sh, false); } };
+  settle(); CHECK(page.list.top == 0 && facts.n == 4 && facts.log[0] == 0 && facts.log[3] == 3);
+  for (int want = 1; want <= 3; want++) { next(sh, true); settle(); CHECK(page.list.top == want); CHECK(shows(sh.c, want, 7)); }
+  settle(); CHECK(facts.n == 4 && facts.log[0] == 3 && facts.log[3] == 6);
+  next(sh, true); settle(); CHECK(page.list.top == 0); CHECK(shows(sh.c, 0, 7));
+  back(sh); CHECK(sh.depth() == 0);
+}
+void hold(Shell& sh, void (*poll)(Keys&, bool), bool on, int ms) { for (int t = 0; t < ms; t += 16) { poll(sh.keys, on); sh.frame(16); } }
+TEST(info_list_buttons, "when seven rows are read with up, down and OK, Down reaches the last row, one more returns to the first, Up goes the other way and holding OK leaves the page") {
+  auto down = [](Keys& k, bool on) { k.buttons(false, on, false, 16); };
+  readToTheEndAndBack([&](Shell& sh, bool press) { hold(sh, down, press, press ? 48 : 16); if (press) hold(sh, down, false, 48); },
+                      [](Shell& sh) { hold(sh, [](Keys& k, bool on) { k.buttons(false, false, on, 16); }, true, 600); });
+  Home home; FactsPage page; Shell sh(home); sh.push(page);
+  sh.keys.buttons(true, false, false, 16); sh.frame(16); CHECK(page.list.top == 3);
+}
+TEST(info_list_encoder, "when seven rows are read with a rotary encoder, turning reaches the last row, one more detent returns to the first and holding the switch leaves the page") {
+  auto turn = [](Keys& k, bool on) { k.encoder(on ? 1 : 0, false, 16); };
+  readToTheEndAndBack([&](Shell& sh, bool press) { hold(sh, turn, press, 16); },
+                      [](Shell& sh) { hold(sh, [](Keys& k, bool on) { k.encoder(0, on, 16); }, true, 600); });
+}
+TEST(info_list_single, "when seven rows are read with one button, taps reach the last row, one more tap returns to the first and a double tap leaves the page") {
+  auto button = [](Keys& k, bool on) { k.single(on, 16); };
+  readToTheEndAndBack([&](Shell& sh, bool press) { hold(sh, button, press, press ? 80 : 16); if (press) hold(sh, button, false, 400); },
+                      [&](Shell& sh) { hold(sh, button, true, 80); hold(sh, button, false, 80); hold(sh, button, true, 80); hold(sh, button, false, 80); });
+}
+TEST(info_list_short, "when there are four rows or fewer, they are drawn as row() draws them, with no rail, and nothing scrolls") {
+  for (int n = 1; n <= 4; n++) { InfoList l; l.move(1, n); CHECK(l.top == 0); l.move(-1, n); CHECK(l.top == 0);
+    Canvas c; l.draw(c, kFacts, n, 16); CHECK(shows(c, 0, n)); }
+}
+TEST(info_list_gap, "when there are more than four rows, a rail stands at the right and three blank columns keep it apart from every value, also while scrolling and with a value wider than the panel") {
+  Row long_[6]; for (Row& r : long_) r = Row("Name", "0123456789012345678901234567890123456789");
+  InfoList l;
+  for (int step = 0; step < 6; step++) {
+    for (int f = 0; f < 8; f++) { Canvas c; l.draw(c, long_, 6, 16); CHECK(litIn(c, 122, HeadH, 125, Height) == 0); CHECK(litIn(c, 125, HeadH, Width, Height) > 0); }
+    l.move(1, 6);
+  }
+}
+TEST(info_list_thumb, "when the list is at its first or last row, the thumb of the rail stands at the top or the bottom") {
+  InfoList a; Canvas first; a.draw(first, kFacts, 7, 16);
+  CHECK(first.get(125, HeadH) && !first.get(125, Height - 1));
+  InfoList b; b.top = 3; Canvas last; b.draw(last, kFacts, 7, 16);
+  CHECK(!last.get(125, HeadH) && last.get(125, Height - 1));
+}
+TEST(info_list_wrap, "when the list is moved past either end, or several steps at once, it wraps around like List") {
+  InfoList l; l.move(-1, 7); CHECK(l.top == 3); l.move(1, 7); CHECK(l.top == 0); l.move(6, 7); CHECK(l.top == 2);
+  l.move(-7, 7); CHECK(l.top == 3); l.reset(); CHECK(l.top == 0); l.move(1, 0); CHECK(l.top == 0); l.move(1, 5); CHECK(l.top == 1);
+}
+TEST(info_list_shrinks, "when rows are taken away while the list is scrolled, it stays within what is left, and with no rows nothing is drawn") {
+  InfoList l; l.top = 3; Canvas c; l.draw(c, kFacts, 5, 16); CHECK(l.top == 1);
+  for (int i = 0; i < 60; i++) { c.clear(); l.draw(c, kFacts, 5, 16); }
+  CHECK(shows(c, 1, 5));
+  c.clear(); l.draw(c, kFacts, 2, 16); CHECK(l.top == 0);
+  Canvas none; l.draw(none, kFacts, 0, 16); CHECK(lit(none) == 0);
+}
+TEST(info_list_clip, "when the caller has set a clip, the list draws only inside it and under the header, and leaves it as it was") {
+  Canvas c; c.clip(0, 0, 64, 40); InfoList l; l.draw(c, kFacts, 7, 16);
+  CHECK(litIn(c, 64, 0, Width, Height) == 0 && litIn(c, 0, 40, Width, Height) == 0 && litIn(c, 0, 0, Width, HeadH) == 0);
+  const Canvas::Clip k = c.getClip(); CHECK(k.x0 == 0 && k.y0 == 0 && k.x1 == 64 && k.y1 == 40);
+}
 TEST(calendar_first_day, "when a month is drawn, the 1st stands under its weekday and the cells before it and after the last day are empty") {
   Canvas dec; calendar(dec, {2026, 12, 0});                                  // 1 December 2026 is a Tuesday, the 31st a Thursday
   CHECK(litCell(dec, 0, 0, 5) == 0 && litCell(dec, 1, 0, 5) == 0 && litCell(dec, 2, 0, 5) > 0);

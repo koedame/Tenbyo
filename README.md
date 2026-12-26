@@ -16,7 +16,7 @@ English | [日本語](README.ja.md)
 
 </div>
 
-**[Try all 49 components in your browser](https://tenbyo.koeda.me/)**, drawn by the same C++ code that runs on a board. The site also writes a starter sketch for your panel and input.
+**[Try all 50 components in your browser](https://tenbyo.koeda.me/)**, drawn by the same C++ code that runs on a board. The site also writes a starter sketch for your panel and input.
 
 Tenbyo gives you finished screen parts for 0.96" SSD1306 and 1.3" SH1106 panels, drawn for displays with no grey and tiny pixels (about 0.17 mm on a 0.96" panel). It is not another graphics library: you can keep U8g2 or Adafruit_SSD1306 as the driver. *Tenbyo* (点描, "ten-byo") is Japanese for pointillism: pictures made of dots.
 
@@ -32,7 +32,7 @@ The components and `Shell` are plain C++17 and are the same everywhere. Only the
 
 ## Highlights
 
-- **49 components.** Lists, a launcher, a calendar, number and text entry, ten kinds of charts, gauges, sensor tiles, countdowns, setup steps, dialogs, alerts, QR codes and more.
+- **50 components.** Lists, a launcher, a calendar, number and text entry, ten kinds of charts, gauges, sensor tiles, countdowns, setup steps, dialogs, alerts, QR codes and more.
 - **3 themes.** `link`, `band` and `quiet` light about 25%, 45% and 10% of the pixels on the sample screens.
 - **3 kinds of input.** Buttons, a rotary encoder, or a single button.
 - **About 2 KB of RAM.** That is the canvas and the panel driver together. Only the columns that changed are sent.
@@ -131,7 +131,7 @@ Give your coding agent the skill, which teaches it how to build screens with Ten
 
 | MCP tool | What it returns |
 |---|---|
-| `list_components` | The 49 components, with the code that draws each |
+| `list_components` | The 50 components, with the code that draws each |
 | `get_file` | A header, an example, this README or the skill |
 | `get_starter` | A first program for your platform, panel, input and theme |
 
@@ -169,6 +169,7 @@ From top to bottom: `link` (default), `band`, `quiet`. On the three screens abov
 |---|---|
 | Header | `header(c, "Title", "3/8", Icon::Bolt)` or `header(c, "Title", Status("12:34", battery, signal))` |
 | Label and value | `row(c, 0-3, "Voltage", "3.31V")` |
+| Read-only list | `info.move(keys.step, n); info.draw(c, rows, n, dt)` with `InfoList info;` and `Row{label, value}`. For more than four rows: one row moves at a time, it wraps around, and a rail at the right says where you are. `info.top` is the first row on screen. To read values only when they are drawn, pass a function instead of an array, as with a long `List`: only the rows on screen are asked for, and each is drawn before the next is asked for, so one buffer can hold every value |
 | Readout, sparkline | `readout(c, x, y, value, "ppm", font::numL, decimals)`, `spark(c, x, y, w, h, data, n, reference)` |
 | Several readings | `tiles(c, readings, n)`: one to three `Reading{icon, label, value, unit, decimals, state}`. Two stand side by side while both numbers fit. `Stale` turns the icon into a clock, `Alert` makes the tile stand out |
 | Missing value, age | `NoValue` is written as `--` and leaves a gap in a trend. `formatAge(seconds, text)` writes `45s`, `12m`, `3h` or `2d` |
