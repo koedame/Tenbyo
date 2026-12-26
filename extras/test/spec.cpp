@@ -894,6 +894,41 @@ TEST(check_marks, "when a list has check marks, each row shows whether it is on,
   }
   setTheme(theme::link);
 }
+TEST(list_signal, "when a list row has a signal strength, its bars are at the right edge, also on the selected row, and no other row changes") {
+  const Theme* all[] = {&theme::link, &theme::band, &theme::quiet};
+  for (const Theme* t : all) {
+    setTheme(*t);
+    for (int sel = 0; sel < 2; sel++) for (int lv = 0; lv <= 4; lv++) {
+      const Item with[] = {Item("Cafe").signal(lv), Item("Home")}, without[] = {Item("Cafe"), Item("Home")};
+      Canvas a, b, want; List l, m; l.sel = m.sel = sel; l.draw(a, with, 2, 16); m.draw(b, without, 2, 16); signal(want, 107, 18, lv);
+      for (int y = 0; y < Height; y++) for (int x = 0; x < Width; x++) CHECK((a.get(x, y) != b.get(x, y)) == want.get(x, y));
+    }
+  }
+  setTheme(theme::link);
+}
+TEST(list_signal_beside, "when a row with a signal strength also has a value, a switch or a mark, that moves left and both are drawn whole") {
+  static const bool on = true;
+  Item items[] = {Item("A", Icon::None, "12"), Item("B", Icon::None, &on), Item("C").locked(), Item("D")};   // D takes the selection
+  Canvas alone; List l; l.sel = 3; l.draw(alone, items, 4, 16);
+  for (int i = 0; i < 3; i++) items[i].signal(3);
+  Canvas both; List m; m.sel = 3; m.draw(both, items, 4, 16);
+  Canvas bars; for (int i = 0; i < 3; i++) signal(bars, 107, 18 + i * RowH, 3);
+  for (int y = HeadH; y < HeadH + 3 * RowH - 2; y++) {
+    for (int x = 107; x < 116; x++) CHECK(both.get(x, y) == bars.get(x, y));
+    for (int x = 80; x < 107; x++) CHECK(both.get(x, y) == (x + 11 < 116 && alone.get(x + 11, y)));
+  }
+}
+TEST(list_signal_long, "when the label of a row with a signal strength is too long, it stops before the bars") {
+  const Item with[] = {Item("MMMMMMMMMMMMMMMMMMMMMMMM").signal(4)};
+  for (int sel = 0; sel < 2; sel++) {
+    Canvas c; List l; l.sel = sel; const Item two[] = {with[0], Item("x")}; l.draw(c, two, 2, 16);
+    Canvas bars; signal(bars, 107, 18, 4);
+    for (int y = 18; y < 26; y++) for (int x = 105; x < 116; x++) CHECK(c.get(x, y) == (bars.get(x, y) != (sel == 0)));
+  }
+}
+TEST(list_signal_range, "when a signal strength is below 0 no bars are drawn, and above 4 it shows as 4") {
+  CHECK(Item("a").level == -1); CHECK(Item("a").signal(-70).level == -1); CHECK(Item("a").signal(200).level == 4); CHECK(Item("a").signal(0).level == 0);
+}
 TEST(dialog_lines, "when a question is one, two or three lines long, every line is drawn above the answers, and a longer one stops after three") {
   const char* a[] = {"No", "Yes"}; const char* q[] = {"", "One?", "One\nTwo?", "One\nTwo\nThree?", "One\nTwo\nThree?\nFour"};
   Canvas answers; choice(answers, Height - 14, a, 2, 0);
