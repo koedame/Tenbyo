@@ -53,7 +53,7 @@
    [8, "Meter", "Few cells for steps, many for a continuous value.", "meter(c, 1, 30, 126, 6, level)"],
    [29, "Picture", "Your own image, converted to 1-bit with the included tool.", "c.image(76, 8, MOON_W, MOON_H, MOON)"],
    [11, "4 type sizes", "The two sizes of numerals were drawn for this kit.", "c.text(1, 0, \"123\", font::numL)"],
-   [10, "71 icons", "8×8 px, also at 2× and 3×. You can add your own.", "c.icon(x, y, Icon::Flame, Ink::On, 2)"]]],
+   [10, "128 icons", "8×8 px, also at 2× and 3×. You can add your own.", "c.icon(x, y, Icon::Flame, Ink::On, 2)"]]],
   ["Chart", [
    [31, "Trend", "Takes the measured values and finds the scale by itself. Missing ones leave a gap, and a dotted line shows a limit that lies within the scale.", "trend(c, 0, 18, 128, 45, v, 48, 1, 240)"],
    [44, "Two lines", "Two series on one scale. The second is dashed, and missing values leave a gap.", "compare(c, 0, 17, 128, 47,\n  in, out, 48, 1, \"Indoor\", \"Outdoor\");"],

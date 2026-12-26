@@ -173,7 +173,7 @@ From top to bottom: `link` (default), `band`, `quiet`. On the three screens abov
 | Missing value, age | `NoValue` is written as `--` and leaves a gap in a trend. `formatAge(seconds, text)` writes `45s`, `12m`, `3h` or `2d` |
 | Gauge, balance | `gauge(c, x, y, w, v, lo, hi)`, `balance(c, x, y, w, -1.0-1.0)` |
 | Meter, profile curve | `meter(c, x, y, w, cells, v)`, `profile(c, knots, n, seconds, "℃")` |
-| Icons, pictures | 71 icons at any whole scale, `setExtraIcons()`, `c.image()` with `extras/mkimage.py` |
+| Icons, pictures | 128 icons at any whole scale, `setExtraIcons()`, `c.image()` with `extras/mkimage.py` |
 
 | Chart | |
 |---|---|
