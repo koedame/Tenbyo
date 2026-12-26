@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.9.0
 - `bars` takes `peak` as a last argument, the largest value of each bar. A line as wide as the bar marks it, so readings that come and go can be compared. Calls without it draw as before.
 - `InfoList` can show long values whole: set `info.wrap = true`, and a value that does not fit beside its name goes on the lines below it, right-aligned. It breaks as `wrapLine` does, and at `\n`. One line then moves at a time and `top` counts lines. Without it, lists draw as before.
 - `Icon::Bluetooth` is now a device sending a signal. It no longer draws the Bluetooth logo, which is a trademark of Bluetooth SIG. The name of the icon is the same.

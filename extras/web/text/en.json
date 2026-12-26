@@ -6,7 +6,7 @@
  "nav": {"components": "Components", "start": "Get started", "agents": "AI agents"},
  "lead": "A UI kit for 128×64 monochrome OLED panels, for ESP32, Raspberry Pi and Arduino. Fifty components, plus the screen transitions and settings pages that turn them into a product.",
  "cta": "Get started", "agentLink": "Set up your AI coding agent",
- "status": "Version 0.8.0.",
+ "status": "Version 0.9.0.",
  "noscript": "The screens on this page need JavaScript.",
  "broken": "The screens on this page did not start. Reload the page, or check that your browser runs JavaScript.",
  "panel": {
