@@ -4,7 +4,7 @@
 #pragma once
 #include <stdint.h>
 
-#define TENBYO_VERSION "0.7.0"
+#define TENBYO_VERSION "0.8.0"
 
 namespace tenbyo {
 
