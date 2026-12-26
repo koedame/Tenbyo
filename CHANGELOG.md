@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.0
 - Six new components for devices that measure and connect: `tiles` (two or three readings at once), `trend` (a graph with its own scale, gaps and a limit), `progress`, `checklist` (steps that run by themselves), `route` (where a connection is cut) and `code` (letters and digits to type elsewhere, at twice the size).
 - `NoValue` stands for a value that could not be measured. `format`, `readout`, `drift`, `tiles` and `trend` show it as `--` or a gap. It is the lowest `int32_t`, which `format` used to write as a number.
 - `formatAge` writes how old a value is: `45s`, `12m`, `3h`, `2d`.
