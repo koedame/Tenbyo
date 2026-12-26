@@ -3,7 +3,7 @@
   "name": "io.github.koedame/Tenbyo",
   "title": "Tenbyo",
   "description": "Read-only access to Tenbyo, a UI kit for 128x64 OLED panels: components, headers and starters.",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "websiteUrl": "https://tenbyo.koeda.me",
   "repository": {
     "url": "https://github.com/koedame/Tenbyo",

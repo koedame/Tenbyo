@@ -6,7 +6,7 @@
  "nav": {"components": "部品", "start": "始め方", "agents": "AIエージェント"},
  "lead": "ESP32、Raspberry Pi、Arduinoで使える、128×64モノクロOLED用のUIキット。部品50種に、画面遷移と設定画面の仕組みまで揃う。",
  "cta": "始め方", "agentLink": "AIエージェントで使う",
- "status": "バージョン0.8.0。",
+ "status": "バージョン0.9.0。",
  "noscript": "画面の見本を動かすにはJavaScriptが必要。",
  "broken": "画面の見本が始まらなかった。ページを読み込み直すか、ブラウザでJavaScriptが動く設定か確かめてほしい。",
  "panel": {
