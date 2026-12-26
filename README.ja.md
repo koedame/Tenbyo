@@ -185,6 +185,26 @@ Raspberry Pi OSのように `pip` が `externally-managed-environment` で止ま
 
 スケッチで `#include "ExtraFont.h"` し、`setup()` で `useExtraFont();` を呼ぶ。未収録の文字は四角の枠になるので、文言を変えたら作り直す必要がある。下の方法で、ビルドに作り直させるか、検査で止められる。漢字は8pxでは判読できないため、10pxだけを生成する。
 
+### 実行中に届く文字を表示する
+
+アクセスポイントやBLEの機器の名前は、ソースに書かれていない。`--range` で文字の範囲を丸ごと足す。範囲が2つなら2回指定する。
+
+```sh
+python3 extras/mkfont.py -o MySketch/ExtraFont.h --range kana --range jis1 MySketch/MySketch.ino
+```
+
+| 範囲 | 入る文字 | フラッシュ | `--small-kanji` を付けた場合 |
+| --- | --- | --- | --- |
+| `kana` | ひらがな、カタカナ、和文の約物、全角と半角の形（360字） | 約13KB | 同じ |
+| `jis1` | JIS X 0208 の第一水準の漢字2,965字 | 約83KB | 約133KB |
+| `kana` と `jis1` | 両方 | 約96KB | 約146KB |
+
+ソースの文字は今までどおり入る。範囲にもソースにも無い文字（名前に使う珍しい漢字など）は、四角の枠になる。
+
+- 漢字が入るのは10pxのフォントだけ。8pxにも入れるには `--small-kanji` を付ける
+- 1つのフォントに入る字形は65,535バイトまで。両方の範囲を入れた場合、ソースから足せる漢字はあと約400字で、超えると `too many glyphs` で止まる
+- ESP8266はフォントをRAMに置く。`kana` は入るが、`jis1` はリンクできない
+
 ### フォントを作り直し忘れないようにする
 
 `ExtraFont.h` はリポジトリに入れる。ソースの文字が全部そろっている間は、下の仕組みはPythonだけで動く。3つのパッケージが要るのは作り直すときだけで、入っていない環境で新しい文字が必要になると、ビルドが止まって、使っているPython向けの `pip install` のコマンドが出る。
@@ -196,6 +216,7 @@ extra_scripts = pre:components/Tenbyo/extras/pio_font.py
 custom_tenbyo_font = src/ExtraFont.h
 custom_tenbyo_sources = src/*.cpp src/*.h
 ; custom_tenbyo_small_kanji = yes
+; custom_tenbyo_ranges = kana jis1
 ```
 
 ビルドのたびに、文字が足りなければ先に作り直す。
@@ -206,6 +227,8 @@ custom_tenbyo_sources = src/*.cpp src/*.h
 tenbyo_extra_font(ExtraFont.h main.cpp screens.cpp)   # 漢字を8pxにも入れるなら SMALL_KANJI を足す
 ```
 
+[実行中に届く文字](#実行中に届く文字を表示する)には、ファイルの後ろに `RANGES` を書く: `tenbyo_extra_font(ExtraFont.h main.cpp RANGES kana jis1)`。
+
 指定したファイルが変わると、ビルドがプロジェクトを構成し直し、文字が足りなければ作り直す。
 
 **Arduino IDE・Make・CI**。Arduino IDEはビルドの前に道具を動かせない。`--check` は何も書かず、足りない文字があれば名前を出して失敗する。
@@ -214,7 +237,7 @@ tenbyo_extra_font(ExtraFont.h main.cpp screens.cpp)   # 漢字を8pxにも入れ
 python3 extras/mkfont.py --check -o MySketch/ExtraFont.h MySketch/MySketch.ino
 ```
 
-同じ所を `--if-stale` にすると、足りないときだけ作り直す。自分のビルドのスクリプトに使う。
+同じ所を `--if-stale` にすると、足りないときだけ作り直す。自分のビルドのスクリプトに使う。どちらにも、ヘッダーを作ったときと同じ `--range` を指定する。違う範囲で作ったヘッダーは、古いと扱う。
 
 ## 必要な資源
 

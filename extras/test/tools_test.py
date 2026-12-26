@@ -209,6 +209,62 @@ class MkFontCheck(unittest.TestCase):
         self.assertNotEqual(r.returncode, 0); self.assertIn("not allowed with", r.stderr)
 
 
+class MkFontRange(unittest.TestCase):
+    def setUp(self):
+        self.dir = pathlib.Path(tempfile.mkdtemp(prefix="tenbyo-tools-"))
+        self.header = self.dir / "ExtraFont.h"
+
+    source, build, bare = MkFontCheck.source, MkFontCheck.build, MkFontCheck.bare
+
+    def glyphs(self, table):
+        code = self.header.read_text("utf-8")
+        return {chr(int(n)) for n in re.findall(r"\{(\d+),", re.search(rf"{table}_glyphs\[\] = \{{(.*?)\}};", code, re.S)[1])}
+
+    def test_when_the_kana_range_is_asked_for_characters_no_source_has_are_in_both_sizes(self):
+        self.build('"hello"', "--range", "kana")
+        for table in ("small", "body"): self.assertLessEqual(set("ぁんァヶー・、。「」Ａｚ０！ｱﾝﾟ￥々"), self.glyphs(table))
+
+    def test_when_jis1_is_asked_for_its_2965_kanji_are_only_in_the_10px_font(self):
+        self.build('"hello"', "--range", "jis1")
+        body = self.glyphs("body")
+        self.assertEqual(len(body), 2965); self.assertLessEqual(set("亜腕"), body)
+        self.assertNotIn("弌", body)
+        self.assertEqual(self.glyphs("small"), set())
+
+    def test_when_every_range_is_asked_for_with_small_kanji_both_fonts_fit_and_keep_the_text_of_the_sources(self):
+        self.build('"弌"', "--range", "kana", "--range", "jis1", "--small-kanji")
+        for table in ("small", "body"): self.assertLessEqual(set("弌亜あ"), self.glyphs(table))
+
+    def test_when_the_font_lacks_characters_of_a_range_only_the_ones_in_the_sources_are_warned_about(self):
+        r = run("mkfont.py", "-o", self.header, "--range", "kana", self.source('"hello"'))
+        self.assertEqual(r.returncode, 0, r.stderr); self.assertNotIn("warning", r.stdout)
+        self.assertIn("Not in the 8px font", self.header.read_text("utf-8"))
+        r = run("mkfont.py", "-o", self.header, "--range", "kana", self.source('"ゔ"'))
+        self.assertIn("warning: not in the 8px font: ゔ\n", r.stdout)
+
+    def test_when_the_header_was_made_with_the_same_ranges_the_check_passes_without_any_package(self):
+        self.build('"設定"', "--range", "jis1", "--range", "kana")
+        r = self.bare("--check", "--range", "kana", "--range", "jis1", "--range", "kana")
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_when_a_range_is_newly_asked_for_the_check_fails_and_names_the_ranges_and_if_stale_rebuilds(self):
+        self.build('"設定"')
+        r = self.bare("--check", "--range", "kana")
+        self.assertNotEqual(r.returncode, 0); self.assertIn("made with the ranges (none), now asked for kana", r.stderr)
+        r = run("mkfont.py", "--if-stale", "-o", self.header, "--range", "kana", self.source('"設定"'))
+        self.assertEqual(r.returncode, 0, r.stderr); self.assertIn("あ", self.glyphs("body"))
+
+    def test_when_a_range_is_no_longer_asked_for_if_stale_drops_its_characters(self):
+        self.build('"設定"', "--range", "kana")
+        r = run("mkfont.py", "--if-stale", "-o", self.header, self.source('"設定"'))
+        self.assertEqual(r.returncode, 0, r.stderr); self.assertEqual(self.glyphs("body"), set("設定"))
+
+    def test_when_an_unknown_range_is_asked_for_the_tool_refuses_and_names_the_known_ones(self):
+        r = run("mkfont.py", "-o", self.header, "--range", "jis2", self.source('"設定"'))
+        self.assertNotEqual(r.returncode, 0); self.assertIn("jis1", r.stderr); self.assertIn("kana", r.stderr)
+        self.assertFalse(self.header.exists())
+
+
 class MkImage(unittest.TestCase):
     def setUp(self):
         self.dir = pathlib.Path(tempfile.mkdtemp(prefix="tenbyo-tools-"))

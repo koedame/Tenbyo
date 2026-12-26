@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- For text that arrives at run time, such as the name of a device, `extras/mkfont.py` takes `--range kana` and `--range jis1` and puts those characters in the extra font besides the ones of your sources: `custom_tenbyo_ranges` in PlatformIO, `RANGES` in `tenbyo_extra_font()`. A header records its ranges, and `--check` and `--if-stale` count one made with other ranges as out of date. The README lists the flash each takes.
 - Website and `list_components`: the code for the read-only list now calls it `info` and says that it is an `InfoList`. It called it `list`, which in a sketch is usually a `List` and does not take rows.
 
 ## 0.9.0
