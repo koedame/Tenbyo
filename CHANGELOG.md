@@ -3,6 +3,7 @@
 ## Unreleased
 - Fixed: `spinner` keeps its shape while it turns. Its dots were unevenly spaced, so they ran together on one side and came apart on the other. It is now an open ring, the same from every side.
 - `Status` has a new field `busy`: set it to the milliseconds since the work began and `header` shows the spinner at the right. A spinner drawn over the header by hand cannot be seen in the `band` theme and has leader dots inside it in `link`.
+- Fixed: a time that is negative, infinite or not a number can be given to `spinner`, `busy`, `marquee`, `alarm` and `route`. It counts as zero.
 
 ## 0.5.0
 - Six new components for devices that measure and connect: `tiles` (two or three readings at once), `trend` (a graph with its own scale, gaps and a limit), `progress`, `checklist` (steps that run by themselves), `route` (where a connection is cut) and `code` (letters and digits to type elsewhere, at twice the size).

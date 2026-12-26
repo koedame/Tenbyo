@@ -208,7 +208,12 @@ const char* wrapLine(const char* s, int w, const char** next, const Font& f) {
   }
   *next = p; return p;
 }
-static float fmodF(float a, float b) { return a - b * (int32_t)(a / b); }
+static float fmodF(float a, float b) {
+  const float n = a / b;
+  if (!(n > 0 && n < 2e9f)) return 0;
+  const float r = a - b * (int32_t)n;
+  return r > 0 && r < b ? r : 0;
+}
 float approach(float cur, float target, float dt, float tau) {
   float k = dt / (tau + dt);
   cur += (target - cur) * k;
@@ -534,11 +539,11 @@ void choice(Canvas& c, int y, const char* const* l, int n, int sel) {
   }
 }
 void alarm(Canvas& c, Icon ic, const char* title, const char* line, float ms) {
-  int s = (int)(ms / 60) % 12;                             // moving hazard stripes
+  int s = (int)(fmodF(ms, 720) / 60);                   // moving hazard stripes
   for (int y = 0; y < 7; y++) for (int x = 0; x < Width; x++)
     if ((x + y + s) % 12 < 6) { c.px(x, y); c.px(x, Height - 1 - y); }
   int w = textWidth(title) + 20, x = 64 - w / 2;
-  if ((int)(ms / 400) % 4 != 3) c.icon(x, 14, ic, Ink::On, 2);
+  if ((int)(fmodF(ms, 1600) / 400) != 3) c.icon(x, 14, ic, Ink::On, 2);
   c.text(x + 20, 17, title);
   if (line) {
     const char* n; const char* e = wrapLine(line, 124, &n);
@@ -732,7 +737,7 @@ void route(Canvas& c, int y, const Icon* stops, int n, float ms, int brokenAfter
     if (i == n - 1) break;
     if (i == brokenAfter) c.icon((a + b) / 2 - 4, m - 3, Icon::Cross);
     else if (brokenAfter >= 0 && i > brokenAfter) for (int k = a; k < b; k += 4) c.px(k, m);
-    else { c.rect(a, m, b - a, 1); c.rect(a + (int)(ms / 40) % imax(1, b - a - 2), m - 1, 3, 3); }
+    else { c.rect(a, m, b - a, 1); c.rect(a + (int)fmodF(ms / 40, imax(1, b - a - 2)), m - 1, 3, 3); }
   }
 }
 void code(Canvas& c, const char* s, const char* hint, int32_t left) {

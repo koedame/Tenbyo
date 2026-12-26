@@ -3,6 +3,7 @@
 #include <TenbyoQR.h>
 #include <TenbyoShell.h>
 #include <initializer_list>
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -784,6 +785,14 @@ TEST(spinner_shape, "when the spinner turns, it stays inside 8x8, keeps the same
   }
   CHECK(changes == 120);
   for (int y = 0; y < 8; y++) for (int x = 0; x < 8; x++) CHECK(turn.get(x, y) == turn.get(7 - x, y) && turn.get(x, y) == turn.get(y, x));
+}
+TEST(odd_times, "when a time is negative, enormous, infinite or not a number, everything that moves by itself is still drawn, and the spinner keeps its shape") {
+  Canvas usual; spinner(usual, 0, 0, 0); const Icon stops[] = {Icon::Chip, Icon::Wifi};
+  for (float ms : {-1.0f, -5000.0f, 1e10f, 1e30f, -1e30f, INFINITY, -INFINITY, NAN}) {
+    Canvas s, b, m, a, r; spinner(s, 0, 0, ms); CHECK(lit(s) == lit(usual) && litIn(s, 0, 0, 8, 8) == lit(s));
+    busy(b, "Busy", ms); marquee(m, 0, 0, 30, "a label that does not fit", ms); alarm(a, Icon::Warn, "Hot", nullptr, ms); route(r, 20, stops, 2, ms);
+    CHECK(lit(b) > 0 && lit(m) > 0 && lit(a) > 0 && lit(r) > 0);
+  }
 }
 TEST(header_busy, "when work is going on, the header shows a turning spinner in all three themes, and no leader dots are left around it") {
   const Theme* all[] = {&theme::link, &theme::band, &theme::quiet};
