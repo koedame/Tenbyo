@@ -379,6 +379,43 @@ TEST(form_info_readonly, "when OK is pressed on an info row, nothing changes, an
   press(s, true, false); s.frame(200); CHECK(s.depth() == 1); CHECK(!memcmp(s.c.buf, before.buf, sizeof before.buf));
   press(s, false, true); CHECK(s.depth() == 0);
 }
+bool sameHeader(const Canvas& a, const Canvas& b) { return !memcmp(a.buf, b.buf, Width * HeadH / 8); }
+TEST(form_status, "when the Shell has a status, the header of a settings page and of each of its editors shows it, keeping the item's icon") {
+  Blank root; int n = 5, choice = 0, minutes = 60; char name[8] = "ab"; static const char* const names[] = {"A", "B"};
+  const Setting rows[] = {Setting::number("Volume", Icon::Speaker, &n, 0, 10), Setting::choice("Unit", Icon::Temp, &choice, names, 2),
+    Setting::time("Report", Icon::Bell, &minutes), Setting::text("Name", Icon::Pin, name, sizeof name),
+    Setting::action("Reset", Icon::Trash, [](Shell&) {}, "sure?")};
+  Form f("Settings", rows, 5); Shell s(root); s.status.battery = 40; s.push(f); s.frame(16); s.frame(1000);
+  Canvas list; header(list, "Settings", s.status); CHECK(sameHeader(s.c, list));
+  for (const Setting& r : rows) {
+    press(s, true, false); s.frame(1000);
+    Canvas editor; header(editor, r.label, s.status, r.icon); CHECK(sameHeader(s.c, editor));
+    press(s, false, true); s.keys.step = 1; s.frame(16); s.keys.swallow(); s.frame(1000);
+  }
+}
+TEST(ask_status, "when the Shell has a status, the header of a question shows it") {
+  Blank root; Shell s(root); s.status.battery = 40; s.ask("Power", "Turn it off?", "No", "Off", nullptr); s.frame(16); s.frame(1000);
+  Canvas want; header(want, "Power", s.status); CHECK(sameHeader(s.c, want));
+  Canvas bare; header(bare, "Power"); CHECK(!sameHeader(s.c, bare));
+}
+TEST(shell_status_unset, "when the Shell has no status set, the header of a question is the plain header") {
+  Blank root; Shell s(root); s.ask("Power", "Turn it off?", "No", "Off", nullptr); s.frame(16); s.frame(1000);
+  Canvas bare; header(bare, "Power"); CHECK(sameHeader(s.c, bare));
+}
+TEST(header_status_icon, "when a header has an icon and an empty status, it is drawn like the plain header with that icon, in every theme") {
+  const Theme was = currentTheme();
+  for (const Theme* t : {&theme::link, &theme::band, &theme::quiet}) {
+    setTheme(*t); Canvas a, b; header(a, "A long title that is cut", Status(), Icon::Bell); header(b, "A long title that is cut", nullptr, Icon::Bell);
+    CHECK(!memcmp(a.buf, b.buf, sizeof a.buf));
+  }
+  setTheme(was);
+}
+TEST(header_status_icon_left, "when a header has both a status and an icon, the status keeps its place at the right and the icon stands left of it") {
+  Canvas with, without; header(with, "t", Status(nullptr, 40), Icon::Bell); header(without, "t", Status(nullptr, 40));
+  const int batteryLeft = Width - 13, iconLeft = batteryLeft - 11;
+  for (int y = 0; y < HeadH; y++) for (int x = batteryLeft; x < Width; x++) CHECK(with.get(x, y) == without.get(x, y));
+  CHECK(litIn(with, iconLeft, 3, iconLeft + 8, 11) > litIn(without, iconLeft, 3, iconLeft + 8, 11));
+}
 TEST(form_page, "when OK is pressed on a page row, that page opens on top of the form") {
   Blank root; Probe sub; const Setting rows[] = {Setting::page("More", Icon::Gear, sub)};
   Form f("t", rows, 1); Shell s(root); s.push(f); s.frame(16); press(s, true, false); s.frame(16);

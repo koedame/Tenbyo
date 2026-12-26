@@ -73,7 +73,7 @@ void Shell::frame(float d) {
   if (alertTitle_) { alarm(c, alertIcon_, alertTitle_, alertLine_, alertMs_); return; }
   if (p == Power::Off) return;
   if (p == Power::Guard) { stack_[0]->guard(*this, idle_); return; }
-  if (askText_) { header(c, askTitle_); dialog(c, askText_, answers_, 2, answer_); } else top().draw(*this);
+  if (askText_) { header(c, askTitle_, status); dialog(c, askText_, answers_, 2, answer_); } else top().draw(*this);
   c.unclip();
   toast_.draw(c, d);
   wipe_.apply(c, d);
@@ -156,7 +156,7 @@ void Form::draw(Shell& sh) {
   Canvas& c = sh.c;
   if (edit_ >= 0) {
     const Setting& s = s_[edit_];
-    header(c, s.label, nullptr, s.icon);
+    header(c, s.label, sh.status, s.icon);
     switch (s.type) {
       case Setting::Number: shown_ = approach(shown_, v_, sh.dt, 60); ruler(c, shown_, s.lo, s.hi, s.step, s.unit, s.decimals); break;
       case Setting::Choice: {
@@ -185,7 +185,7 @@ void Form::draw(Shell& sh) {
     }
     it[i] = Item(s.label, s.icon, v);
   }
-  header(c, title);
+  header(c, title, sh.status);
   list_.draw(c, it, n_, sh.dt);
 }
 }  // namespace tenbyo

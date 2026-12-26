@@ -140,7 +140,7 @@ struct Status {            // everything is optional; drawn right to left: busy,
   float busy = -1;         // milliseconds since the work began turn a spinner, -1 hides it
   Status(const char* t = nullptr, int8_t b = -1, int8_t s = -1, bool ch = false) : text(t), battery(b), signal(s), charging(ch) {}
 };
-void header(Canvas& c, const char* title, const Status& s);
+void header(Canvas& c, const char* title, const Status& s, Icon icon = Icon::None);
 
 struct Item {
   const char* label;

@@ -249,12 +249,13 @@ static int status(Canvas& c, const Status& s, int r, Ink k) {
   if (s.text) r = c.textR(r - 1, 2, s.text, font::body, k) - 1;
   return r;
 }
-void header(Canvas& c, const char* title, const Status& s) {
+void header(Canvas& c, const char* title, const Status& s, Icon ic) {
   // Same frame as the simple header: measure with the status, then draw it on top.
   const bool band = T.head == Theme::Head::Band;
   const Ink k = band ? Ink::Off : Ink::On;
   if (band) c.rect(0, 0, Width, 14);
   int r = status(c, s, Width - (band ? 2 : 0), k);
+  if (ic != Icon::None) { r -= 8; c.icon(r, 3, ic, k); r -= 2; }
   const Canvas::Clip was = c.getClip();
   c.clipInside(0, 0, r - 2, HeadH);
   int l = c.text(band ? 3 : 1, 2, title, font::body, k) + 2;

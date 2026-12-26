@@ -29,6 +29,7 @@ class Shell {
   uint8_t contrast = 143;                  // brightness while active
   uint32_t dimMs = 20000, guardMs = 60000, offMs = 0;   // idle time to each stage, 0 = never
   void (*cue)(Cue) = nullptr;
+  Status status;
 
   explicit Shell(Screen& root) { stack_[0] = &root; }
   void push(Screen& s);
