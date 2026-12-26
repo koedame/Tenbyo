@@ -428,14 +428,32 @@ void Hold::draw(Canvas& c, const char* a, const char* b, const char* action) con
   c.rect(1, y + 1, rnd(v * (Width - 2)), h - 2, Ink::Invert);
 }
 
+void Toast::level(Icon i, int v, int lo, int hi, const char* unit, uint8_t dec, float ms) {
+  level_ = true; i_ = i; v_ = v; lo_ = lo; hi_ = hi; unit_ = unit; dec_ = dec; left_ = ms;
+}
+void Toast::drawLevel(Canvas& c, int y) const {
+  char t[24], a[14], b[14];
+  append(format(v_, dec_, t), unit_, t + sizeof t); format(lo_, dec_, a); format(hi_, dec_, b);
+  const int widest = imax(textWidth(t), imax(textWidth(a), textWidth(b)) + (unit_ ? textWidth(unit_) : 0));
+  const int cells = imax(1, (Width - 5 - widest - 4 - 16) / 7);
+  c.icon(4, y + 4, i_);
+  meter(c, 16, y + 4, cells * 7, cells, hi_ == lo_ ? 0 : ((float)v_ - lo_) / ((float)hi_ - lo_));
+  c.textR(Width - 5, y + 3, t);
+}
 void Toast::draw(Canvas& c, float dt) {
   left_ -= dt;
   y_ = approach(y_, left_ > 0 ? 16.0f : 0.0f, dt, 40);
   int h = rnd(y_);
-  if (!s_ || h <= 0) return;
+  if ((!s_ && !level_) || h <= 0) return;
   int y = Height - h;
   const Ink k = T.solidToast ? Ink::Off : Ink::On;
   c.rect(0, y - 1, Width, 1, Ink::Off);
+  if (level_) {
+    c.rect(0, y, Width, h, Ink::Off);
+    drawLevel(c, y);
+    if (T.solidToast) c.rect(0, y, Width, h, Ink::Invert); else c.frame(0, y, Width, 16);
+    return;
+  }
   c.rect(0, y, Width, h, T.solidToast ? Ink::On : Ink::Off);
   if (!T.solidToast) c.frame(0, y, Width, 16);
   c.icon(4, y + 4, i_, k);
@@ -538,6 +556,19 @@ void choice(Canvas& c, int y, const char* const* l, int n, int sel) {
     c.setClip(was);
   }
 }
+static void lineC(Canvas& c, int y, const char* s, const char* end) {
+  char t[128]; const int k = imin(end - s, sizeof t - 1);
+  memcpy(t, s, k); t[k] = 0;
+  c.textC(64, y, t);
+}
+void dialog(Canvas& c, const char* text, const char* const* labels, int n, int sel) {
+  const int pitch = 11, room = 3, w = 124;
+  int lines = 0;
+  for (const char *p = text, *next; *p && lines < room; p = next) { wrapLine(p, w, &next); lines++; }
+  int y = HeadH + 1 + (room - lines) * pitch / 2;
+  for (const char* p = text; lines > 0; lines--, y += pitch) { const char *next, *e = wrapLine(p, w, &next); lineC(c, y, p, e); p = next; }
+  choice(c, Height - 14, labels, n, sel);
+}
 void alarm(Canvas& c, Icon ic, const char* title, const char* line, float ms) {
   int s = (int)(fmodF(ms, 720) / 60);                   // moving hazard stripes
   for (int y = 0; y < 7; y++) for (int x = 0; x < Width; x++)
@@ -547,9 +578,8 @@ void alarm(Canvas& c, Icon ic, const char* title, const char* line, float ms) {
   c.text(x + 20, 17, title);
   if (line) {
     const char* n; const char* e = wrapLine(line, 124, &n);
-    char t[128]; int k = imin(e - line, sizeof t - 1); memcpy(t, line, k); t[k] = 0;
-    if (!*n) c.textC(64, 38, t);
-    else { c.textC(64, 33, t); marquee(c, imax(2, 64 - textWidth(n) / 2), 44, 124, n, ms); }
+    if (!*n) lineC(c, 38, line, e);
+    else { lineC(c, 33, line, e); marquee(c, imax(2, 64 - textWidth(n) / 2), 44, 124, n, ms); }
   }
 }
 void empty(Canvas& c, Icon ic, const char* a, const char* b) {
@@ -711,6 +741,25 @@ void progress(Canvas& c, const char* label, float v, const char* detail) {
   c.setClip(was);
   meter(c, 1, 35, 126, 14, v);
   if (detail) c.textC(64, 50, detail);
+}
+static int cellWidth(char ch, const Font& f) { const char one[] = {ch >= '0' && ch <= '9' ? '0' : ch, 0}; return textWidth(one, f); }
+void countdown(Canvas& c, int32_t sec, int32_t total, bool paused) {
+  char t[14]; formatTime(sec, t);
+  const int icon = 16;
+  auto width = [&](const Font& f) { int w = 0; for (const char* p = t; *p; p++) w += cellWidth(*p, f); return w; };
+  const Font& f = width(font::numL) <= Width - 20 ? font::numL : font::numM;
+  const int w = width(f), y = HeadH + (total > 0 ? 3 : 10) + (font::numL.height - f.height) / 2;
+  int x = 64 - w / 2;
+  if (paused) {
+    const int scale = x >= icon + 2 ? 2 : 1;
+    c.icon((x - 8 * scale) / 2, y + f.height / 2 - 4 * scale, Icon::Pause, Ink::On, scale);
+  }
+  for (const char* p = t; *p; p++) {
+    const char one[] = {*p, 0}; const int cell = cellWidth(*p, f);
+    c.text(x + (cell - textWidth(one, f)) / 2, y, one, f);
+    x += cell;
+  }
+  if (total > 0) meter(c, 1, 54, 126, 14, (float)sec / total);
 }
 void checklist(Canvas& c, const char* const* l, int n, int current, float ms, bool failed) {
   current = imax(-1, imin(current, n));

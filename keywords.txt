@@ -80,5 +80,7 @@ progress	KEYWORD2
 checklist	KEYWORD2
 route	KEYWORD2
 code	KEYWORD2
+dialog	KEYWORD2
+countdown	KEYWORD2
 formatAge	KEYWORD2
 NoValue	LITERAL1

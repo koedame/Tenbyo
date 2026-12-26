@@ -35,7 +35,7 @@ enum class Icon : uint8_t { None, Flame, Gear, Bell, Check, Cross, Target, Curve
                             Download, Refresh, Home, User, Key, Eye, Trash, File, Folder, Save,
                             Mail, Calendar, Alarm, Temp, Drop, Fan, Plug, Bulb, Moon, Speaker, Mute,
                             Mic, Camera, Heart, Star, Music, Unlock, Wrench, Pin, Chip, Chart, Menu,
-                            Shield, Leaf, Power, Count };
+                            Shield, Leaf, Power, CheckOn, CheckOff, Count };
 // Your own 8x8 icons (8 bytes each, MSB = left). Use them as customIcon(0), customIcon(1)...
 void setExtraIcons(const uint8_t (*icons)[8], uint8_t count);
 constexpr uint8_t CustomIconBase = 192;
@@ -145,6 +145,7 @@ struct Item {
   Item(const char* l = "", Icon i = Icon::None, const char* v = nullptr) : label(l), icon(i), value(v), toggle(nullptr) {}
   Item(const char* l, Icon i, const bool* t) : label(l), icon(i), value(nullptr), toggle(t) {}
   Item& radio(bool on) { mark = on ? Icon::RadioOn : Icon::RadioOff; return *this; }   // one of many
+  Item& check(bool on) { mark = on ? Icon::CheckOn : Icon::CheckOff; return *this; }
   Item& sub() { mark = Icon::Right; return *this; }                                    // opens a page
   Item& locked() { mark = Icon::Lock; return *this; }                                  // shown, not available
 };
@@ -192,10 +193,13 @@ class Hold {
 };
 class Toast {
  public:
-  void show(const char* s, Icon i = Icon::Check, float ms = 1400) { s_ = s; i_ = i; left_ = ms; }
+  void show(const char* s, Icon i = Icon::Check, float ms = 1400) { s_ = s; i_ = i; left_ = ms; level_ = false; }
+  void level(Icon i, int v, int lo, int hi, const char* unit = nullptr, uint8_t decimals = 0, float ms = 1400);
   void draw(Canvas& c, float dtMs);
  private:
+  void drawLevel(Canvas& c, int y) const;
   const char* s_ = nullptr; Icon i_ = Icon::None; float left_ = 0, y_ = 0;
+  const char* unit_ = nullptr; int v_ = 0, lo_ = 0, hi_ = 0; uint8_t dec_ = 0; bool level_ = false;
 };
 // Scrolls s inside w px when it does not fit. ms: time since it became visible.
 void marquee(Canvas& c, int x, int y, int w, const char* s, float ms, const Font& f = font::body, Ink k = Ink::On);
@@ -213,6 +217,7 @@ class Message {                            // wrapped text over four rows, scrol
   int top_ = 0; float pos_ = 0; bool end_ = false;
 };
 void choice(Canvas& c, int y, const char* const* labels, int n, int sel);          // 14px, side by side
+void dialog(Canvas& c, const char* text, const char* const* labels, int n, int sel);
 void alarm(Canvas& c, Icon icon, const char* title, const char* line, float ms);   // whole panel
 void empty(Canvas& c, Icon icon, const char* line1, const char* line2 = nullptr);
 void softkeys(Canvas& c, const char* left, const char* mid = nullptr, const char* right = nullptr);  // bottom 12px
@@ -241,6 +246,7 @@ void tiles(Canvas& c, const Reading* r, int n);
 
 // ---- Setup and connection ----
 void progress(Canvas& c, const char* label, float v01, const char* detail = nullptr);
+void countdown(Canvas& c, int32_t sec, int32_t total = 0, bool paused = false);
 void checklist(Canvas& c, const char* const* labels, int n, int current, float ms, bool failed = false);
 void route(Canvas& c, int y, const Icon* stops, int n, float ms, int brokenAfter = -1);
 void code(Canvas& c, const char* s, const char* hint = nullptr, int32_t secondsLeft = -1);

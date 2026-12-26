@@ -843,6 +843,117 @@ TEST(new_parts_clip, "when the caller has set a clip, tiles, trend, progress, ch
     CHECK(lit(c) == litIn(c, 40, 25, 70, 45)); const Canvas::Clip k = c.getClip(); CHECK(k.x0 == 40 && k.y0 == 25 && k.x1 == 70 && k.y1 == 45);
   }
 }
+TEST(check_marks, "when a list has check marks, each row shows whether it is on, also on the selected row, and no row changes another") {
+  const Theme* all[] = {&theme::link, &theme::band, &theme::quiet};
+  for (const Theme* t : all) {
+    setTheme(*t);
+    auto draw = [](Canvas& c, bool a, bool b) { const Item m[] = {Item("Temp").check(a), Item("Hum").check(b)}; List l; l.draw(c, m, 2, 16); };
+    Canvas none, first, second; draw(none, false, false); draw(first, true, false); draw(second, false, true);
+    auto differ = [](const Canvas& a, const Canvas& b, int y0, int y1) { int n = 0; for (int y = y0; y < y1; y++) for (int x = 0; x < Width; x++) n += a.get(x, y) != b.get(x, y); return n; };
+    CHECK(differ(none, first, 16, 28) >= 15 && differ(none, first, 28, 64) == 0);
+    CHECK(differ(none, second, 28, 40) >= 15 && differ(none, second, 16, 28) == 0);
+    CHECK(litIn(second, 0, 28, Width, 40) > litIn(none, 0, 28, Width, 40));
+  }
+  setTheme(theme::link);
+}
+TEST(dialog_lines, "when a question is one, two or three lines long, every line is drawn above the answers, and a longer one stops after three") {
+  const char* a[] = {"No", "Yes"}; const char* q[] = {"", "One?", "One\nTwo?", "One\nTwo\nThree?", "One\nTwo\nThree?\nFour"};
+  Canvas answers; choice(answers, Height - 14, a, 2, 0);
+  for (int n = 0; n < 5; n++) {
+    Canvas c; dialog(c, q[n], a, 2, 0); int rows = 0; bool in = false;
+    for (int y = 0; y < Height - 14; y++) { const bool on = litIn(c, 0, y, Width, y + 1) > 0; rows += on && !in; in = on; }
+    CHECK(litIn(c, 0, 0, Width, HeadH) == 0); CHECK(n ? rows >= 1 : rows == 0);
+    for (int y = Height - 14; y < Height; y++) for (int x = 0; x < Width; x++) CHECK(c.get(x, y) == answers.get(x, y));
+  }
+  Canvas three, four; dialog(three, q[3], a, 2, 0); dialog(four, q[4], a, 2, 0); CHECK(!memcmp(three.buf, four.buf, sizeof three.buf));
+  Canvas one, two; dialog(one, q[1], a, 2, 0); dialog(two, q[2], a, 2, 0); CHECK(lit(one) < lit(two) && lit(two) < lit(three));
+}
+TEST(countdown_steady, "when the seconds pass, the digits that stay the same do not move, although a 1 is narrower than the others") {
+  Canvas a, b, d; countdown(a, 611); countdown(b, 612); countdown(d, 618);
+  for (int y = HeadH; y < Height; y++) for (int x = 0; x < 82; x++) CHECK(a.get(x, y) == b.get(x, y) && b.get(x, y) == d.get(x, y));
+  CHECK(memcmp(a.buf, b.buf, sizeof a.buf));
+}
+TEST(countdown_bar, "when a total is given, a bar shows what is left of it, held at both ends, and without a total there is none") {
+  auto bar = [](int32_t sec, int32_t total) { Canvas c; countdown(c, sec, total); return litIn(c, 0, 54, Width, Height); };
+  CHECK(bar(60, 0) == 0 && bar(60, -5) == 0);
+  CHECK(bar(0, 100) > 0 && bar(0, 100) < bar(50, 100) && bar(50, 100) < bar(100, 100));
+  CHECK(bar(100, 100) == bar(500, 100) && bar(0, 100) == bar(-30, 100));
+}
+TEST(countdown_paused, "when a countdown is paused, a mark appears beside digits that stay where they were, for minutes and for hours") {
+  for (int32_t sec : {75, 3675, 36000, -5}) {
+    Canvas run, held; countdown(run, sec, 7200); countdown(held, sec, 7200, true); int added = 0;
+    for (int y = 0; y < Height; y++) for (int x = 0; x < Width; x++) { CHECK(held.get(x, y) || !run.get(x, y)); added += held.get(x, y) && !run.get(x, y); }
+    CHECK(added > 0);
+  }
+}
+TEST(countdown_extremes, "when the time is missing, 100 hours below zero or as large as it can be, it is written whole inside the panel") {
+  for (int32_t sec : {NoValue, -359999, -1, 0, 359999, INT32_MAX}) {
+    Canvas c; countdown(c, sec, 60); CHECK(litIn(c, 0, HeadH, Width, 50) > 0); CHECK(litIn(c, 0, HeadH, 1, 50) == 0 && litIn(c, Width - 1, HeadH, Width, 50) == 0);
+  }
+  Canvas none, dash; countdown(none, NoValue); countdown(dash, 0); CHECK(lit(none) > 0 && lit(none) < lit(dash));
+}
+namespace {
+Canvas levelAt(int v, int lo, int hi, const char* unit = nullptr, uint8_t dec = 0) {
+  Canvas c; Toast t; t.level(Icon::Speaker, v, lo, hi, unit, dec); for (int i = 0; i < 60; i++) { c.clear(); t.draw(c, 16); } return c;
+}
+}
+TEST(level_value, "when a value changes, its bar grows with it from the lowest to the highest, and the bar keeps its length while the digits change") {
+  setTheme(theme::quiet);
+  int before = -1; for (int v = 0; v <= 10; v++) { const int n = litIn(levelAt(v, 0, 10), 16, 52, 107, 59); CHECK(n > before); before = n; }
+  CHECK(litIn(levelAt(10, 10, 20), 16, 52, 90, 59) == litIn(levelAt(0, 0, 10), 16, 52, 90, 59));
+  const Canvas nine = levelAt(9, 0, 100), all = levelAt(100, 0, 100);
+  for (int x = 14; x < 90; x++) CHECK(nine.get(x, 59) == all.get(x, 59));
+  setTheme(theme::link);
+}
+TEST(level_ends, "when a value or its range is unusual, the panel still shows the number and nothing is drawn above the bottom 17 rows") {
+  setTheme(theme::quiet);
+  for (const Canvas& c : {levelAt(5, 5, 5), levelAt(-99, 0, 10), levelAt(99, 0, 10), levelAt(INT32_MAX, NoValue + 1, INT32_MAX), levelAt(235, 100, 300, " a very long unit that cannot fit", 1)})
+    CHECK(litIn(c, 0, 0, Width, 47) == 0 && lit(c) > 300);
+  setTheme(theme::link);
+}
+TEST(level_and_toast, "when a level follows a toast or a toast follows a level, only the newer one is shown, and it goes away by itself") {
+  Toast t; Canvas both, only; t.show("Saved"); for (int i = 0; i < 60; i++) t.draw(both, 16);
+  t.level(Icon::Sun, 3, 0, 10); both.clear(); t.draw(both, 16); only = levelAt(3, 0, 10);
+  Toast u; u.level(Icon::Sun, 3, 0, 10); for (int i = 0; i < 60; i++) { only.clear(); u.draw(only, 16); }
+  CHECK(!memcmp(both.buf, only.buf, sizeof both.buf));
+  t.show("Saved"); both.clear(); t.draw(both, 16); Toast v; v.show("Saved"); for (int i = 0; i < 60; i++) { only.clear(); v.draw(only, 16); }
+  CHECK(!memcmp(both.buf, only.buf, sizeof both.buf));
+  t.level(Icon::Sun, 3, 0, 10); for (int i = 0; i < 400; i++) t.draw(both, 16);
+  both.clear(); t.draw(both, 16); CHECK(lit(both) == 0);
+}
+namespace { int asked; void yes(Shell&) { asked++; } void again(Shell& s) { asked++; s.ask("B", "Really?", "No", "Yes", yes); } }
+TEST(ask_no, "when a question is answered with OK straight away or with Back, nothing runs, the question closes and the screen below stays") {
+  for (int back = 0; back < 2; back++) {
+    asked = 0; Probe a, b; Shell s(a); s.push(b); s.ask("Wi-Fi", "Turn it off?", "No", "Yes", yes); CHECK(s.asking());
+    const int before = b.inputs; idle(s, 1000); CHECK(s.asking() && b.inputs == before && lit(s.c) > 0);
+    press(s, !back, back); CHECK(!s.asking() && asked == 0 && s.depth() == 1 && b.inputs == before);
+  }
+}
+TEST(ask_yes, "when the second answer is chosen, the function runs once, and Back does not run it even while that answer is selected") {
+  Probe p; Shell s(p); asked = 0;
+  auto step = [&](int d) { s.keys.step = d; s.frame(16); s.keys.swallow(); };
+  s.ask("Wi-Fi", "Turn it off?", "No", "Yes", yes); step(1); press(s, true, false); CHECK(asked == 1 && !s.asking());
+  s.ask("Wi-Fi", "Turn it off?", "No", "Yes", yes); step(-1); press(s, false, true); CHECK(asked == 1 && !s.asking());
+  s.ask("Wi-Fi", "Turn it off?", "No", "Yes", yes); step(1); step(1); press(s, true, false); CHECK(asked == 1 && !s.asking());
+  s.ask("Wi-Fi", "Turn it off?", "No", "Yes", nullptr); step(1); press(s, true, false); CHECK(!s.asking());
+  s.ask("A", "Sure?", "No", "Yes", again); step(1); press(s, true, false); CHECK(asked == 2 && s.asking());
+  press(s, true, false); CHECK(asked == 2 && !s.asking());
+}
+TEST(ask_interrupted, "when an alert or the burn-in guard comes over a question, the press that ends it does not answer, and the question is still there") {
+  Probe p; Shell s(p); s.dimMs = 1000; s.guardMs = 2000; asked = 0;
+  s.ask("Wi-Fi", "Turn it off?", "No", "Yes", yes); s.alert("Hot"); press(s, true, false); CHECK(!s.alerting() && s.asking());
+  idle(s, 2500); CHECK(s.power() == Power::Guard); press(s, true, false); CHECK(s.power() == Power::Active && s.asking() && asked == 0);
+  idle(s, 500); press(s, true, false); CHECK(!s.asking() && asked == 0);
+}
+TEST(newer_parts_clip, "when the caller has set a clip, a dialog, a countdown and a level draw only inside it and leave it as it was") {
+  const char* a[] = {"No", "Yes"};
+  for (int id = 0; id < 3; id++) {
+    Canvas c; c.clip(40, 25, 30, 30); Toast t;
+    if (id == 0) dialog(c, "A question that is long enough to need three lines on this panel, no less", a, 2, 1); else if (id == 1) countdown(c, 3675, 7200, true);
+    else { t.level(Icon::Sun, 5, 0, 10); for (int i = 0; i < 60; i++) t.draw(c, 16); }
+    CHECK(lit(c) > 0 && lit(c) == litIn(c, 40, 25, 70, 55)); const Canvas::Clip k = c.getClip(); CHECK(k.x0 == 40 && k.y0 == 25 && k.x1 == 70 && k.y1 == 55);
+  }
+}
 }
 
 int main(int argc, char** argv) {

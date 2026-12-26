@@ -28,6 +28,16 @@ void Shell::alert(const char* t, const char* l, Icon i) {
   alertTitle_ = t; alertLine_ = l; alertIcon_ = i; alertMs_ = 0; idle_ = 0;
   if (cue) cue(Cue::Alert);
 }
+void Shell::ask(const char* title, const char* text, const char* no, const char* yes, void (*run)(Shell&)) {
+  askTitle_ = title; askText_ = text; answers_[0] = no; answers_[1] = yes; askRun_ = run; answer_ = 0; idle_ = 0;
+}
+void Shell::answer() {
+  if (keys.step) answer_ = (answer_ + keys.step) & 1;
+  if (!keys.ok && !keys.back) return;
+  askText_ = nullptr;
+  if (!keys.back && answer_ && askRun_) askRun_(*this);
+}
+void Shell::level(Icon i, int v, int lo, int hi, const char* unit, uint8_t dec) { toast_.level(i, v, lo, hi, unit, dec); }
 Power Shell::power() const {
   if (alertTitle_) return Power::Active;
   if (offMs && idle_ >= offMs) return Power::Off;
@@ -50,12 +60,12 @@ void Shell::frame(float d) {
   if (cue) { if (keys.step) cue(Cue::Move); if (keys.ok) cue(Cue::Ok); if (keys.back) cue(Cue::Back); }
   const Power p = power();
   if (alertTitle_) { alertMs_ += d; if (keys.ok || keys.back) alertTitle_ = nullptr; }
-  else if (p < Power::Guard) top().input(*this);
+  else if (p < Power::Guard) { if (askText_) answer(); else top().input(*this); }
   c.clear(); c.unclip();
   if (alertTitle_) { alarm(c, alertIcon_, alertTitle_, alertLine_, alertMs_); return; }
   if (p == Power::Off) return;
   if (p == Power::Guard) { stack_[0]->guard(*this, idle_); return; }
-  top().draw(*this);
+  if (askText_) { header(c, askTitle_); dialog(c, askText_, answers_, 2, answer_); } else top().draw(*this);
   c.unclip();
   toast_.draw(c, d);
   wipe_.apply(c, d);
