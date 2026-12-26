@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.0
 - `dialog` draws a question above its answers, and `shell.ask` shows one over any screen. It starts on the answer that changes nothing, and Back means that answer too. Until now `Shell` had only an alert with one way out.
 - `Item::check` marks a row as on or off when any number of rows can be on. Two new icons, `CheckOn` and `CheckOff`.
 - `countdown` shows the time left with a bar, or a stopwatch without one. The digits keep their places as the seconds pass.
