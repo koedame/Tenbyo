@@ -775,6 +775,26 @@ TEST(checklist_window, "when there are more steps than rows, the current one is 
   Canvas before, lowest, highest; checklist(before, s, 7, -1, 0); checklist(lowest, s, 7, INT32_MIN, 0); checklist(highest, s, 7, INT32_MAX, 0);
   CHECK(marks(before, Icon::Check) == 0 && !memcmp(before.buf, lowest.buf, sizeof before.buf) && !memcmp(done.buf, highest.buf, sizeof done.buf));
 }
+TEST(spinner_shape, "when the spinner turns, it stays inside 8x8, keeps the same number of dots, and covers a ring that is the same from every side") {
+  Canvas turn, first; spinner(first, 0, 0, 0); const int dots = lit(first); int changes = 0;
+  for (int ms = -720; ms < 1440; ms += 12) {
+    Canvas a, b; spinner(a, 0, 0, ms); spinner(b, 0, 0, ms + 36);
+    CHECK(lit(a) == dots && litIn(a, 0, 0, 8, 8) == dots); changes += ms >= 0 && memcmp(a.buf, b.buf, sizeof a.buf);
+    for (int y = 0; y < 8; y++) for (int x = 0; x < 8; x++) if (a.get(x, y)) turn.px(x, y);
+  }
+  CHECK(changes == 120);
+  for (int y = 0; y < 8; y++) for (int x = 0; x < 8; x++) CHECK(turn.get(x, y) == turn.get(7 - x, y) && turn.get(x, y) == turn.get(y, x));
+}
+TEST(header_busy, "when work is going on, the header shows a turning spinner in all three themes, and no leader dots are left around it") {
+  const Theme* all[] = {&theme::link, &theme::band, &theme::quiet};
+  for (const Theme* t : all) {
+    setTheme(*t); const bool band = t == &theme::band; const int x0 = band ? 118 : 120; Status s, idle; s.busy = 100;
+    Canvas a, ring, still, plain; header(a, "Sync", s); spinner(ring, x0, 3, 100);
+    for (int y = 3; y < 11; y++) for (int x = x0 - 3; x < x0 + 8; x++) CHECK(a.get(x, y) == (ring.get(x, y) != band));
+    header(still, "Sync", idle); header(plain, "Sync"); CHECK(!memcmp(still.buf, plain.buf, sizeof still.buf));
+  }
+  setTheme(theme::link);
+}
 TEST(route_cut, "when a connection is cut, traffic moves only up to the cut, a cross marks it, and nothing moves beyond it") {
   const Icon stops[] = {Icon::Chip, Icon::Home, Icon::Cloud};
   auto moves = [&](int cut, int x0, int x1) {

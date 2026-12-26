@@ -232,8 +232,9 @@ void header(Canvas& c, const char* title, const char* status, Icon ic) {
   if (T.head == Theme::Head::Rule) c.rect(0, 14, Width, 1);
 }
 
-// Draws battery, signal and text from the right; returns the x where they start.
+// Draws the spinner, battery, signal and text from the right; returns the x where they start.
 static int status(Canvas& c, const Status& s, int r, Ink k) {
+  if (s.busy >= 0) { r -= 8; spinner(c, r, 3, s.busy, k); r -= 3; }
   if (s.battery >= 0) { r -= 13; battery(c, r, 3, s.battery, s.charging, k); r -= 3; }
   if (s.signal >= 0) { r -= 9; signal(c, r, 3, s.signal, k); r -= 3; }
   if (s.text) r = c.textR(r - 1, 2, s.text, font::body, k) - 1;
@@ -474,11 +475,12 @@ void Carousel::draw(Canvas& c, const Item* it, int n, float dt) {
 }
 
 void spinner(Canvas& c, int x, int y, float ms, Ink k) {
-  static const uint8_t p[8][2] = {{3, 0}, {6, 1}, {6, 3}, {6, 6}, {3, 6}, {0, 6}, {0, 3}, {0, 1}};
-  int h = (int)(ms / 90) & 7;
-  for (int i = 0; i < 8; i++) {
-    int age = (h - i) & 7;
-    if (age < 3) c.rect(x + p[i][0], y + p[i][1], 2, 2, k); else c.px(x + p[i][0], y + p[i][1], k);
+  static const uint8_t ring[20][2] = {{4, 0}, {5, 0}, {6, 1}, {7, 2}, {7, 3}, {7, 4}, {7, 5}, {6, 6}, {5, 7}, {4, 7},
+                                      {3, 7}, {2, 7}, {1, 6}, {0, 5}, {0, 4}, {0, 3}, {0, 2}, {1, 1}, {2, 0}, {3, 0}};
+  const int head = (int)(fmodF(ms, 720) / 36);
+  for (int i = 0; i < 14; i++) {
+    const uint8_t* p = ring[(head + 40 - i) % 20];
+    c.px(x + p[0], y + p[1], k);
   }
 }
 void busy(Canvas& c, const char* label, float ms, const char* detail) {

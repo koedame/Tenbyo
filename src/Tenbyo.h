@@ -126,11 +126,12 @@ struct Keys {
 
 // ---- Components ------------------------------------------------------------
 void header(Canvas& c, const char* title, const char* status = nullptr, Icon icon = Icon::None);
-struct Status {            // everything is optional; drawn right to left: battery, signal, text
+struct Status {            // everything is optional; drawn right to left: busy, battery, signal, text
   const char* text;
   int8_t battery;          // 0-100, -1 hides it
   int8_t signal;           // 0-4, -1 hides it
   bool charging;
+  float busy = -1;         // milliseconds since the work began turn a spinner, -1 hides it
   Status(const char* t = nullptr, int8_t b = -1, int8_t s = -1, bool ch = false) : text(t), battery(b), signal(s), charging(ch) {}
 };
 void header(Canvas& c, const char* title, const Status& s);
