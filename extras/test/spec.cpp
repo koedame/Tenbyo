@@ -960,10 +960,47 @@ TEST(countdown_paused, "when a countdown is paused, a mark appears beside digits
   }
 }
 TEST(countdown_extremes, "when the time is missing, 100 hours below zero or as large as it can be, it is written whole inside the panel") {
-  for (int32_t sec : {NoValue, -359999, -1, 0, 359999, INT32_MAX}) {
-    Canvas c; countdown(c, sec, 60); CHECK(litIn(c, 0, HeadH, Width, 50) > 0); CHECK(litIn(c, 0, HeadH, 1, 50) == 0 && litIn(c, Width - 1, HeadH, Width, 50) == 0);
+  for (int decimals = 0, unit = 1; decimals <= 2; decimals++, unit *= 10) for (int32_t sec : {NoValue, -359999 * unit, -1, 0, 359999 * unit, INT32_MAX}) {
+    Canvas c; countdown(c, sec, 60, false, BodyH, decimals); CHECK(litIn(c, 0, HeadH, Width, 50) > 0); CHECK(litIn(c, 0, HeadH, 1, 50) == 0 && litIn(c, Width - 1, HeadH, Width, 50) == 0);
   }
   Canvas none, dash; countdown(none, NoValue); countdown(dash, 0); CHECK(lit(none) > 0 && lit(none) < lit(dash));
+}
+TEST(countdown_softkeys, "when a countdown is given the rows above softkeys, the digits are whole, the bar is apart from them and the bottom row stays free") {
+  for (int32_t sec : {1500, 3600, -5}) for (int paused = 0; paused < 2; paused++) {
+    Canvas whole, alone, barred; countdown(whole, sec, 0, paused);
+    countdown(alone, sec, 0, paused, BodyH - RowH); countdown(barred, sec, 7200, paused, BodyH - RowH);
+    CHECK(lit(alone) == lit(whole) && litIn(alone, 0, Height - RowH, Width, Height) == 0);
+    CHECK(litIn(barred, 0, 0, Width, 44) == lit(whole)); CHECK(litIn(barred, 0, 44, Width, 46) == 0);
+    CHECK(litIn(barred, 0, 46, Width, 51) > 0); CHECK(litIn(barred, 0, 51, Width, Height) == 0);
+  }
+  auto bar = [](int32_t sec) { Canvas c; countdown(c, sec, 100, false, BodyH - RowH); return litIn(c, 0, 46, Width, 51); };
+  CHECK(bar(0) > 0 && bar(0) < bar(50) && bar(50) < bar(100));
+}
+TEST(countdown_rows, "when a countdown is given any number of rows, it draws only in them and leaves the clip as it was") {
+  for (int h = 0; h <= BodyH; h++) for (int32_t total : {0, 7200}) {
+    Canvas c; countdown(c, 3675, total, true, h);
+    CHECK(lit(c) == litIn(c, 0, HeadH, Width, HeadH + h)); CHECK((lit(c) > 0) == (h > 0));
+    const Canvas::Clip k = c.getClip(); CHECK(k.x0 == 0 && k.y0 == 0 && k.x1 == Width && k.y1 == Height);
+  }
+}
+TEST(countdown_bar_room, "when there are too few rows for the digits and a bar, the bar is left out instead of being drawn over them, and more than the body counts as the body") {
+  for (int h = 17; h <= BodyH; h++) {
+    Canvas whole, barred; countdown(whole, 3675, 0, false, h >= 27 && h < 31 ? 26 : h); countdown(barred, 3675, 7200, false, h);
+    if (h < 20) CHECK(!memcmp(whole.buf, barred.buf, sizeof whole.buf));
+    else { const int bar = lit(barred) - lit(whole); countdown(barred, 3675, 3675, false, h); CHECK(bar > 0 && (lit(barred) - lit(whole)) % 112 == 0); }
+  }
+  Canvas body, over; countdown(body, 75, 100); countdown(over, 75, 100, false, Height);
+  CHECK(!memcmp(body.buf, over.buf, sizeof body.buf));
+}
+TEST(countdown_decimals, "when decimals are given, that many digits follow the point, and a time just below zero keeps its sign") {
+  const struct { int32_t v; uint8_t decimals; const char* text; } cases[] = {
+    {5, 1, "00:00.5"}, {-5, 1, "-00:00.5"}, {2005, 1, "03:20.5"}, {2005, 2, "00:20.05"}, {-5, 2, "-00:00.05"}, {NoValue, 1, "--"}};
+  for (const auto& k : cases) {
+    Canvas c, want; countdown(c, k.v, 0, false, BodyH, k.decimals);
+    const bool large = textWidth(k.text, font::numL) <= Width - 20;
+    want.textC(64, large ? 26 : 31, k.text, large ? font::numL : font::numM);
+    CHECK(!memcmp(c.buf, want.buf, sizeof c.buf));
+  }
 }
 namespace {
 Canvas levelAt(int v, int lo, int hi, const char* unit = nullptr, uint8_t dec = 0) {
