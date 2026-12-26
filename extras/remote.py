@@ -98,7 +98,8 @@ class Board:
             if reply == "tb:ok":            # never repeated after a lost reply: that could press twice
                 return
             if reply != "tb:busy":
-                raise Failed(f"'{request}' was answered with {reply or 'nothing'}")
+                # repr: the line comes from the board, and control characters must not reach the terminal
+                raise Failed(f"'{request}' was answered with {'nothing' if reply is None else repr(reply)}")
             time.sleep(0.02)
         raise Failed("the board stays busy. Does the sketch call remote.frame() in every frame?")
 

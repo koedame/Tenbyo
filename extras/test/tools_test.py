@@ -385,5 +385,12 @@ class Remote(unittest.TestCase):
         with self.assertRaisesRegex(remote.Failed, "nothing"): board.until_ok("key ok 100")
         self.assertEqual(sent, ["key ok 100"])
 
+    def test_when_a_reply_holds_control_characters_the_error_shows_them_escaped(self):
+        board = remote.Board(None, 115200)
+        board.ask = lambda request: "tb:\x1b]0;x\x07"
+        with self.assertRaises(remote.Failed) as raised: board.until_ok("key ok 100")
+        self.assertTrue(str(raised.exception).isprintable(), ascii(str(raised.exception)))
+        self.assertIn("\\x1b", str(raised.exception))
+
 
 if __name__ == "__main__": unittest.main()
