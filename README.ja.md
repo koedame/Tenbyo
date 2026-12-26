@@ -110,4 +110,4 @@ Raspberry Pi OSのように `pip` が `externally-managed-environment` で止ま
 
 部品の一覧、寸法の規則、ライセンスは [README.md](README.md) と [NOTICE.md](NOTICE.md) を参照。NOTICE.md には、ここに名前を挙げたボードや規格の商標も書いてある。
 
-公式サイトの元は `extras/web` にあり、`python3 extras/web/site.py` で組み立てる。
+公式サイトの元は `extras/web` にあり、`python3 extras/web/site.py` で組み立てる（PythonのほかにNode.jsが要る）。
