@@ -71,6 +71,7 @@ to `header()` on your own screens.
   date" in the library's README. Only rebuilding needs the Python packages pillow, fonttools and brotli.
 - Use `theme::quiet` for a panel that is always on.
 - `Form` does not save anything. Write to flash in its `changed` callback.
+- `Setting::page(label, icon, screen, value)` shows `value` on the row. It is read on every draw, so keep it in a buffer that stays valid and write into it.
 - The PIN screen in `Station` is a sample, not a security feature.
 
 ## Check the result

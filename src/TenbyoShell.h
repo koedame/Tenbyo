@@ -81,6 +81,7 @@ struct Setting {
   int lo, hi, step; const char* unit; uint8_t decimals; bool secret;
   const char* const* names;
   void (*run)(Shell&); const char* warning;
+  const char* shown;                       // the value of a page row, read on every draw
 
   static Setting flag(const char* l, Icon i, bool* v);
   static Setting number(const char* l, Icon i, int* v, int lo, int hi, int step = 1, const char* unit = nullptr, uint8_t decimals = 0);
@@ -88,7 +89,7 @@ struct Setting {
   static Setting time(const char* l, Icon i, int* minutes);                       // minutes since midnight
   static Setting text(const char* l, Icon i, char* buf, int size, bool secret = false);   // size up to 65
   static Setting action(const char* l, Icon i, void (*run)(Shell&), const char* warning = nullptr);   // a warning asks for a hold
-  static Setting page(const char* l, Icon i, Screen& s);
+  static Setting page(const char* l, Icon i, Screen& s, const char* value = nullptr);
   static Setting info(const char* l, Icon i, const char* value);
 };
 // A complete settings page: the list, and the right editor for every type.
