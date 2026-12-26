@@ -30,7 +30,7 @@
  "components": {"title": "Components", "lead": "Drawn in the theme, text and panel colour you chose above.", "sample": "Sample: {}"},
  "groups": [
   ["Choose", [
-   [1, "List", "Scrolls when there are more than four rows. The right edge takes a switch, a value, a radio mark or a submenu mark.", "list.move(k.step, 7);\nlist.draw(c, items, 7, dt)"],
+   [1, "List", "Scrolls when there are more than four rows. The right edge takes a switch, a value, a radio mark or a submenu mark, and .signal(0-4) adds the signal strength.", "list.move(k.step, 7);\nlist.draw(c, items, 7, dt)"],
    [14, "Long labels", "A label that does not fit starts to scroll one second after it is selected. Built into the list.", "marquee(c, x, y, w, text, ms)"],
    [12, "Launcher", "The way in to each function, one large icon at a time.", "carousel.draw(c, items, 5, dt)"],
    [2, "Switch", "Filled when on, outlined when off. Still readable on the inverted, selected row.", "Item(\"Sound\", Icon::Bell, &on)"],
