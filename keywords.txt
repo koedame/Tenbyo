@@ -83,4 +83,15 @@ code	KEYWORD2
 dialog	KEYWORD2
 countdown	KEYWORD2
 formatAge	KEYWORD2
+Amount	KEYWORD1
+Range	KEYWORD1
+Quartiles	KEYWORD1
+pie	KEYWORD2
+hbars	KEYWORD2
+boxes	KEYWORD2
+ranges	KEYWORD2
+compare	KEYWORD2
+scatter	KEYWORD2
+heatmap	KEYWORD2
+dial	KEYWORD2
 NoValue	LITERAL1

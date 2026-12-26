@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+- Eight charts: `pie` (also a ring with a value in the middle), `hbars` (a ranking), `boxes` (box plots), `ranges` (lowest and highest), `compare` (two lines on one scale), `scatter`, `heatmap` and `dial` (a half-circle meter). They tell parts from each other by pattern, since there is no colour.
+- `Quartiles::of` works out the five values of a box plot from measurements in any order, without allocating memory. It compares every pair, so call it when the data changes, not on every frame.
+- Fixed: `trend` in a box too narrow for its numbers draws nothing. It used to cut their digits off, so the number read as another one. In a box lower than 16 px only the highest value is written.
+- If a sketch has `using namespace tenbyo;` and its own global named `pie`, `hbars`, `boxes`, `ranges`, `compare`, `scatter`, `heatmap`, `dial`, `Amount`, `Range` or `Quartiles`, rename it or write `::` in front of it.
+- Website and `list_components`: the charts have their own group, `Chart`. `Bars` and `Trend` moved there from `Show`.
+
 ## 0.6.0
 - `dialog` draws a question above its answers, and `shell.ask` shows one over any screen. It starts on the answer that changes nothing, and Back means that answer too. Until now `Shell` had only an alert with one way out.
 - `Item::check` marks a row as on or off when any number of rows can be on. Two new icons, `CheckOn` and `CheckOff`.

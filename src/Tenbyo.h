@@ -244,6 +244,22 @@ struct Reading {
 };
 void tiles(Canvas& c, const Reading* r, int n);
 
+struct Amount { const char* label; int32_t value; };
+struct Range { const char* label; int32_t lo, hi; };
+struct Quartiles {
+  const char* label;
+  int32_t lo, q1, mid, q3, hi;
+  static Quartiles of(const char* label, const int32_t* v, int n);
+};
+void pie(Canvas& c, const Amount* a, int n, const char* center = nullptr);
+void hbars(Canvas& c, const Amount* a, int n, uint8_t decimals = 0);
+void boxes(Canvas& c, int x, int y, int w, int h, const Quartiles* q, int n, uint8_t decimals = 0);
+void ranges(Canvas& c, int x, int y, int w, int h, const Range* r, int n, uint8_t decimals = 0, int sel = -1);
+void compare(Canvas& c, int x, int y, int w, int h, const int32_t* a, const int32_t* b, int n, uint8_t decimals = 0, const char* labelA = nullptr, const char* labelB = nullptr);
+void scatter(Canvas& c, int x, int y, int w, int h, const int32_t* vx, const int32_t* vy, int n, uint8_t decimalsX = 0, uint8_t decimalsY = 0);
+void heatmap(Canvas& c, int x, int y, int w, int h, const uint8_t* v, int cols, int rows);
+void dial(Canvas& c, int cx, int cy, int r, float v01, float lo01 = 0, float hi01 = 0);
+
 // ---- Setup and connection ----
 void progress(Canvas& c, const char* label, float v01, const char* detail = nullptr);
 void countdown(Canvas& c, int32_t sec, int32_t total = 0, bool paused = false);

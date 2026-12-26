@@ -50,16 +50,20 @@ void Canvas::frame(int x, int y, int w, int h, Ink k) {
   rect(x, y, w, 1, k); rect(x, y + h - 1, w, 1, k);
   rect(x, y + 1, 1, h - 2, k); rect(x + w - 1, y + 1, 1, h - 2, k);
 }
-void Canvas::line(int x0, int y0, int x1, int y1, int dash) {
+template <class F> static void walk(int x0, int y0, int x1, int y1, F at) {
   int dx = x1 > x0 ? x1 - x0 : x0 - x1, dy = y1 > y0 ? y0 - y1 : y1 - y0;
-  int sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1, e = dx + dy, n = 0;
+  int sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1, e = dx + dy;
   for (;;) {
-    if (!dash || n++ % dash == 0) px(x0, y0);
+    at(x0, y0);
     if (x0 == x1 && y0 == y1) break;
     int e2 = 2 * e;
     if (e2 >= dy) { e += dy; x0 += sx; }
     if (e2 <= dx) { e += dx; y0 += sy; }
   }
+}
+void Canvas::line(int x0, int y0, int x1, int y1, int dash) {
+  int n = 0;
+  walk(x0, y0, x1, y1, [&](int x, int y) { if (!dash || n++ % dash == 0) px(x, y); });
 }
 void Canvas::dither(int x, int y, int w, int h) {
   for (int j = y; j < y + h; j++) for (int i = x; i < x + w; i++) if (((i + j) & 1) == 0) px(i, j);
@@ -616,7 +620,7 @@ void bars(Canvas& c, int x, int y, int w, int h, const uint8_t* v, int n, int se
   }
   c.rect(x, y + h - 1, w, 1);
 }
-static float unit(float v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
+static float unit(float v) { return v > 0 ? (v > 1 ? 1 : v) : 0; }
 void gauge(Canvas& c, int x, int y, int w, float v, float lo, float hi) {
   int a = x + rnd(unit(lo) * (w - 1)), b = x + rnd(unit(hi) * (w - 1)), p = x + rnd(unit(v) * (w - 1));
   c.rect(x, y + 10, w, 1); c.rect(x, y + 7, 1, 6); c.rect(x + w - 1, y + 7, 1, 6);
@@ -667,36 +671,268 @@ static int plotY(int32_t v, int32_t lo, int32_t hi, int y, int h) {
   if (hi == lo) return y + h / 2;
   return y + h - 1 - (int)(((int64_t)v - lo) * (h - 1) / ((int64_t)hi - lo));
 }
-static void trendLine(Canvas& c, int x, int y, int w, int h, const int32_t* v, int n, int32_t lo, int32_t hi) {
-  int px = 0, py = 0; bool joined = false;
+struct Plot {
+  int x, y, w, h;
+  int32_t lo = NoValue, hi = NoValue;
+  Plot(int x_, int y_, int w_, int h_) : x(x_), y(y_), w(w_), h(h_) {}
+  void fit(int32_t v) {
+    if (v == NoValue) return;
+    if (lo == NoValue || v < lo) lo = v;
+    if (hi == NoValue || v > hi) hi = v;
+  }
+  void fit(const int32_t* v, int n) { for (int i = 0; i < n; i++) fit(v[i]); }
+  int at(int32_t v) const { return plotY(v, lo, hi, y, h); }
+  bool axis(Canvas& c, uint8_t dec) {
+    char top[14], bottom[14]; format(hi, dec, top); format(lo, dec, bottom);
+    const int line = x + imax(textWidth(top, font::small), textWidth(bottom, font::small)) + 2;
+    if (line + 4 > x + w || h < 3) return false;
+    c.textR(line - 3, y, top, font::small);
+    if (lo != hi && h >= 16) c.textR(line - 3, y + h - 8, bottom, font::small);
+    for (int j = y; j < y + h; j += 2) c.px(line, j);
+    w = x + w - 1 - (line + 2); x = line + 2; y++; h -= 2;
+    return lo != NoValue;
+  }
+};
+static void trendLine(Canvas& c, const Plot& p, const int32_t* v, int n, bool dashed = false) {
+  int px = 0, py = 0, step = 0; bool joined = false;
   for (int i = 0; i < n; i++) {
     if (v[i] == NoValue) { joined = false; continue; }
-    const int cx = x + (int)((int64_t)i * (w - 1) / imax(1, n - 1)), cy = plotY(v[i], lo, hi, y, h);
-    if (joined) c.line(px, py, cx, cy); else c.px(cx, cy);
+    const int cx = p.x + (int)((int64_t)i * (p.w - 1) / imax(1, n - 1)), cy = p.at(v[i]);
+    if (!joined) c.px(cx, cy);
+    else if (!dashed) c.line(px, py, cx, cy);
+    else { walk(px, py, cx, cy, [&](int x, int y) { if (step++ % 4 < 2) c.px(x, y); }); step--; }
     px = cx; py = cy; joined = true;
   }
-  if (joined) c.rect(px - 1, py - 1, 3, 3);
+  if (!joined) return;
+  c.rect(px - 1, py - 1, 3, 3);
+  if (dashed) c.px(px, py, Ink::Off);
 }
 void trend(Canvas& c, int x, int y, int w, int h, const int32_t* v, int n, uint8_t dec, int32_t limit) {
-  int32_t lo = NoValue, hi = NoValue;
-  for (int i = 0; i < n; i++) {
-    if (v[i] == NoValue) continue;
-    if (lo == NoValue || v[i] < lo) lo = v[i];
-    if (hi == NoValue || v[i] > hi) hi = v[i];
-  }
   const Canvas::Clip was = c.getClip();
   c.clipInside(x, y, w, h);
-  char top[14], bottom[14]; format(hi, dec, top); format(lo, dec, bottom);
-  const int axis = x + imax(textWidth(top, font::small), textWidth(bottom, font::small)) + 2;
-  c.textR(axis - 3, y, top, font::small);
-  if (lo != hi) c.textR(axis - 3, y + h - 8, bottom, font::small);
-  for (int j = y; j < y + h; j += 2) c.px(axis, j);
-  const int plotX = axis + 2, plotW = x + w - 1 - plotX;
-  if (lo != NoValue && plotW > 1 && h > 2) {
-    if (limit != NoValue && limit >= lo && limit <= hi) for (int i = plotX; i < plotX + plotW; i += 3) c.px(i, plotY(limit, lo, hi, y + 1, h - 2));
-    trendLine(c, plotX, y + 1, plotW, h - 2, v, n, lo, hi);
+  Plot p(x, y, w, h); p.fit(v, n);
+  if (p.axis(c, dec)) {
+    if (limit != NoValue && limit >= p.lo && limit <= p.hi) for (int i = p.x; i < p.x + p.w; i += 3) c.px(i, p.at(limit));
+    trendLine(c, p, v, n);
   }
   c.setClip(was);
+}
+void compare(Canvas& c, int x, int y, int w, int h, const int32_t* a, const int32_t* b, int n, uint8_t dec, const char* la, const char* lb) {
+  const Canvas::Clip was = c.getClip();
+  c.clipInside(x, y, w, h);
+  if (la || lb) {
+    const char* label[] = {la, lb};
+    for (int i = 0; i < 2; i++) {
+      const int left = x + i * w / 2;
+      const Canvas::Clip all = c.getClip(); c.clipInside(left, y, w / 2, 11);
+      for (int k = 0; k < 10; k++) if (!i || k % 4 < 2) c.px(left + 1 + k, y + 5);
+      if (label[i]) c.text(left + 14, y, label[i]);
+      c.setClip(all);
+    }
+    y += 12; h -= 12;
+  }
+  Plot p(x, y, w, h); p.fit(a, n); p.fit(b, n);
+  if (p.axis(c, dec)) { trendLine(c, p, b, n, true); trendLine(c, p, a, n); }
+  c.setClip(was);
+}
+static void groupLabel(Canvas& c, int a, int w, int y, const char* s) {
+  if (s && textWidth(s) <= w) c.text(a + (w - textWidth(s) + 1) / 2, y, s);
+}
+static bool usable(const Quartiles& q) { return q.lo != NoValue && q.lo <= q.q1 && q.q1 <= q.mid && q.mid <= q.q3 && q.q3 <= q.hi; }
+void boxes(Canvas& c, int x, int y, int w, int h, const Quartiles* q, int n, uint8_t dec) {
+  const Canvas::Clip was = c.getClip();
+  c.clipInside(x, y, w, h);
+  bool labels = false;
+  for (int i = 0; i < n; i++) labels = labels || q[i].label;
+  Plot p(x, y, w, labels ? h - 12 : h);
+  for (int i = 0; i < n; i++) if (usable(q[i])) { p.fit(q[i].lo); p.fit(q[i].hi); }
+  const bool some = p.axis(c, dec);
+  for (int i = 0; i < n; i++) {
+    const int a = p.x + i * p.w / n, slot = p.x + (i + 1) * p.w / n - a, half = imax(0, (imin(slot - 2, 13) - 1) / 2), m = a + slot / 2;
+    groupLabel(c, a, slot, y + h - 11, q[i].label);
+    if (!some || !usable(q[i])) continue;
+    const int top = p.at(q[i].hi), upper = p.at(q[i].q3), mid = p.at(q[i].mid), lower = p.at(q[i].q1), bottom = p.at(q[i].lo);
+    c.rect(m, top, 1, upper - top); c.rect(m, lower, 1, bottom - lower);
+    c.rect(m - half / 2, top, half / 2 * 2 + 1, 1); c.rect(m - half / 2, bottom, half / 2 * 2 + 1, 1);
+    c.frame(m - half, upper, half * 2 + 1, lower - upper + 1);
+    c.rect(m - half, mid, half * 2 + 1, 1);
+  }
+  c.setClip(was);
+}
+Quartiles Quartiles::of(const char* label, const int32_t* v, int n) {
+  int have = 0;
+  for (int i = 0; i < n; i++) have += v[i] != NoValue;
+  if (!have) return {label, NoValue, NoValue, NoValue, NoValue, NoValue};
+  const auto ranked = [&](int k) {
+    for (int i = 0; i < n; i++) {
+      if (v[i] == NoValue) continue;
+      int below = 0, same = 0;
+      for (int j = 0; j < n; j++) if (v[j] != NoValue) { below += v[j] < v[i]; same += v[j] == v[i]; }
+      if (below <= k && k < below + same) return v[i];
+    }
+    return NoValue;
+  };
+  const auto quarter = [&](int q) {
+    const int64_t at = (int64_t)(have - 1) * q; const int k = (int)(at / 4), rest = (int)(at % 4);
+    const int32_t a = ranked(k);
+    return rest ? (int32_t)(a + (((int64_t)ranked(k + 1) - a) * rest + 2) / 4) : a;
+  };
+  return {label, quarter(0), quarter(1), quarter(2), quarter(3), quarter(4)};
+}
+void ranges(Canvas& c, int x, int y, int w, int h, const Range* r, int n, uint8_t dec, int sel) {
+  const Canvas::Clip was = c.getClip();
+  c.clipInside(x, y, w, h);
+  bool labels = false;
+  for (int i = 0; i < n; i++) labels = labels || r[i].label;
+  Plot p(x, y, w, labels ? h - 12 : h);
+  for (int i = 0; i < n; i++) if (r[i].lo != NoValue && r[i].hi != NoValue) { p.fit(r[i].lo); p.fit(r[i].hi); }
+  const bool some = p.axis(c, dec);
+  for (int i = 0; i < n; i++) {
+    const int a = p.x + i * p.w / n, slot = p.x + (i + 1) * p.w / n - a, bw = imax(1, imin(slot - 2, 9)), left = a + (slot - bw) / 2;
+    groupLabel(c, a, slot, y + h - 11, r[i].label);
+    if (!some || r[i].lo == NoValue || r[i].hi == NoValue) continue;
+    const int a1 = p.at(r[i].hi), a2 = p.at(r[i].lo), top = imin(a1, a2), tall = imax(a1, a2) - top + 1;
+    if (sel < 0 || i == sel) c.rect(left, top, bw, tall);
+    else { c.dither(left, top, bw, tall); c.frame(left, top, bw, tall); }
+  }
+  c.setClip(was);
+}
+void scatter(Canvas& c, int x, int y, int w, int h, const int32_t* vx, const int32_t* vy, int n, uint8_t decX, uint8_t decY) {
+  const Canvas::Clip was = c.getClip();
+  c.clipInside(x, y, w, h);
+  Plot up(x, y, w, h - 9), side(0, 0, 0, 0);
+  for (int i = 0; i < n; i++) if (vx[i] != NoValue && vy[i] != NoValue) { side.fit(vx[i]); up.fit(vy[i]); }
+  if (up.axis(c, decY)) {
+    char t[14];
+    for (int i = up.x - 2; i < up.x + up.w; i += 2) c.px(i, up.y + up.h);
+    format(side.lo, decX, t); const int end = c.text(up.x, y + h - 8, t, font::small);
+    format(side.hi, decX, t);
+    if (side.lo != side.hi && x + w - textWidth(t, font::small) > end + 2) c.textR(x + w - 1, y + h - 8, t, font::small);
+    for (int i = 0; i < n; i++) {
+      if (vx[i] == NoValue || vy[i] == NoValue) continue;
+      const int px = side.lo == side.hi ? up.x + up.w / 2 : up.x + (int)(((int64_t)vx[i] - side.lo) * (up.w - 2) / ((int64_t)side.hi - side.lo));
+      c.rect(px, imax(up.y, up.at(vy[i]) - 1), 2, 2);
+    }
+  }
+  c.setClip(was);
+}
+static bool shade(int level, int i, int j) {
+  return level >= 4 || (level == 3 && !(i & j & 1)) || (level == 2 && !((i + j) & 1)) || (level == 1 && !((i | j) & 1));
+}
+void heatmap(Canvas& c, int x, int y, int w, int h, const uint8_t* v, int cols, int rows) {
+  if (cols <= 0 || rows <= 0 || cols > w || rows > h) return;
+  const Canvas::Clip was = c.getClip();
+  c.clipInside(x, y, w, h);
+  for (int r = 0; r < rows; r++) for (int k = 0; k < cols; k++) {
+    const int a = x + k * (w + 1) / cols, b = y + r * (h + 1) / rows;
+    const int cw = imax(1, x + (k + 1) * (w + 1) / cols - a - 1), ch = imax(1, y + (r + 1) * (h + 1) / rows - b - 1);
+    const int level = (v[r * cols + k] * 4 + 127) / 255;
+    if (!level) { if (cw > 2 && ch > 2) c.px(a + cw / 2, b + ch / 2); }
+    else if (cw == 1 || ch == 1) { if (level > 1) c.rect(a, b, cw, ch); }
+    else for (int j = 0; j < ch; j++) for (int i = 0; i < cw; i++) if (shade(level, i, j)) c.px(a + i, b + j);
+  }
+  c.setClip(was);
+}
+static constexpr int32_t Turn = 65536;
+static int32_t turnOf(int right, int up) {
+  const int a = right < 0 ? -right : right, b = up < 0 ? -up : up;
+  if (!a && !b) return 0;
+  const int32_t k = imin(a, b) * 4096 / imax(a, b), eighth = k * (8192 + 2848 * (4096 - k) / 4096) / 4096;
+  const int32_t t = a <= b ? eighth : Turn / 4 - eighth;
+  return right >= 0 ? (up >= 0 ? t : Turn / 2 - t) : up >= 0 ? (Turn - t) % Turn : Turn / 2 + t;
+}
+static bool sliceTone(int k, int i, int j) { return k == 0 || (k == 1 && !((i + j) & 1)) || (k == 2 && !((i + j) & 3)); }
+void pie(Canvas& c, const Amount* a, int n, const char* center) {
+  constexpr int Most = 4, Side = 47, Left = 0, Top = HeadH + 1;
+  if (n <= 0) return;
+  const int shown = imin(n, Most);
+  int64_t part[Most] = {}, total = 0;
+  for (int i = 0; i < n; i++) if (a[i].value > 0) { part[imin(i, Most - 1)] += a[i].value; total += a[i].value; }
+  int percent[Most] = {}, left = 100; int32_t until[Most] = {}; int64_t sum = 0;
+  for (int i = 0; i < shown && total; i++) {
+    percent[i] = (int)(part[i] * 100 / total); left -= percent[i];
+    sum += part[i]; until[i] = (int32_t)(sum * Turn / total);
+  }
+  for (; total && left > 0; left--) {
+    int most = 0; int64_t rest = -1;
+    for (int i = 0; i < shown; i++) { const int64_t r = part[i] * 100 - percent[i] * total; if (r > rest) { rest = r; most = i; } }
+    percent[most]++;
+  }
+  const int hole = center ? 23 : 0;
+  const auto inside = [&](int i, int j) {
+    const int dx = 2 * i - (Side - 1), dy = (Side - 1) - 2 * j, d = dx * dx + dy * dy;
+    return d <= Side * Side && d >= hole * hole;
+  };
+  const auto slice = [&](int i, int j) {
+    if (!inside(i, j)) return -1;
+    const int32_t t = turnOf(2 * i - (Side - 1), (Side - 1) - 2 * j);
+    int k = 0;
+    while (k < shown - 1 && (t >= until[k] || !part[k])) k++;
+    while (k > 0 && !part[k]) k--;
+    return k;
+  };
+  int8_t line[2][Side + 1];
+  const auto fill = [&](int j) { for (int i = 0; i <= Side; i++) line[j & 1][i] = (int8_t)slice(i, j); };
+  fill(0);
+  for (int j = 0; j < Side; j++) {
+    fill(j + 1);
+    const int8_t* const now = line[j & 1]; const int8_t* const next = line[~j & 1];
+    for (int i = 0; i < Side; i++) {
+      const int k = now[i], r = now[i + 1], b = next[i];
+      if (k < 0) continue;
+      const bool edge = r < 0 || b < 0 || !inside(i - 1, j) || !inside(i, j - 1);
+      const bool seam = total && ((r >= 0 && r != k) || (b >= 0 && b != k));
+      if (edge || (!seam && total && sliceTone(k, i, j))) c.px(Left + i, Top + j);
+    }
+  }
+  if (center && textWidth(center) <= hole) c.textC(Left + Side / 2 + 1, Top + Side / 2 - 5, center);
+  for (int i = 0; i < shown; i++) {
+    const int y = HeadH + i * RowH, x = Left + Side + 4;
+    for (int j = 0; j < 8; j++) for (int k = 0; k < 8; k++) if (j % 7 == 0 || k % 7 == 0 || sliceTone(i, k, j)) c.px(x + k, y + 2 + j);
+    char t[14]; append(format(total ? percent[i] : NoValue, 0, t), "%");
+    const int end = c.textR(Width - 1, y + 1, t);
+    char more[14] = "+"; const bool folded = i == Most - 1 && n > Most;
+    if (folded) format(n - Most + 1, 0, more + 1);
+    const char* label = folded ? more : a[i].label;
+    const Canvas::Clip was = c.getClip(); c.clipInside(x + 11, y, end - 2 - (x + 11), RowH);
+    if (label) c.text(x + 11, y + 1, label);
+    c.setClip(was);
+  }
+}
+void hbars(Canvas& c, const Amount* a, int n, uint8_t dec) {
+  n = imin(n, BodyH / RowH);
+  int labels = 0, values = 0; int32_t most = 0; char t[14];
+  for (int i = 0; i < n; i++) {
+    if (a[i].label) labels = imax(labels, textWidth(a[i].label));
+    format(a[i].value, dec, t); values = imax(values, textWidth(t)); most = imax(most, a[i].value);
+  }
+  const int x = 1 + imin(labels, 52) + 2, room = Width - 1 - values - 3 - x;
+  for (int i = 0; i < n; i++) {
+    const int y = HeadH + i * RowH;
+    format(a[i].value, dec, t); c.textR(Width - 1, y + 1, t);
+    const Canvas::Clip was = c.getClip(); c.clipInside(0, y, x - 2, RowH);
+    if (a[i].label) c.text(1, y + 1, a[i].label);
+    c.setClip(was);
+    c.rect(x, y, 1, RowH);
+    if (a[i].value > 0 && room > 0) c.rect(x + 1, y + 2, imax(1, (int)((int64_t)a[i].value * room / most)), 8);
+  }
+}
+static float halfWave(float t) { const float k = t * (1 - t); return 16 * k / (5 - 4 * k); }
+void dial(Canvas& c, int cx, int cy, int r, float v, float lo, float hi) {
+  if (r < 8) return;
+  const bool known = v == v;
+  r = imin(r, Width); v = unit(v); lo = unit(lo); hi = unit(hi);
+  const int32_t from = (int32_t)(lo * (Turn / 2)), to = (int32_t)(hi * (Turn / 2));
+  for (int up = 0; up <= r; up++) for (int right = -r; right <= r; right++) {
+    const int d = right * right + up * up;
+    if (d > r * r + r || d <= (r - 6) * (r - 6) + r - 6) continue;
+    const int32_t t = (turnOf(right, up) + Turn / 4) % Turn;
+    if (d > r * r - r || (hi > lo && t >= from && t <= to)) c.px(cx + right, cy - up);
+  }
+  const float up = halfWave(v), right = v < .5f ? -halfWave(v + .5f) : halfWave(v - .5f);
+  const int reach = imax(0, r - 9), tx = cx + rnd(right * reach), ty = cy - rnd(up * reach);
+  if (known) for (int k = -1; k <= 1; k++) c.line(cx + k, cy, tx, ty);
+  c.rect(cx - 3, cy - 1, 7, 2); c.rect(cx - 2, cy - 2, 5, 1);
 }
 static void tile(Canvas& c, int x, int y, int w, int h, const Reading& r, bool stacked) {
   const Canvas::Clip was = c.getClip();

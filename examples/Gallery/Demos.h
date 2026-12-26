@@ -9,7 +9,7 @@ using namespace tenbyo;
 
 class Demos {
  public:
-  static constexpr int COUNT = 40;
+  static constexpr int COUNT = 48;
   bool japanese = false;                   // needs an extra font, see extras/mkfont.py
 
   void draw(Canvas& c, int id, float t, float dt) {   // t: ms since the demo started
@@ -265,13 +265,89 @@ class Demos {
         toast_.draw(c, dt);
         break;
       }
+      case 40: {
+        const bool ring = (int)(t / 3000) & 1;
+        const Amount a[] = {{T("Heat", "暖房"), 52}, {T("Water", "給湯"), 27}, {T("Light", "照明"), 13}, {T("Other", "他"), 8}};
+        header(c, T("Use by type", "電力の内訳"), ring ? nullptr : "8.4kWh");
+        pie(c, a, 4, ring ? "8.4" : nullptr);
+        break;
+      }
+      case 41: {
+        static const int8_t shift[] = {0, 12, -8, 20, 34, 9, -14};
+        int32_t v[24];
+        for (int d = 0; d < 7 && !spread_[6].label; d++) {
+          for (int i = 0; i < 24; i++) v[i] = 214 + shift[d] + (int32_t)((18 + 3 * d) * sinf(i * .26f + d) + 9 * sinf(i * 2.1f + d * d));
+          spread_[d] = Quartiles::of(day(d), v, 24);
+        }
+        for (int d = 0; d < 7; d++) spread_[d].label = day(d);
+        header(c, T("Spread by day", "日ごとのばらつき"), "℃");
+        boxes(c, 0, 17, 128, 47, spread_, 7, 1);
+        break;
+      }
+      case 42: {
+        const int k = (int)(t / 1600) % 3;
+        const Amount a[] = {{T("Living", "居間"), 412 + 9 * k}, {T("Kitchen", "台所"), 286 - 12 * k}, {T("Office", "書斎"), 143 + 21 * k}, {T("Hall", "廊下"), 18}};
+        header(c, T("Power by room", "部屋別の電力"), "W");
+        hbars(c, a, 4);
+        break;
+      }
+      case 43: {
+        static const int16_t lo[] = {31, 44, 52, 28, -12, -25, 8}, hi[] = {112, 138, 151, 97, 64, 48, 89};
+        Range r[7]; const int sel = (int)(t / 1100) % 7;
+        for (int d = 0; d < 7; d++) r[d] = {day(d), lo[d], hi[d]};
+        char s[30]; append(format(hi[sel], 1, append(format(lo[sel], 1, s), "/")), "℃");
+        header(c, T("Low/high", "最低/最高"), s);
+        ranges(c, 0, 17, 128, 47, r, 7, 1, sel);
+        break;
+      }
+      case 44: {
+        int32_t in[48], out[48];
+        for (int i = 0; i < 48; i++) {
+          const float x = t / 1800 + i * .13f;
+          in[i] = (int32_t)(221 + 12 * sinf(x) + 4 * sinf(x * 3.1f)); out[i] = (int32_t)(134 + 58 * sinf(x - .7f));
+        }
+        header(c, T("Temperature", "気温"), "℃");
+        compare(c, 0, 17, 128, 47, in, out, 48, 1, T("Indoor", "室内"), T("Outdoor", "室外"));
+        break;
+      }
+      case 45: {
+        int32_t x[40], y[40]; const int n = 1 + (int)(t / 120) % 60;
+        for (int i = 0; i < 40; i++) { x[i] = 180 + (i * 37) % 140; y[i] = 72 - (x[i] - 180) / 4 + (int32_t)(7 * sinf(i * 2.4f)); }
+        header(c, T("℃ and %", "温度と湿度"), T("40 points", "40点"));
+        scatter(c, 0, 17, 128, 47, x, y, n < 40 ? n : 40, 1);
+        break;
+      }
+      case 46: {
+        uint8_t v[7 * 24];
+        for (int d = 0; d < 7; d++) for (int h = 0; h < 24; h++) {
+          const float morning = expf(-(h - 7.5f) * (h - 7.5f) / 5), evening = expf(-(h - 19.f) * (h - 19.f) / 9), noon = d > 4 ? expf(-(h - 13.f) * (h - 13.f) / 12) : 0;
+          const float sum = .75f * morning * (d > 4 ? .3f : 1) + evening + .7f * noon;
+          v[d * 24 + h] = (uint8_t)(255 * (sum > 1 ? 1 : sum));
+        }
+        header(c, T("Use by hour", "時間帯別の利用"), "0-24");
+        for (int d = 0; d < 7; d += 2) c.text(0, 16 + d * 6 + (d == 6), day(d));
+        heatmap(c, 17, 18, 111, 45, v, 24, 7);
+        break;
+      }
+      case 47: {
+        const float v = .5f + .42f * sinf(t / 1500);
+        header(c, T("Load", "負荷"));
+        dial(c, 44, 62, 43, v, .8f, 1);
+        readout(c, 92, 40, (int32_t)(v * 100), "%", font::numM);
+        break;
+      }
     }
   }
 
  private:
   const char* T(const char* en, const char* ja) const { return japanese ? ja : en; }
+  const char* day(int d) const {
+    static const char* const en[] = {"M", "T", "W", "T", "F", "S", "S"};
+    static const char* const ja[] = {"月", "火", "水", "木", "金", "土", "日"};
+    return japanese ? ja[d] : en[d];
+  }
   static float tri(float t, float p) { float a = fmodf(t, p) / p; return a < .5f ? a * 2 : 2 - a * 2; }
-  List list_, sw_, checks_; Hold hold_; Toast toast_;
+  List list_, sw_, checks_; Hold hold_; Toast toast_; Quartiles spread_[7] = {};
   Carousel home_; List long_; Message msg_; Log log_; FieldEntry fields_; Field f_[4]; TextEntry text_; QR qr_; char buf_[17];
   int msgStep_ = 0, logStep_ = -1, kind_ = -1, n_ = 0, textStep_ = -1, left_ = 0; float tick_ = 0, tick2_ = 0;
   float ruler_ = 180; int toastN_ = -1, levelN_ = -1; bool a_ = false, b_ = false;
