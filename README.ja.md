@@ -140,6 +140,36 @@ g++ -std=c++17 -ITenbyo/src Tenbyo/src/*.cpp preview.cpp -o preview
 - 画面のコードでは、Arduino、ESP-IDF、Linuxの関数を呼ばない。ピンやセンサーはスケッチで読み、値を画面に渡す
 - [追加のフォント](#日本語を使う)を使うときは、`mkfont.py` に画面のヘッダーも指定する。ここでも `ExtraFont.h` を読み込んで `useExtraFont()` を呼ぶ
 
+## 実機の画面を画像にする
+
+測った電池の残量、スキャンの結果、スリープから復帰したあとの表示など、基板の上にしか無い画面がある。そうした画面もPCからPNGファイルに保存でき、ボタンを押してたどることもできる。
+
+`RemoteScreen` の例を書き込むか、`TenbyoRemote.h` の `Remote` を自分のスケッチに足す。
+
+```cpp
+Remote remote;
+void reply(const char* s) { Serial.print(s); }
+
+// loop() の中。setup() では Serial.begin(115200) を呼ぶ
+while (Serial.available()) remote.feed(Serial.read(), c, reply);   // Shell を使うときは shell.c
+remote.frame(dt);                                                  // ボタンを読む前に呼ぶ
+keys.buttons(pressed(PIN_UP) || remote.up, pressed(PIN_DOWN) || remote.down, pressed(PIN_OK) || remote.ok, dt);
+```
+
+PCで次を実行する。手順は左から順に行う。
+
+```sh
+pip install pyserial
+python3 Tenbyo/extras/remote.py /dev/ttyUSB0 settings.png down ok up volume.png
+```
+
+- 手順に書けるのは、`.png` で終わるファイル名、ボタン(`up`、`down`、`ok`、`back`)、ロータリーエンコーダーを回す `turn:1`、ミリ秒で待つ `wait:2000`。`ok:700` はボタンを700ミリ秒押し続ける
+- 4ボタンなら `remote.back` も足す。ロータリーエンコーダーは `enc.take() + remote.turn` と `pressed(PIN_SW) || remote.ok`、1ボタンは `pressed(PIN) || remote.ok` を渡す。1ボタンでは `ok,ok` がダブルタップになる
+- PNGの形式は `savePNG` と同じで、`--scale` も同じように指定できる
+- `Remote` はシリアルポートを直接使わない。受け取ったバイトを `feed` に渡すと、返事を自分の関数に渡してくるので、ESP-IDFやLinuxでも同じように使える。`tb ` で始まらない行は、自分のコマンドに使える
+- ポートを開くと再起動する基板があるので、手順は1回のコマンドにまとめて渡す。押したあとにスケッチが10秒を超えて止まるときは、その後ろに `wait:` を入れる。焼き付き防止の表示に切り替わったあとの最初の1回は、実物のボタンと同じく画面を起こすだけになる
+- そのポートに書ける人は、ボタンを押して、表示されたパスワードを含む画面を読める。それが困るファームには `Remote` を入れない
+
 ## 日本語を使う
 
 内蔵フォントは欧文のみ。日本語は、スケッチで使った文字だけを抜き出して追加する。

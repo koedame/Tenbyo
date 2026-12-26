@@ -283,6 +283,36 @@ g++ -std=c++17 -ITenbyo/src Tenbyo/src/*.cpp preview.cpp -o preview
 - The screen code must not call Arduino, ESP-IDF or Linux functions. Read pins and sensors in the sketch and hand the values to the screens.
 - With an [extra font](#japanese-and-other-scripts), give `mkfont.py` the header with your screens as well, then include `ExtraFont.h` and call `useExtraFont()` here too.
 
+## Take screenshots of a running board
+
+Some screens only exist on the board: a measured battery, the result of a scan, what you see after waking up. A PC can save those as PNG files too, and press the buttons to get to them.
+
+Upload the `RemoteScreen` example, or add `Remote` from `TenbyoRemote.h` to your sketch:
+
+```cpp
+Remote remote;
+void reply(const char* s) { Serial.print(s); }
+
+// in loop(), after Serial.begin(115200) in setup()
+while (Serial.available()) remote.feed(Serial.read(), c, reply);   // with Shell: shell.c
+remote.frame(dt);                                                  // before reading the buttons
+keys.buttons(pressed(PIN_UP) || remote.up, pressed(PIN_DOWN) || remote.down, pressed(PIN_OK) || remote.ok, dt);
+```
+
+Then run on the PC. The steps are done from left to right:
+
+```sh
+pip install pyserial
+python3 Tenbyo/extras/remote.py /dev/ttyUSB0 settings.png down ok up volume.png
+```
+
+- A step is a name ending in `.png`, a button (`up`, `down`, `ok`, `back`), `turn:1` for a rotary encoder, or `wait:2000` in milliseconds. `ok:700` holds the button for 700 ms.
+- With four buttons add `remote.back`, with a rotary encoder pass `enc.take() + remote.turn` and `pressed(PIN_SW) || remote.ok`, with one button pass `pressed(PIN) || remote.ok`. With one button, `ok,ok` is a double tap.
+- The PNG has the same form as the one from `savePNG`, and `--scale` works the same way.
+- `Remote` does not touch a serial port: give `feed` each byte you receive and it gives your function the reply. It works the same on ESP-IDF or Linux. Lines that do not start with `tb ` are left for your own commands.
+- Opening the port restarts some boards, so give all the steps in one command. If the sketch stops for more than 10 seconds after a press, put a `wait:` step after it. If a screen has dimmed to its burn-in guard, the first press only wakes it, as with a real button.
+- Anyone who can write to that port can press the buttons and read the screen, including passwords shown on it. Leave `Remote` out of firmware where that matters.
+
 ## Japanese and other scripts
 
 ![Screens with Japanese text](extras/images/japanese.png)
