@@ -2,6 +2,9 @@
 
 ## Unreleased
 - `savePNG` in `TenbyoPNG.h` writes a `Canvas` to a PNG file on a PC, so you can look at your own screens without a board. The README shows how to feed key presses and save each screen.
+- The extra font no longer goes stale unnoticed. `extras/mkfont.py --check` fails when the header lacks a character of your sources, and `--if-stale` rebuilds it only then. Neither needs pillow, fonttools or brotli while the header is up to date.
+- The build can do it: `extras/pio_font.py` for PlatformIO (Arduino and ESP-IDF) and the CMake function `tenbyo_extra_font()` for ESP-IDF. See "Keep the font up to date" in the README.
+- A header now notes the characters that are in no font, so that they do not count as missing. A header made by 0.7.0 or earlier from such characters is reported as out of date until it has been rebuilt once.
 
 ## 0.7.0
 - Eight charts: `pie` (also a ring with a value in the middle), `hbars` (a ranking), `boxes` (box plots), `ranges` (lowest and highest), `compare` (two lines on one scale), `scatter`, `heatmap` and `dial` (a half-circle meter). They tell parts from each other by pattern, since there is no colour.

@@ -18,6 +18,11 @@ jobs:
         with:
           persist-credentials: false
       - run: sh extras/test/run.sh
+      - name: The fonts in the repository hold every character of their sources
+        run: |
+          python3 extras/mkfont.py --check -o examples/HotPlate/ExtraFont.h examples/HotPlate/App.h
+          python3 extras/mkfont.py --check -o examples/Station/ExtraFont.h examples/Station/App.h
+          python3 extras/mkfont.py --check -o extras/web/WebFont.h examples/HotPlate/App.h examples/Gallery/Demos.h examples/Station/App.h
       - name: Every file carries the same version
         run: python3 extras/test/versions.py
       - name: Test the font and image tools and the site builder
@@ -26,6 +31,11 @@ jobs:
           "$RUNNER_TEMP/tools/bin/pip" install -r extras/test/requirements.txt
           "$RUNNER_TEMP/tools/bin/python" extras/test/tools_test.py
           python3 extras/test/site_test.py
+      - name: PlatformIO keeps the extra font up to date
+        run: |
+          python3 -m venv "$RUNNER_TEMP/pio"
+          "$RUNNER_TEMP/pio/bin/pip" install platformio==6.2.0
+          sh extras/test/pio-font.sh "$RUNNER_TEMP/pio/bin"
       - name: Build the website and compile the sketches it offers
         run: |
           python3 extras/web/site.py
@@ -72,6 +82,11 @@ jobs:
           . "$IDF_PATH/export.sh"
           idf.py set-target ${{ matrix.target }}
           idf.py build
+      - name: The build keeps the extra font up to date
+        shell: bash
+        run: |
+          . "$IDF_PATH/export.sh"
+          sh extras/test/idf-font.sh ${{ matrix.target }}
   lint:
     runs-on: ubuntu-latest
     timeout-minutes: 10

@@ -298,7 +298,38 @@ The tool reads only the files you name. If some text is in your own headers, nam
 
 If `pip` stops with `externally-managed-environment`, as it does on Raspberry Pi OS, run `python3 -m venv .venv && . .venv/bin/activate` first and then the two commands above.
 
-Then `#include "ExtraFont.h"` and call `useExtraFont();` in `setup()`. Run the tool again after changing text. A missing character is drawn as an empty box. Right-to-left and combining scripts are not supported.
+Then `#include "ExtraFont.h"` and call `useExtraFont();` in `setup()`. A missing character is drawn as an empty box, so the header has to be rebuilt after changing text: by the build, or by a check that stops it. Right-to-left and combining scripts are not supported.
+
+### Keep the font up to date
+
+Commit `ExtraFont.h`. While it holds every character of your sources, everything below needs Python only. The three packages are needed to rebuild it; without them a build that needs a new character stops and prints the `pip install` command for the Python it uses.
+
+**PlatformIO** (Arduino or ESP-IDF). Add to `platformio.ini`, with the path to wherever Tenbyo is (here a copy in `components/`; a library installed with `lib_deps` is in `.pio/libdeps/<environment>/Tenbyo`):
+
+```ini
+extra_scripts = pre:components/Tenbyo/extras/pio_font.py
+custom_tenbyo_font = src/ExtraFont.h
+custom_tenbyo_sources = src/*.cpp src/*.h
+; custom_tenbyo_small_kanji = yes
+```
+
+Each build first rebuilds the header if it lacks a character.
+
+**ESP-IDF** (`idf.py`). Add to `main/CMakeLists.txt`, after `idf_component_register()`:
+
+```cmake
+tenbyo_extra_font(ExtraFont.h main.cpp screens.cpp)   # add SMALL_KANJI for 8px kanji
+```
+
+When one of these files changes, the build configures the project again and rebuilds the header if it lacks a character.
+
+**Arduino IDE, Make, CI.** The IDE cannot run a tool before it builds. `--check` writes nothing and fails, naming the characters, when the header lacks one:
+
+```sh
+python3 extras/mkfont.py --check -o MySketch/ExtraFont.h MySketch/MySketch.ino
+```
+
+`--if-stale` in the same place rebuilds the header only then, for use in your own build scripts.
 
 ## Requirements
 

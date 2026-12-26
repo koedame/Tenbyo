@@ -61,8 +61,10 @@ settings table.
 - Strings given to `toast()`, `alert()` and `ask()` must stay valid while they are shown.
 - The built-in font covers Latin-1. For other scripts run
   `python3 extras/mkfont.py -o MySketch/ExtraFont.h MySketch/MySketch.ino`, naming your own headers with text after
-  the sketch, include `ExtraFont.h`, and call `useExtraFont()` in `setup()`. Run it again whenever the text changes. An empty box on the panel means a missing
-  character. The tool needs the Python packages pillow, fonttools and brotli.
+  the sketch, include `ExtraFont.h`, and call `useExtraFont()` in `setup()`. An empty box on the panel means a
+  missing character. After changing text, run the same command with `--check` (fails if a character is missing) or
+  `--if-stale` (rebuilds only then). In a PlatformIO or ESP-IDF project, let the build do it: see "Keep the font up to
+  date" in the library's README. Only rebuilding needs the Python packages pillow, fonttools and brotli.
 - Use `theme::quiet` for a panel that is always on.
 - `Form` does not save anything. Write to flash in its `changed` callback.
 - The PIN screen in `Station` is a sample, not a security feature.

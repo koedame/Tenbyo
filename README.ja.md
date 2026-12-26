@@ -153,7 +153,38 @@ python3 extras/mkfont.py -o MySketch/ExtraFont.h MySketch/MySketch.ino
 
 Raspberry Pi OSのように `pip` が `externally-managed-environment` で止まる環境では、先に `python3 -m venv .venv && . .venv/bin/activate` を実行してから、上の2行を実行する。
 
-スケッチで `#include "ExtraFont.h"` し、`setup()` で `useExtraFont();` を呼ぶ。文言を変えたら再実行する。未収録の文字は四角の枠になる。漢字は8pxでは判読できないため、10pxだけを生成する。
+スケッチで `#include "ExtraFont.h"` し、`setup()` で `useExtraFont();` を呼ぶ。未収録の文字は四角の枠になるので、文言を変えたら作り直す必要がある。下の方法で、ビルドに作り直させるか、検査で止められる。漢字は8pxでは判読できないため、10pxだけを生成する。
+
+### フォントを作り直し忘れないようにする
+
+`ExtraFont.h` はリポジトリに入れる。ソースの文字が全部そろっている間は、下の仕組みはPythonだけで動く。3つのパッケージが要るのは作り直すときだけで、入っていない環境で新しい文字が必要になると、ビルドが止まって、使っているPython向けの `pip install` のコマンドが出る。
+
+**PlatformIO**(Arduino・ESP-IDFの両方)。`platformio.ini` に足す。パスはTenbyoを置いた場所に合わせる(下は `components/` に置いた場合。`lib_deps` で入れたライブラリは `.pio/libdeps/<環境名>/Tenbyo` にある)。
+
+```ini
+extra_scripts = pre:components/Tenbyo/extras/pio_font.py
+custom_tenbyo_font = src/ExtraFont.h
+custom_tenbyo_sources = src/*.cpp src/*.h
+; custom_tenbyo_small_kanji = yes
+```
+
+ビルドのたびに、文字が足りなければ先に作り直す。
+
+**ESP-IDF**(`idf.py`)。`main/CMakeLists.txt` の `idf_component_register()` のあとに足す。
+
+```cmake
+tenbyo_extra_font(ExtraFont.h main.cpp screens.cpp)   # 漢字を8pxにも入れるなら SMALL_KANJI を足す
+```
+
+指定したファイルが変わると、ビルドがプロジェクトを構成し直し、文字が足りなければ作り直す。
+
+**Arduino IDE・Make・CI**。Arduino IDEはビルドの前に道具を動かせない。`--check` は何も書かず、足りない文字があれば名前を出して失敗する。
+
+```sh
+python3 extras/mkfont.py --check -o MySketch/ExtraFont.h MySketch/MySketch.ino
+```
+
+同じ所を `--if-stale` にすると、足りないときだけ作り直す。自分のビルドのスクリプトに使う。
 
 ## 必要な資源
 
