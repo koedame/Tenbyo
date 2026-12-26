@@ -248,7 +248,7 @@ class InfoList {
 };
 
 // ---- Measurements ----
-void bars(Canvas& c, int x, int y, int w, int h, const uint8_t* v, int n, int sel = -1);   // v: 0-255
+void bars(Canvas& c, int x, int y, int w, int h, const uint8_t* v, int n, int sel = -1, const uint8_t* peak = nullptr);   // v, peak: 0-255
 void gauge(Canvas& c, int x, int y, int w, float v01, float lo01, float hi01);     // 13px, target zone
 void balance(Canvas& c, int x, int y, int w, float v);                             // 8px, -1.0 to 1.0
 void battery(Canvas& c, int x, int y, int percent, bool charging = false, Ink k = Ink::On);  // 13x8

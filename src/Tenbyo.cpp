@@ -644,12 +644,14 @@ void InfoList::draw(Canvas& c, Row (*at)(int, const void*), const void* ctx, int
   c.setClip(was);
 }
 
-void bars(Canvas& c, int x, int y, int w, int h, const uint8_t* v, int n, int sel) {
+void bars(Canvas& c, int x, int y, int w, int h, const uint8_t* v, int n, int sel, const uint8_t* peak) {
   if (n <= 0) return;
   for (int i = 0; i < n; i++) {
     int a = x + i * (w + 1) / n, bw = imax(1, x + (i + 1) * (w + 1) / n - a - 1), bh = v[i] * (h - 1) / 255;
     if (sel < 0 || i == sel) c.rect(a, y + h - 1 - bh, bw, bh);
     else { c.dither(a, y + h - 1 - bh, bw, bh); if (bh) c.rect(a, y + h - 1 - bh, bw, 1); }
+    const int ph = peak ? peak[i] * (h - 1) / 255 : 0;
+    if (ph > bh) c.rect(a, y + h - 1 - ph, bw, 1);
   }
   c.rect(x, y + h - 1, w, 1);
 }

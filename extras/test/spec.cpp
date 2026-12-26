@@ -1160,6 +1160,22 @@ TEST(pie_nothing, "when the amounts are zero, negative or missing, they take no 
   pie(h, huge, 4, "all"); CHECK(litIn(h, 24, HeadH + 2, 40, HeadH + 10) > 60);
   Canvas e; pie(e, none, 0); CHECK(lit(e) == 0);
 }
+TEST(bars_peak, "when bars are given the largest value of each, a line as wide as the bar stands at that height, also above a bar that is not selected, and the rest is drawn as without it") {
+  const uint8_t v[] = {0, 100, 200}, top[] = {255, 180, 210};
+  for (int sel = -1; sel < 3; sel++) {
+    Canvas plain, c, want; bars(plain, 1, 20, 126, 43, v, 3, sel); bars(c, 1, 20, 126, 43, v, 3, sel, top);
+    bars(want, 1, 20, 126, 43, v, 3, sel);
+    for (int i = 0; i < 3; i++) want.rect(1 + i * 127 / 3, 62 - top[i] * 42 / 255, (i + 1) * 127 / 3 - i * 127 / 3 - 1, 1);
+    CHECK(!memcmp(c.buf, want.buf, sizeof c.buf)); CHECK(memcmp(c.buf, plain.buf, sizeof c.buf));
+  }
+}
+TEST(bars_peak_not_above, "when the largest value of a bar is the same as the bar, below it, or too close to show, nothing is added") {
+  const uint8_t v[] = {0, 100, 200, 100}, top[] = {0, 100, 50, 101};
+  for (int sel = -1; sel < 4; sel++) {
+    Canvas plain, c; bars(plain, 1, 20, 126, 43, v, 4, sel); bars(c, 1, 20, 126, 43, v, 4, sel, top);
+    CHECK(!memcmp(c.buf, plain.buf, sizeof c.buf));
+  }
+}
 TEST(hbars_length, "when amounts are listed as bars, the largest fills the room, half of it is half as long, and one too small to show still leaves a mark") {
   const Amount a[] = {{"ab", 1000}, {"cd", 500}, {"ef", 1}, {"gh", 0}}; Canvas c; hbars(c, a, 4);
   int n[4]; for (int i = 0; i < 4; i++) n[i] = litIn(c, 14, HeadH + i * RowH + 5, 108, HeadH + i * RowH + 6);

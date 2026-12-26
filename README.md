@@ -181,7 +181,7 @@ From top to bottom: `link` (default), `band`, `quiet`. On the three screens abov
 |---|---|
 | Trend | `trend(c, x, y, w, h, data, n, decimals, limit)`: real values with the highest and lowest at the side. The limit is drawn while it lies between them |
 | Two lines | `compare(c, x, y, w, h, a, b, n, decimals, "Indoor", "Outdoor")`: one scale for both. The second line is dashed. Names are optional |
-| Bars | `bars(c, x, y, w, h, data, n, sel)` |
+| Bars | `bars(c, x, y, w, h, data, n, sel, peak)`: with `peak`, an array like `data` that holds the largest value of each bar, a short line stays above the bar at that height. Keeping the largest values is up to you |
 | Ranking | `hbars(c, amounts, n, decimals)`: up to four `Amount{label, value}`, in the order given |
 | Pie, ring | `pie(c, amounts, n, center)`: up to four slices, clockwise from the top. With five or more amounts, the fourth and all after it become one slice such as `+3`. A `center` text of up to four characters makes it a ring |
 | Box plot | `boxes(c, x, y, w, h, quartiles, n, decimals)`. `Quartiles::of(label, data, n)` works them out; call it when the data changes, not on every frame. The whiskers reach the lowest and highest values |
