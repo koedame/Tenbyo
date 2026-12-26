@@ -110,6 +110,19 @@ int Canvas::text(int x, int y, const char* s, const Font& f, Ink k) {
   }
   return x;
 }
+static void bigText(Canvas& c, int x, int y, const char* s) {
+  while (*s) {
+    const uint8_t* b;
+    const Glyph* g = find(font::body, utf8(s), b);
+    if (!g) { c.frame(x, y + 2, font::body.height, 2 * (font::body.height - 2)); x += font::body.height + 2; continue; }
+    b += g->off;
+    const int stride = (g->w + 7) / 8;
+    for (int j = 0; j < g->h; j++)
+      for (int i = 0; i < g->w; i++)
+        if (b[j * stride + (i >> 3)] & (0x80 >> (i & 7))) c.rect(x + 2 * (g->x + i), y + 2 * (g->y + j), 2, 2);
+    x += 2 * g->adv;
+  }
+}
 int Canvas::textR(int xr, int y, const char* s, const Font& f, Ink k) {
   int x = xr - textWidth(s, f) + 1; text(x, y, s, f, k); return x;
 }
@@ -131,6 +144,7 @@ void Canvas::image(int x, int y, int w, int h, const uint8_t* b, Ink k) {
     if (b[j * stride + (i >> 3)] & (0x80 >> (i & 7))) px(x + i, y + j, k);
 }
 char* format(int32_t v, uint8_t dec, char* o) {
+  if (v == NoValue) return append(o, "--");
   uint32_t u = v < 0 ? 0u - (uint32_t)v : (uint32_t)v;
   if (v < 0) *o++ = '-';
   char t[10]; int n = 0;
@@ -153,12 +167,19 @@ char* append(char* e, const char* s, const char* limit) {
   *e = 0; return e;
 }
 char* formatTime(int32_t s, char* o) {
+  if (s == NoValue) return format(s, 0, o);
   if (s < 0) { *o++ = '-'; s = -s; }
   int32_t h = s / 3600; int m = s / 60 % 60;
   if (h) { o = format(h, 0, o); *o++ = ':'; }
   *o++ = '0' + m / 10; *o++ = '0' + m % 10; *o++ = ':';
   *o++ = '0' + s % 60 / 10; *o++ = '0' + s % 10; *o = 0;
   return o;
+}
+char* formatAge(int32_t s, char* o) {
+  if (s == NoValue) return format(s, 0, o);
+  if (s < 0) s = 0;
+  const bool m = s >= 60, h = s >= 3600, d = s >= 86400;
+  return append(format(d ? s / 86400 : h ? s / 3600 : m ? s / 60 : s, 0, o), d ? "d" : h ? "h" : m ? "m" : "s");
 }
 static int charWidth(uint16_t cp, const Font& f) {
   const uint8_t* b; const Glyph* g = find(f, cp, b);
@@ -603,6 +624,120 @@ void Log::draw(Canvas& c) {
   for (int i = 0; i < 4 && first + i < n_; i++)
     c.text(1, HeadH + i * RowH + 1, t_[(head_ + Lines - n_ + first + i) % Lines]);
   if (back_) c.icon(119, 55, Icon::Down);
+}
+
+static int plotY(int32_t v, int32_t lo, int32_t hi, int y, int h) {
+  if (hi == lo) return y + h / 2;
+  return y + h - 1 - (int)(((int64_t)v - lo) * (h - 1) / ((int64_t)hi - lo));
+}
+static void trendLine(Canvas& c, int x, int y, int w, int h, const int32_t* v, int n, int32_t lo, int32_t hi) {
+  int px = 0, py = 0; bool joined = false;
+  for (int i = 0; i < n; i++) {
+    if (v[i] == NoValue) { joined = false; continue; }
+    const int cx = x + (int)((int64_t)i * (w - 1) / imax(1, n - 1)), cy = plotY(v[i], lo, hi, y, h);
+    if (joined) c.line(px, py, cx, cy); else c.px(cx, cy);
+    px = cx; py = cy; joined = true;
+  }
+  if (joined) c.rect(px - 1, py - 1, 3, 3);
+}
+void trend(Canvas& c, int x, int y, int w, int h, const int32_t* v, int n, uint8_t dec, int32_t limit) {
+  int32_t lo = NoValue, hi = NoValue;
+  for (int i = 0; i < n; i++) {
+    if (v[i] == NoValue) continue;
+    if (lo == NoValue || v[i] < lo) lo = v[i];
+    if (hi == NoValue || v[i] > hi) hi = v[i];
+  }
+  const Canvas::Clip was = c.getClip();
+  c.clipInside(x, y, w, h);
+  char top[14], bottom[14]; format(hi, dec, top); format(lo, dec, bottom);
+  const int axis = x + imax(textWidth(top, font::small), textWidth(bottom, font::small)) + 2;
+  c.textR(axis - 3, y, top, font::small);
+  if (lo != hi) c.textR(axis - 3, y + h - 8, bottom, font::small);
+  for (int j = y; j < y + h; j += 2) c.px(axis, j);
+  const int plotX = axis + 2, plotW = x + w - 1 - plotX;
+  if (lo != NoValue && plotW > 1 && h > 2) {
+    if (limit != NoValue && limit >= lo && limit <= hi) for (int i = plotX; i < plotX + plotW; i += 3) c.px(i, plotY(limit, lo, hi, y + 1, h - 2));
+    trendLine(c, plotX, y + 1, plotW, h - 2, v, n, lo, hi);
+  }
+  c.setClip(was);
+}
+static void tile(Canvas& c, int x, int y, int w, int h, const Reading& r, bool stacked) {
+  const Canvas::Clip was = c.getClip();
+  c.clipInside(x, y, w, h);
+  char t[14]; format(r.value, r.decimals, t);
+  const int unitX = x + w - 1 - (r.unit ? textWidth(r.unit) : 0);
+  const bool big = unitX - 2 * textWidth(t) >= x + 12;
+  const int digits = stacked ? textWidth(t, font::numM) : (big ? 2 : 1) * textWidth(t), left = unitX - digits;
+  if (stacked) c.text(left, y + 22, t, font::numM); else if (big) bigText(c, left, y - 1, t); else c.text(left, y + 3, t);
+  if (r.unit) c.text(unitX, y + (stacked ? 22 : 1), r.unit);
+  c.icon(x + 2, y + (stacked ? 5 : 4), r.state == Reading::State::Stale ? Icon::Clock : r.icon);
+  if (r.label) {
+    c.clipInside(x, y, stacked ? w - 1 : left - 2 - x, h);
+    c.text(x + 13, y + (stacked ? 4 : 3), r.label);
+  }
+  c.setClip(was);
+  if (r.state != Reading::State::Alert) return;
+  if (T.select == Theme::Select::Marker) c.frame(x, y, w, h); else c.rect(x, y, w, h, Ink::Invert);
+}
+static bool fitsStacked(const Reading& r, int w) {
+  char t[14]; format(r.value, r.decimals, t);
+  return textWidth(t, font::numM) + (r.unit ? textWidth(r.unit) : 0) <= w - 3;
+}
+void tiles(Canvas& c, const Reading* r, int n) {
+  if (n < 1) return;
+  n = imin(n, 3);
+  const int w = n == 1 ? Width : 63, row = BodyH / n;
+  bool stacked = n < 3;
+  for (int i = 0; i < n; i++) stacked = stacked && fitsStacked(r[i], w);
+  for (int i = 0; i < n; i++) {
+    if (stacked) tile(c, i * 65, HeadH + 1, w, BodyH - 1, r[i], true);
+    else tile(c, 0, HeadH + i * row + (row - 16) / 2, Width, 16, r[i], false);
+  }
+}
+
+void progress(Canvas& c, const char* label, float v, const char* detail) {
+  v = unit(v);
+  char t[14]; append(format((int)(v * 100), 0, t), "%");
+  const int r = c.textR(Width - 2, HeadH + 5, t);
+  const Canvas::Clip was = c.getClip(); c.clipInside(0, HeadH, r - 3, BodyH);
+  c.text(1, HeadH + 5, label);
+  c.setClip(was);
+  meter(c, 1, 35, 126, 14, v);
+  if (detail) c.textC(64, 50, detail);
+}
+void checklist(Canvas& c, const char* const* l, int n, int current, float ms, bool failed) {
+  current = imax(-1, imin(current, n));
+  const int vis = BodyH / RowH, first = imax(0, imin(current - vis / 2, n - vis));
+  const bool fill = T.select != Theme::Select::Marker;
+  for (int i = first; i < n && i < first + vis; i++) {
+    const int y = HeadH + (i - first) * RowH;
+    const bool now = i == current, bad = now && failed;
+    if (i < current) c.icon(2, y + 2, Icon::Check);
+    else if (bad) c.icon(2, y + 2, Icon::Cross);
+    else if (now) spinner(c, 2, y + 2, ms);
+    else c.rect(5, y + 5, 2, 2);
+    marquee(c, 14, y + 1, Width - 16, l[i], now ? ms : 0);
+    if (bad && fill) c.rect(0, y, Width, RowH, Ink::Invert);
+  }
+}
+void route(Canvas& c, int y, const Icon* stops, int n, float ms, int brokenAfter) {
+  if (n < 2) return;
+  const int size = 16, gap = (Width - 2 - size * n) / (n - 1);
+  if (gap < 9) return;
+  for (int i = 0; i < n; i++) {
+    const int x = 1 + i * (size + gap), a = x + size + 2, b = x + size + gap - 2, m = y + 7;
+    c.icon(x, y, stops[i], Ink::On, 2);
+    if (i == n - 1) break;
+    if (i == brokenAfter) c.icon((a + b) / 2 - 4, m - 3, Icon::Cross);
+    else if (brokenAfter >= 0 && i > brokenAfter) for (int k = a; k < b; k += 4) c.px(k, m);
+    else { c.rect(a, m, b - a, 1); c.rect(a + (int)(ms / 40) % imax(1, b - a - 2), m - 1, 3, 3); }
+  }
+}
+void code(Canvas& c, const char* s, const char* hint, int32_t left) {
+  if (hint) c.textC(64, HeadH + 2, hint);
+  const int w = 2 * textWidth(s) - 2;
+  if (w <= Width) bigText(c, 64 - w / 2, 31, s); else c.textC(64, 36, s);
+  if (left >= 0) { char t[14]; formatTime(left, t); c.textC(64, 53, t); }
 }
 
 static void bounce(float ms, int w, int h, int& x, int& y) {

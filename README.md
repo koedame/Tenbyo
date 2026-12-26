@@ -6,7 +6,7 @@ English | [日本語](README.ja.md)
 
 **A UI kit for 128×64 monochrome OLED panels, for ESP32, Raspberry Pi and Arduino.**
 
-![Thirty small OLED screens drawn with Tenbyo: lists, switches, gauges, charts, a QR code, text entry and more](extras/images/components.png)
+![Thirty-six small OLED screens drawn with Tenbyo: lists, switches, gauges, charts, a QR code, text entry and more](extras/images/components.png)
 
 [![CI](https://github.com/koedame/Tenbyo/actions/workflows/ci.yml/badge.svg)](https://github.com/koedame/Tenbyo/actions/workflows/ci.yml)
 ![Panels: SSD1306, SH1106](https://img.shields.io/badge/panels-SSD1306%20%7C%20SH1106-1f6feb)
@@ -16,7 +16,7 @@ English | [日本語](README.ja.md)
 
 </div>
 
-**[Try all 30 components in your browser](https://tenbyo.koeda.me/)**, drawn by the same C++ code that runs on a board. The site also writes a starter sketch for your panel and input.
+**[Try all 36 components in your browser](https://tenbyo.koeda.me/)**, drawn by the same C++ code that runs on a board. The site also writes a starter sketch for your panel and input.
 
 Tenbyo gives you finished screen parts for 0.96" SSD1306 and 1.3" SH1106 panels, drawn for displays with no grey and tiny pixels (about 0.17 mm on a 0.96" panel). It is not another graphics library: you can keep U8g2 or Adafruit_SSD1306 as the driver. *Tenbyo* (点描, "ten-byo") is Japanese for pointillism: pictures made of dots.
 
@@ -32,7 +32,7 @@ The components and `Shell` are plain C++17 and are the same everywhere. Only the
 
 ## Highlights
 
-- **30 components.** Lists, a launcher, number and text entry, charts, gauges, alerts, QR codes and more.
+- **36 components.** Lists, a launcher, number and text entry, charts, gauges, sensor tiles, setup steps, alerts, QR codes and more.
 - **3 themes.** `link`, `band` and `quiet` light about 25%, 45% and 10% of the pixels on the sample screens.
 - **3 kinds of input.** Buttons, a rotary encoder, or a single button.
 - **About 2 KB of RAM.** That is the canvas and the panel driver together. Only the columns that changed are sent.
@@ -131,7 +131,7 @@ Give your coding agent the skill, which teaches it how to build screens with Ten
 
 | MCP tool | What it returns |
 |---|---|
-| `list_components` | The 30 components, with the code that draws each |
+| `list_components` | The 36 components, with the code that draws each |
 | `get_file` | A header, an example, this README or the skill |
 | `get_starter` | A first program for your platform, panel, input and theme |
 
@@ -168,6 +168,9 @@ From top to bottom: `link` (default), `band`, `quiet`. On the three screens abov
 | Header | `header(c, "Title", "3/8", Icon::Bolt)` or `header(c, "Title", Status("12:34", battery, signal))` |
 | Label and value | `row(c, 0-3, "Voltage", "3.31V")` |
 | Readout, sparkline | `readout(c, x, y, value, "ppm", font::numL, decimals)`, `spark(c, x, y, w, h, data, n, reference)` |
+| Several readings | `tiles(c, readings, n)`: one to three `Reading{icon, label, value, unit, decimals, state}`. Two stand side by side while both numbers fit. `Stale` turns the icon into a clock, `Alert` makes the tile stand out |
+| Trend | `trend(c, x, y, w, h, data, n, decimals, limit)`: real values with the highest and lowest at the side. The limit is drawn while it lies between them |
+| Missing value, age | `NoValue` is written as `--` and leaves a gap in a trend. `formatAge(seconds, text)` writes `45s`, `12m`, `3h` or `2d` |
 | Bars | `bars(c, x, y, w, h, data, n, sel)` |
 | Gauge, balance | `gauge(c, x, y, w, v, lo, hi)`, `balance(c, x, y, w, -1.0-1.0)` |
 | Meter, profile curve | `meter(c, x, y, w, cells, v)`, `profile(c, knots, n, seconds, "℃")` |
@@ -176,9 +179,13 @@ From top to bottom: `link` (default), `band`, `quiet`. On the three screens abov
 | Tell | |
 |---|---|
 | Busy | `busy(c, "Connecting", ms)`, `spinner(c, x, y, ms)` |
+| Progress | `progress(c, "Updating", v, "Keep the power on")`, `v` from 0 to 1 |
+| Checklist | `checklist(c, labels, n, current, ms, failed)`: steps that run by themselves, one after another |
 | Message | `message.move(keys.step); message.draw(c, text, dt)`: wrapped and scrollable |
 | Toast, alarm, empty state | `toast.show("Saved")`, `alarm(c, icon, title, line, ms)`, `empty(c, icon, line)` |
 | Key hints, page dots | `softkeys(c, "Back", nullptr, "Next")`, `pager(c, y, page, pages)` |
+| Connection | `route(c, y, icons, n, ms, brokenAfter)`: two to five stops. Shows after which stop the connection is cut, `-1` for none |
+| Code to type elsewhere | `code(c, "A7K2 M9PX", "Enter this in the app", secondsLeft)`: letters and digits at twice the size |
 | QR code | `QR` in `TenbyoQR.h`: up to 53 bytes; `wifiText()` builds the Wi-Fi string |
 | Log, burn-in guard | `log.add("...")`, `drift(c, idleMs, value, "℃")` |
 

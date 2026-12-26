@@ -33,9 +33,9 @@ test('when a client of the 2026-07-28 version calls a tool, the answer is marked
   assert.equal(result.resultType, 'complete');
 });
 
-test('when components are listed, all 30 come with code, and a group narrows them', async () => {
+test('when components are listed, all 36 come with code, and a group narrows them', async () => {
   const all = (await call('list_components')).structuredContent.components;
-  assert.equal(all.length, 30);
+  assert.equal(all.length, 36);
   assert.ok(all.every((c) => c.code && c.description));
   const some = (await call('list_components', { group: all[0].group })).structuredContent.components;
   assert.ok(some.length > 0 && some.length < all.length);

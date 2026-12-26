@@ -10,6 +10,7 @@ if [ $# -eq 0 ]; then
   "$B-spec"
   for s in HelloMenu Gallery HotPlate Station RotaryEncoder OneButton SpiPanel WithU8g2 WithAdafruit; do   # sketches must at least compile
     $CXX -std=c++17 -Wall -Wextra -fsyntax-only $I -include Arduino.h -x c++ examples/$s/$s.ino
+    $CXX -std=gnu++11 -w -fsyntax-only $I -include Arduino.h -x c++ examples/$s/$s.ino
     echo "syntax ok: $s"
   done
   if [ "$(uname)" = Linux ]; then

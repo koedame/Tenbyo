@@ -86,6 +86,8 @@ int textWidth(const char* s, const Font& f = font::body);
 // Writes v with `decimals` implied decimal places: format(235, 1, s) -> "23.5".
 // `out` needs 14 bytes. Returns the terminator, so units can be appended.
 char* format(int32_t v, uint8_t decimals, char* out);
+constexpr int32_t NoValue = INT32_MIN;
+char* formatAge(int32_t sec, char* out);
 char* append(char* end, const char* s);                      // `end` must have room for all of s
 // Same, but never writes at or past `limit` (the end of the buffer) and keeps the text terminated.
 // What does not fit is left out, whole UTF-8 characters at a time.
@@ -222,6 +224,25 @@ void gauge(Canvas& c, int x, int y, int w, float v01, float lo01, float hi01);  
 void balance(Canvas& c, int x, int y, int w, float v);                             // 8px, -1.0 to 1.0
 void battery(Canvas& c, int x, int y, int percent, bool charging = false, Ink k = Ink::On);  // 13x8
 void signal(Canvas& c, int x, int y, int level, Ink k = Ink::On);                  // 9x8, level 0-4
+
+void trend(Canvas& c, int x, int y, int w, int h, const int32_t* v, int n, uint8_t decimals = 0, int32_t limit = NoValue);
+struct Reading {
+  enum class State : uint8_t { Ok, Stale, Alert };
+  Icon icon;
+  const char* label;
+  int32_t value;
+  const char* unit;
+  uint8_t decimals;
+  State state;
+  Reading(Icon i = Icon::None, const char* l = nullptr, int32_t v = NoValue, const char* u = nullptr, uint8_t d = 0, State s = State::Ok) : icon(i), label(l), value(v), unit(u), decimals(d), state(s) {}
+};
+void tiles(Canvas& c, const Reading* r, int n);
+
+// ---- Setup and connection ----
+void progress(Canvas& c, const char* label, float v01, const char* detail = nullptr);
+void checklist(Canvas& c, const char* const* labels, int n, int current, float ms, bool failed = false);
+void route(Canvas& c, int y, const Icon* stops, int n, float ms, int brokenAfter = -1);
+void code(Canvas& c, const char* s, const char* hint = nullptr, int32_t secondsLeft = -1);
 
 // Scrolling text log for diagnostics. Copies what you add.
 class Log {
