@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
 """python3 extras/test/tools_test.py: what extras/mkfont.py and extras/mkimage.py refuse, warn about and write. Needs: pip install pillow fonttools brotli"""
-import contextlib, io, pathlib, re, subprocess, sys, tempfile, unittest
+import contextlib, io, os, pathlib, re, subprocess, sys, tempfile, unittest
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT / "extras"))
@@ -118,6 +118,94 @@ class MkFont(unittest.TestCase):
     def test_when_the_glyphs_are_packed_each_row_is_padded_to_whole_bytes_with_the_leftmost_dot_in_the_top_bit(self):
         im = Image.new("1", (9, 2)); im.putpixel((0, 0), 1); im.putpixel((8, 0), 1); im.putpixel((8, 1), 1)
         self.assertEqual(mkfont.pack(im), [0b10000000, 0b10000000, 0, 0b10000000])
+
+
+class MkFontCheck(unittest.TestCase):
+    def setUp(self):
+        self.dir = pathlib.Path(tempfile.mkdtemp(prefix="tenbyo-tools-"))
+        self.header = self.dir / "ExtraFont.h"
+
+    def source(self, text):
+        p = self.dir / "sketch.ino"; p.write_text(text, "utf-8"); return p
+
+    def build(self, text, *flags):
+        r = run("mkfont.py", "-o", self.header, *flags, self.source(text)); self.assertEqual(r.returncode, 0, r.stderr)
+
+    def bare(self, mode, *flags):
+        """Runs mkfont.py with no installed packages at all (-S)."""
+        return subprocess.run([sys.executable, "-S", str(ROOT / "extras/mkfont.py"), mode, "-o", str(self.header), *flags, str(self.dir / "sketch.ino")],
+                              capture_output=True, text=True, encoding="utf-8", env={**os.environ, "PYTHONIOENCODING": "utf-8"})
+
+    def test_when_the_header_holds_every_character_the_check_passes_without_any_package(self):
+        self.build('"設定ア"')
+        r = self.bare("--check")
+        self.assertEqual(r.returncode, 0, r.stderr); self.assertIn("up to date", r.stdout)
+
+    def test_when_a_text_gains_a_character_the_check_fails_names_it_and_writes_nothing(self):
+        self.build('"設定"'); before = self.header.read_bytes(); self.source('"設定保存"')
+        r = self.bare("--check")
+        self.assertNotEqual(r.returncode, 0); self.assertIn("no glyph for 保 存", r.stderr)
+        self.assertEqual(self.header.read_bytes(), before)
+
+    def test_when_a_new_text_is_a_raw_string_over_several_lines_the_check_names_its_characters(self):
+        self.build('"設"'); self.source('auto a = R"(say "\n保)"; auto b = u8R"x(存)x";')
+        r = self.bare("--check")
+        self.assertNotEqual(r.returncode, 0); self.assertIn("no glyph for 保 存", r.stderr)
+
+    def test_when_a_new_text_stands_between_a_digit_separator_and_a_character_literal_the_check_names_it(self):
+        self.build('"設"'); self.source("int x = 10'000; const char* s = \"保\"; char q = 'q';")
+        r = self.bare("--check")
+        self.assertNotEqual(r.returncode, 0); self.assertIn("no glyph for 保", r.stderr)
+
+    def test_when_there_is_no_header_and_no_text_needs_one_both_modes_pass_and_make_nothing(self):
+        self.source('"hello"')
+        for mode in ("--check", "--if-stale"):
+            r = self.bare(mode)
+            self.assertEqual(r.returncode, 0, r.stderr); self.assertFalse(self.header.exists())
+
+    def test_when_a_text_loses_a_character_the_header_still_passes(self):
+        self.build('"設定"'); self.source('"設"')
+        self.assertEqual(self.bare("--check").returncode, 0)
+
+    def test_when_there_is_no_header_the_check_fails_and_does_not_make_one(self):
+        self.source('"設定"')
+        r = self.bare("--check")
+        self.assertNotEqual(r.returncode, 0); self.assertIn("does not exist", r.stderr); self.assertFalse(self.header.exists())
+
+    def test_when_a_character_is_in_no_font_the_header_that_was_built_for_it_is_not_stale(self):
+        self.build('"ሴア"')
+        self.assertIn("U+1234", self.header.read_text("utf-8"))
+        r = self.bare("--check"); self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_when_small_kanji_is_newly_asked_for_the_header_made_without_it_is_stale(self):
+        self.build('"目ア"')
+        r = self.bare("--check", "--small-kanji")
+        self.assertNotEqual(r.returncode, 0); self.assertIn("no glyph for 目", r.stderr)
+        self.build('"目ア"', "--small-kanji")
+        self.assertEqual(self.bare("--check", "--small-kanji").returncode, 0)
+
+    def test_when_the_header_is_up_to_date_if_stale_leaves_it_alone_without_any_package(self):
+        self.build('"設定"'); before = self.header.stat().st_mtime_ns
+        r = self.bare("--if-stale")
+        self.assertEqual((r.returncode, r.stdout, r.stderr), (0, "", "")); self.assertEqual(self.header.stat().st_mtime_ns, before)
+
+    def test_when_the_header_is_stale_if_stale_rebuilds_it(self):
+        self.build('"設定"')
+        r = run("mkfont.py", "--if-stale", "-o", self.header, self.source('"設定保存"'))
+        self.assertEqual(r.returncode, 0, r.stderr); self.assertIn("4 characters", r.stdout)
+        self.assertIn(f"{{{ord('保')},", self.header.read_text("utf-8"))
+
+    def test_when_the_header_is_stale_and_the_packages_are_missing_if_stale_fails_says_what_to_install_and_keeps_it(self):
+        self.build('"設定"'); before = self.header.read_bytes(); self.source('"設定保存"')
+        r = self.bare("--if-stale")
+        self.assertNotEqual(r.returncode, 0); self.assertNotIn("Traceback", r.stderr)
+        self.assertIn("no glyph for 保 存", r.stderr); self.assertIn("-m pip install pillow fonttools brotli", r.stderr)
+        self.assertEqual(self.header.read_bytes(), before)
+
+    def test_when_check_and_if_stale_are_given_together_the_tool_refuses(self):
+        self.source('"設定"')
+        r = self.bare("--check", "--if-stale")
+        self.assertNotEqual(r.returncode, 0); self.assertIn("not allowed with", r.stderr)
 
 
 class MkImage(unittest.TestCase):
