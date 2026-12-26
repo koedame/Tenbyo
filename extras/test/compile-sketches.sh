@@ -12,4 +12,7 @@ done
 for s in "$1"/idf_*.cpp; do
   $CXX $W -Iextras/test/mock/idf -Isrc "$s"
 done
-echo "compiled: $(ls "$1" | wc -l) sketches"
+for s in "$1"/snippet_*.cpp; do
+  $CXX $W -Isrc -Iextras/test "$s"
+done
+echo "compiled: $(ls "$1" | wc -l) files"

@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- Website and `list_components`: the code for the read-only list now calls it `info` and says that it is an `InfoList`. It called it `list`, which in a sketch is usually a `List` and does not take rows.
+
 ## 0.9.0
 - `bars` takes `peak` as a last argument, the largest value of each bar. A line as wide as the bar marks it, so readings that come and go can be compared. Calls without it draw as before.
 - `InfoList` can show long values whole: set `info.wrap = true`, and a value that does not fit beside its name goes on the lines below it, right-aligned. It breaks as `wrapLine` does, and at `\n`. One line then moves at a time and `top` counts lines. Without it, lists draw as before.
