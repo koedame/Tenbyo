@@ -229,6 +229,60 @@ Form settings("Settings", table, 5);   // settings.changed = save;
 
 Saving to flash is up to you, in `changed`. The PIN screen in `Station` is a user interface sample, not a security feature: it does not limit attempts.
 
+## See your screens on a PC
+
+Writing to a board takes a while, and you may not have it at hand. The drawing code is plain C++, so a PC can run your screens and save them as PNG files. `savePNG` in `TenbyoPNG.h` needs no image library.
+
+Save this as `preview.cpp`. It opens a settings page, presses a few keys and saves two screens:
+
+```cpp
+#include <TenbyoPNG.h>
+#include <TenbyoShell.h>
+using namespace tenbyo;
+
+// Your screens. Put them in a header that needs only Tenbyo, and include it in the sketch and here.
+bool light = true;
+int volume = 6;
+const Setting table[] = {
+  Setting::flag("Light", Icon::Sun, &light),
+  Setting::number("Volume", Icon::Speaker, &volume, 0, 10),
+};
+Form settings("Settings", table, 2);
+Shell shell(settings);
+
+// One press of Up, Down, OK or Back, then half a second for transitions to finish.
+void press(bool up, bool down, bool ok, bool back) {
+  shell.keys.buttons(up, down, ok, back, 16);
+  shell.frame(16);
+  for (int i = 0; i < 30; i++) {
+    shell.keys.buttons(false, false, false, false, 16);
+    shell.frame(16);
+  }
+}
+
+int main() {
+  press(false, false, false, false);
+  bool saved = savePNG(shell.c, "settings.png");
+  press(false, true, false, false);   // Down
+  press(false, false, true, false);   // OK: edit the volume
+  press(true, false, false, false);   // Up: one more
+  saved = savePNG(shell.c, "volume.png") && saved;
+  return saved ? 0 : 1;
+}
+```
+
+Build and run it with a C++17 compiler. `Tenbyo` is the folder of this library:
+
+```sh
+g++ -std=c++17 -ITenbyo/src Tenbyo/src/*.cpp preview.cpp -o preview
+./preview
+```
+
+- `savePNG(canvas, path, scale)` writes lit pixels in white on black. `scale` is 1 to 16 and 4 when left out, which gives 512×256. It returns `false` when the file cannot be written or the scale is out of range.
+- With `Shell`, pass `shell.c`. Without it, draw on your `Canvas` as in the sketch and pass that.
+- The screen code must not call Arduino, ESP-IDF or Linux functions. Read pins and sensors in the sketch and hand the values to the screens.
+- With an [extra font](#japanese-and-other-scripts), include `ExtraFont.h` and call `useExtraFont()` here too.
+
 ## Japanese and other scripts
 
 ![Screens with Japanese text](extras/images/japanese.png)

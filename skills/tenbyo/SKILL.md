@@ -30,6 +30,7 @@ headers and examples with `get_file` when the `tenbyo` MCP server is connected (
 | Time, IP, PIN and text editors | `TenbyoEntry.h` |
 | Screen stack, alerts, idle stages, settings from a table | `TenbyoShell.h` |
 | QR codes, up to 53 bytes | `TenbyoQR.h` |
+| Save a screen as a PNG file on a PC: `savePNG` | `TenbyoPNG.h` |
 
 Start from the closest sketch in `examples/`: `HelloMenu` for one screen, `Station` for a whole product with `Shell`,
 `RotaryEncoder` and `OneButton` for other inputs. For ESP-IDF start from `extras/esp-idf`, for a Raspberry Pi with Linux
@@ -67,6 +68,10 @@ settings table.
 - The PIN screen in `Station` is a sample, not a security feature.
 
 ## Check the result
+
+Look at the screens before writing to the board. Build the screen code on the PC, call `savePNG(shell.c, "home.png")`
+(or pass your `Canvas`) and open the file. "See your screens on a PC" in the README has a program that presses keys and
+saves each screen.
 
 Compile for the user's board, for example `arduino-cli compile --fqbn <board> <sketch>`, `idf.py build`, or
 `g++ -std=c++17 -Isrc src/*.cpp main.cpp` from the library folder on a Raspberry Pi. Say that it was

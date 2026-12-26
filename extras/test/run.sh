@@ -13,6 +13,12 @@ if [ $# -eq 0 ]; then
     $CXX -std=gnu++11 -w -fsyntax-only $I -include Arduino.h -x c++ examples/$s/$s.ino
     echo "syntax ok: $s"
   done
+  awk '/^## /{s = $0 == "## See your screens on a PC"} s && /^```/{if (f) exit; f = $0 == "```cpp"; next} f' README.md > "$B-preview.cpp"
+  $CXX -std=c++17 -Wall -Wextra -Werror -O1 -Isrc src/*.cpp "$B-preview.cpp" -o "$B-preview"
+  shots="$(mktemp -d)"
+  (cd "$shots" && "$B-preview" && test -s settings.png && test -s volume.png)
+  rm -r "$shots"
+  echo "build and run ok: the PC example of the README"
   if [ "$(uname)" = Linux ]; then
     CORE="src/Tenbyo.cpp src/TenbyoEntry.cpp src/TenbyoQR.cpp src/TenbyoShell.cpp"
     W="-std=c++17 -Wall -Wextra -Werror -O1 -Isrc"

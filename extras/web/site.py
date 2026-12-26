@@ -151,6 +151,7 @@ FILES = {
     "src/TenbyoEntry.h": "Editors for time, IP address, PIN and text",
     "src/TenbyoShell.h": "Screen stack, alerts, idle stages and settings pages from a table",
     "src/TenbyoQR.h": "QR codes",
+    "src/TenbyoPNG.h": "Saving a screen as a PNG file on a PC",
     "src/TenbyoInput.h": "Buttons and rotary encoder on the Arduino core",
     "src/TenbyoI2C.h": "I2C panels on the Arduino core",
     "src/TenbyoSPI.h": "SPI panels on the Arduino core",

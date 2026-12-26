@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 #include <Arduino.h>
+#include <TenbyoPNG.h>
 #include <TenbyoQR.h>
 #include <TenbyoShell.h>
 #include <initializer_list>
@@ -1101,6 +1102,69 @@ TEST(charts_clip, "when the caller has set a clip, every chart draws only inside
     else if (id == 4) compare(c, 0, 16, 128, 48, v, w, 3, 0, "a", "b"); else if (id == 5) scatter(c, 0, 16, 128, 48, w, v, 3); else if (id == 6) heatmap(c, 0, 16, 128, 48, cell, 2, 2); else dial(c, 64, 60, 40, .3f, 0, 1);
     CHECK(lit(c) > 0 && lit(c) == litIn(c, 40, 25, 70, 45)); const Canvas::Clip k = c.getClip(); CHECK(k.x0 == 40 && k.y0 == 25 && k.x1 == 70 && k.y1 == 45);
   }
+}
+
+uint32_t be32(const uint8_t* p) { return (uint32_t)p[0] << 24 | p[1] << 16 | p[2] << 8 | p[3]; }
+uint32_t crc32of(const uint8_t* p, size_t n) { uint32_t c = 0xFFFFFFFFu; while (n--) { c ^= *p++; for (int k = 0; k < 8; k++) c = c >> 1 ^ (c & 1 ? 0xEDB88320u : 0); } return ~c; }
+bool readPNG(const char* path, uint32_t* w, uint32_t* h, uint8_t* rows, size_t cap) {
+  static uint8_t file[300000];
+  FILE* f = fopen(path, "rb"); if (!f) return false;
+  const size_t n = fread(file, 1, sizeof file, f); fclose(f);
+  if (n < 8 || memcmp(file, "\x89PNG\r\n\x1a\n", 8)) return false;
+  const char* order[] = {"IHDR", "IDAT", "IEND"};
+  size_t at = 8, out = 0;
+  for (int k = 0; k < 3; k++) {
+    if (at + 12 > n) return false;
+    const uint32_t len = be32(file + at); const uint8_t* body = file + at + 8;
+    if (at + 12 + len > n || memcmp(file + at + 4, order[k], 4) || crc32of(file + at + 4, len + 4) != be32(body + len)) return false;
+    if (k == 0) { *w = be32(body); *h = be32(body + 4); if (len != 13 || memcmp(body + 8, "\x01\x00\x00\x00\x00", 5)) return false; }
+    if (k == 1) {
+      if (len < 6 || body[0] != 0x78 || (body[0] * 256 + body[1]) % 31) return false;
+      size_t i = 2; bool last = false;
+      while (!last) {
+        if (i + 5 > len - 4) return false;
+        last = body[i] & 1;
+        const uint16_t m = body[i + 1] | body[i + 2] << 8, inv = body[i + 3] | body[i + 4] << 8;
+        if (body[i] > 1 || (uint16_t)~m != inv || i + 5 + m > len - 4 || out + m > cap) return false;
+        memcpy(rows + out, body + i + 5, m); out += m; i += 5 + m;
+      }
+      uint32_t a = 1, b = 0; for (size_t j = 0; j < out; j++) { a = (a + rows[j]) % 65521; b = (b + a) % 65521; }
+      if (i != len - 4 || be32(body + i) != (b << 16 | a)) return false;
+    }
+    at += 12 + len;
+  }
+  return at == n && out == (size_t)*h * (1 + *w / 8);
+}
+const char* tempFile(const char* name) {
+  static char p[512]; const char* d = getenv("TMPDIR"); snprintf(p, sizeof p, "%s/%s", d && *d ? d : "/tmp", name); return p;
+}
+TEST(png_pixels, "when a canvas is saved as PNG at any scale, every lit pixel is a white square of that size and the rest is black") {
+  Canvas c; c.px(0, 0); c.px(127, 0); c.px(0, 63); c.px(127, 63); c.text(20, 20, "Tenbyo"); c.line(3, 40, 90, 61);
+  static uint8_t rows[300000];
+  for (int scale : {1, 3, 4, 16}) {
+    const char* p = tempFile("tenbyo-spec.png"); uint32_t w = 0, h = 0;
+    CHECK(savePNG(c, p, scale)); CHECK(readPNG(p, &w, &h, rows, sizeof rows));
+    CHECK(w == 128u * scale && h == 64u * scale);
+    int wrong = 0;
+    for (uint32_t y = 0; y < h; y++) {
+      const uint8_t* row = rows + y * (1 + w / 8);
+      wrong += row[0] != 0;
+      for (uint32_t x = 0; x < w; x++) wrong += (row[1 + x / 8] >> (7 - x % 8) & 1) != c.get(x / scale, y / scale);
+    }
+    CHECK(wrong == 0); remove(p);
+  }
+}
+TEST(png_default_scale, "when no scale is given, the PNG is four times the size of the panel") {
+  Canvas c; const char* p = tempFile("tenbyo-spec.png"); uint32_t w = 0, h = 0; static uint8_t rows[20000];
+  CHECK(savePNG(c, p)); CHECK(readPNG(p, &w, &h, rows, sizeof rows)); CHECK(w == 512 && h == 256); remove(p);
+}
+TEST(png_refused, "when the scale is out of range or the file cannot be written, savePNG returns false") {
+  Canvas c; const char* p = tempFile("tenbyo-spec-none.png"); remove(p);
+  CHECK(!savePNG(c, p, 0)); CHECK(!savePNG(c, p, -1)); CHECK(!savePNG(c, p, 17)); CHECK(!fopen(p, "rb"));
+  CHECK(!savePNG(c, tempFile("tenbyo-no-such-folder/a.png")));
+#ifdef __linux__
+  CHECK(!savePNG(c, "/dev/full"));
+#endif
 }
 }
 
