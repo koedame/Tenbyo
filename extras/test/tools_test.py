@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""python3 extras/test/tools_test.py: what extras/mkfont.py, extras/mkimage.py and extras/remote.py refuse, warn about and write. Needs: pip install pillow fonttools brotli pyserial, and a C++17 compiler"""
+"""python3 extras/test/tools_test.py: what extras/mkfont.py, extras/mkimage.py, extras/remote.py and extras/sheet.py refuse, warn about and write. Needs: pip install pillow fonttools brotli pyserial, and a C++17 compiler"""
 import contextlib, io, os, pathlib, re, subprocess, sys, tempfile, unittest
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
@@ -391,6 +391,81 @@ class Remote(unittest.TestCase):
         with self.assertRaises(remote.Failed) as raised: board.until_ok("key ok 100")
         self.assertTrue(str(raised.exception).isprintable(), ascii(str(raised.exception)))
         self.assertIn("\\x1b", str(raised.exception))
+
+
+class Sheet(unittest.TestCase):
+    def setUp(self):
+        self.dir = pathlib.Path(tempfile.mkdtemp(prefix="tenbyo-sheet-"))
+        self.out = self.dir / "out" / "sheet.png"; self.out.parent.mkdir()
+
+    def screen(self, name, lit, scale=4):
+        frame = bytearray(remote.FRAME_BYTES); frame[lit] = 0xFF
+        (self.dir / f"{name}.png").write_bytes(remote.png(bytes(frame), scale))
+
+    def sheet(self, *names, out=None):
+        script = ROOT / "extras/sheet.py"
+        return subprocess.run([sys.executable, "-S", str(script), str(self.dir), str(out or self.out), *names], capture_output=True, text=True)
+
+    def assert_screen_at(self, name, column, row, lines=1):
+        left, top = column * 132 + 2, row * (13 * lines + 68) + 13 * lines
+        with Image.open(self.out) as sheet, Image.open(self.dir / f"{name}.png") as source:
+            got = sheet.crop((2 * left, 2 * top, 2 * left + 256, 2 * top + 128))
+            want = source.convert("L").resize((256, 128), Image.NEAREST)
+            self.assertEqual(got.tobytes(), want.tobytes(), f"{name} is not at column {column}, row {row}")
+
+    def label(self, column=0, lines=1):
+        with Image.open(self.out) as sheet:
+            return sheet.crop((column * 264 + 4, 0, column * 264 + 260, 26 * lines)).tobytes()
+
+    def test_when_only_a_folder_is_given_every_screen_is_shown_three_to_a_row_by_name_without_any_package(self):
+        for i, name in enumerate(("d", "b", "a", "c")): self.screen(name, i, scale=(1, 2, 4, 16)[i])
+        r = self.sheet()
+        self.assertEqual(r.returncode, 0, r.stderr); self.assertIn("4 screens", r.stdout)
+        for i, name in enumerate(("a", "b", "c", "d")): self.assert_screen_at(name, i % 3, i // 3)
+        with Image.open(self.out) as sheet: self.assertEqual(sheet.size, (3 * 264, 2 * 2 * (13 + 68)))
+
+    def test_when_names_are_given_with_or_without_png_only_those_screens_are_shown_in_that_order(self):
+        for i, name in enumerate(("a", "b", "c")): self.screen(name, i)
+        r = self.sheet("c.png", "a")
+        self.assertEqual(r.returncode, 0, r.stderr); self.assertIn("2 screens", r.stdout)
+        self.assert_screen_at("c", 0, 0); self.assert_screen_at("a", 1, 0)
+
+    def test_when_the_sheet_is_written_into_the_folder_a_second_run_does_not_take_it_for_a_screen(self):
+        self.screen("a", 0); out = self.dir / "sheet.png"
+        self.assertEqual(self.sheet(out=out).returncode, 0)
+        r = self.sheet(out=out); self.assertEqual(r.returncode, 0, r.stderr); self.assertIn("1 screens", r.stdout)
+
+    def test_when_names_differ_the_labels_differ_and_a_character_the_font_lacks_is_drawn_as_a_box(self):
+        for name in ("a", "b", "\u65e5", "\u672c"): self.screen(name, 0)
+        r = self.sheet("a", "b", "\u65e5"); self.assertEqual(r.returncode, 0, r.stderr)
+        a, b, box = self.label(0), self.label(1), self.label(2)
+        self.assertNotEqual(a, b); self.assertIn(255, box)
+        r = self.sheet("a", "b", "\u672c"); self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(self.label(2), box)
+
+    def test_when_a_name_is_wider_than_its_screen_it_goes_on_the_next_line_and_every_screen_moves_down(self):
+        long = "m" * 40
+        self.screen(long, 1); self.screen("a", 2)
+        r = self.sheet(); self.assertEqual(r.returncode, 0, r.stderr)
+        with Image.open(self.out) as sheet: lines = (sheet.height // 2 - 68) // 13
+        self.assertGreater(lines, 1)
+        self.assert_screen_at("a", 0, 0, lines); self.assert_screen_at(long, 1, 0, lines)
+
+    def test_when_a_file_is_not_a_screen_the_tool_names_it_and_writes_nothing(self):
+        good = remote.png(bytes(remote.FRAME_BYTES), 1)
+        cases = {"text": b"hello", "cut": good[:60], "empty": b""}
+        for name, size, mode in (("colour", (128, 64), "RGB"), ("wide", (256, 64), "1"), ("huge", (128 * 17, 64 * 17), "1")):
+            picture = io.BytesIO(); Image.new(mode, size).save(picture, "PNG"); cases[name] = picture.getvalue()
+        for name, data in cases.items():
+            with self.subTest(name):
+                (self.dir / f"{name}.png").write_bytes(data)
+                r = self.sheet(name)
+                self.assertNotEqual(r.returncode, 0); self.assertIn(f"{name}.png: not a screen", r.stderr); self.assertFalse(self.out.exists())
+
+    def test_when_a_named_screen_is_missing_or_the_folder_has_none_the_tool_says_which_and_writes_nothing(self):
+        r = self.sheet(); self.assertNotEqual(r.returncode, 0); self.assertIn("no PNG files", r.stderr)
+        r = self.sheet("home"); self.assertNotEqual(r.returncode, 0); self.assertIn("home.png", r.stderr)
+        self.assertNotIn("Traceback", r.stderr); self.assertFalse(self.out.exists())
 
 
 if __name__ == "__main__": unittest.main()
