@@ -30,6 +30,7 @@ headers and examples with `get_file` when the `tenbyo` MCP server is connected (
 | Time, IP, PIN and text editors | `TenbyoEntry.h` |
 | Screen stack, alerts, idle stages, settings from a table | `TenbyoShell.h` |
 | QR codes, up to 53 bytes | `TenbyoQR.h` |
+| Save a screen as a PNG file on a PC: `savePNG` | `TenbyoPNG.h` |
 
 Start from the closest sketch in `examples/`: `HelloMenu` for one screen, `Station` for a whole product with `Shell`,
 `RotaryEncoder` and `OneButton` for other inputs. For ESP-IDF start from `extras/esp-idf`, for a Raspberry Pi with Linux
@@ -59,14 +60,18 @@ settings table.
 - Decimals are implied: pass `235` with `decimals = 1` to show `23.5`.
 - Strings given to `toast()`, `alert()` and `ask()` must stay valid while they are shown.
 - The built-in font covers Latin-1. For other scripts run
-  `python3 extras/mkfont.py -o MySketch/ExtraFont.h MySketch/MySketch.ino`, include `ExtraFont.h`, and call
-  `useExtraFont()` in `setup()`. Run it again whenever the text changes. An empty box on the panel means a missing
+  `python3 extras/mkfont.py -o MySketch/ExtraFont.h MySketch/MySketch.ino`, naming your own headers with text after
+  the sketch, include `ExtraFont.h`, and call `useExtraFont()` in `setup()`. Run it again whenever the text changes. An empty box on the panel means a missing
   character. The tool needs the Python packages pillow, fonttools and brotli.
 - Use `theme::quiet` for a panel that is always on.
 - `Form` does not save anything. Write to flash in its `changed` callback.
 - The PIN screen in `Station` is a sample, not a security feature.
 
 ## Check the result
+
+Look at the screens before writing to the board. Build the screen code on the PC, call `savePNG(shell.c, "home.png")`
+(or pass your `Canvas`) and open the file. "See your screens on a PC" in the README has a program that presses keys and
+saves each screen.
 
 Compile for the user's board, for example `arduino-cli compile --fqbn <board> <sketch>`, `idf.py build`, or
 `g++ -std=c++17 -Isrc src/*.cpp main.cpp` from the library folder on a Raspberry Pi. Say that it was

@@ -86,6 +86,60 @@ I2Cは標準で100kHzで、全画面の書き換えに約0.1秒かかる。400kH
 
 ![テーマ](extras/images/themes.png)
 
+## 画面をPCで確かめる
+
+基板への書き込みは時間がかかり、基板が手元に無いこともある。描画のコードは素のC++なので、PCで画面を動かしてPNGファイルに保存できる。`TenbyoPNG.h` の `savePNG` は、画像ライブラリを必要としない。
+
+次を `preview.cpp` として保存する。設定画面を開き、キーを何度か押して、2つの画面を書き出す。
+
+```cpp
+#include <TenbyoPNG.h>
+#include <TenbyoShell.h>
+using namespace tenbyo;
+
+// 自分の画面。Tenbyoだけに依存するヘッダーに置き、スケッチとここの両方で読み込む
+bool light = true;
+int volume = 6;
+const Setting table[] = {
+  Setting::flag("Light", Icon::Sun, &light),
+  Setting::number("Volume", Icon::Speaker, &volume, 0, 10),
+};
+Form settings("Settings", table, 2);
+Shell shell(settings);
+
+// 上・下・決定・戻るを1回押し、画面の切り替えが終わるまで0.5秒進める
+void press(bool up, bool down, bool ok, bool back) {
+  shell.keys.buttons(up, down, ok, back, 16);
+  shell.frame(16);
+  for (int i = 0; i < 30; i++) {
+    shell.keys.buttons(false, false, false, false, 16);
+    shell.frame(16);
+  }
+}
+
+int main() {
+  press(false, false, false, false);
+  bool saved = savePNG(shell.c, "settings.png");
+  press(false, true, false, false);   // 下
+  press(false, false, true, false);   // 決定: 音量を編集する
+  press(true, false, false, false);   // 上: 1つ増やす
+  saved = savePNG(shell.c, "volume.png") && saved;
+  return saved ? 0 : 1;
+}
+```
+
+C++17のコンパイラでビルドして実行する。`Tenbyo` はこのライブラリのフォルダー。
+
+```sh
+g++ -std=c++17 -ITenbyo/src Tenbyo/src/*.cpp preview.cpp -o preview
+./preview
+```
+
+- `savePNG(canvas, path, scale)` は、点灯している画素を黒地に白で書く。`scale` は1から16で、省くと4(512×256)。ファイルに書けないときや範囲外のときは `false` を返す
+- `Shell` を使うときは `shell.c` を渡す。使わないときは、スケッチと同じように `Canvas` に描いて、それを渡す
+- 画面のコードでは、Arduino、ESP-IDF、Linuxの関数を呼ばない。ピンやセンサーはスケッチで読み、値を画面に渡す
+- [追加のフォント](#日本語を使う)を使うときは、`mkfont.py` に画面のヘッダーも指定する。ここでも `ExtraFont.h` を読み込んで `useExtraFont()` を呼ぶ
+
 ## 日本語を使う
 
 内蔵フォントは欧文のみ。日本語は、スケッチで使った文字だけを抜き出して追加する。
@@ -94,6 +148,8 @@ I2Cは標準で100kHzで、全画面の書き換えに約0.1秒かかる。400kH
 pip install pillow fonttools brotli
 python3 extras/mkfont.py -o MySketch/ExtraFont.h MySketch/MySketch.ino
 ```
+
+道具は指定したファイルだけを読む。文字列を自分のヘッダーに書いているときは、`MySketch/Screens.h` のようにスケッチの後ろに並べて指定する。
 
 Raspberry Pi OSのように `pip` が `externally-managed-environment` で止まる環境では、先に `python3 -m venv .venv && . .venv/bin/activate` を実行してから、上の2行を実行する。
 

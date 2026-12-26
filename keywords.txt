@@ -93,5 +93,6 @@ ranges	KEYWORD2
 compare	KEYWORD2
 scatter	KEYWORD2
 heatmap	KEYWORD2
+savePNG	KEYWORD2
 dial	KEYWORD2
 NoValue	LITERAL1

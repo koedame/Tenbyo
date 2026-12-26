@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- `savePNG` in `TenbyoPNG.h` writes a `Canvas` to a PNG file on a PC, so you can look at your own screens without a board. The README shows how to feed key presses and save each screen.
+
 ## 0.7.0
 - Eight charts: `pie` (also a ring with a value in the middle), `hbars` (a ranking), `boxes` (box plots), `ranges` (lowest and highest), `compare` (two lines on one scale), `scatter`, `heatmap` and `dial` (a half-circle meter). They tell parts from each other by pattern, since there is no colour.
 - `Quartiles::of` works out the five values of a box plot from measurements in any order, without allocating memory. It compares every pair, so call it when the data changes, not on every frame.
