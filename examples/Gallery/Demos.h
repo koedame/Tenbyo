@@ -200,13 +200,15 @@ class Demos {
         break;
       }
       case 31: {
-        int32_t v[48];
+        int32_t v[48]; bool gap = false;
         for (int i = 0; i < 48; i++) {
           const float x = t / 1400 + i * .16f;
-          v[i] = (int)(x * 6.25f) % 60 < 6 ? NoValue : (int32_t)(214 + 42 * sinf(x) + 16 * sinf(x * 2.7f));
+          const bool unplugged = (int)(x * 6.25f) % 240 >= 232;
+          v[i] = unplugged ? NoValue : (int32_t)(214 + 42 * sinf(x) + 16 * sinf(x * 2.7f));
+          gap |= unplugged;
         }
         char s[14]; append(format(v[47], 1, s), "℃");
-        header(c, T("Trend 24h", "24時間の推移"), s);
+        header(c, gap ? T("Gap: sensor off", "途切れ: 未接続") : T("Trend 24h", "24時間の推移"), s);
         trend(c, 0, 18, 128, 45, v, 48, 1, 240);
         break;
       }
