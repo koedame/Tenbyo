@@ -45,7 +45,8 @@ from `extras/raspberry-pi/main.cpp`. The drawing code from the sketches works th
 
 With `Shell`, do not clear or show the canvas yourself. Call one of `shell.keys.buttons()`, `shell.keys.encoder()` or
 `shell.keys.single()`, then `shell.frame(dt)`, then `shell.show(oled)`. `Station` shows how to build the screens and the
-settings table.
+settings table. To keep a battery or signal in every header, set `shell.status` (`Form` and `ask()` show it) and pass it
+to `header()` on your own screens.
 
 | Input | OK | Back |
 |---|---|---|

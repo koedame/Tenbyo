@@ -223,7 +223,7 @@ python3 extras/mkfont.py --check -o MySketch/ExtraFont.h MySketch/MySketch.ino
 
 対象外: 128×64以外のパネル、カラーと階調、タッチ操作。
 
-部品は50種。画面遷移、確認、警報、無操作時の減光、表から作る設定画面は `TenbyoShell.h` にあり、`examples/Station` が完成例。保存処理は `changed` に自分で書く。`Station` の暗証番号は画面の見本で、試行回数を制限しないため、防犯には使えない。
+部品は50種。画面遷移、確認、警報、無操作時の減光、表から作る設定画面は `TenbyoShell.h` にあり、`examples/Station` が完成例。`shell.status.battery = 80;` のように入れると、設定画面と確認（`shell.ask`）の見出しの右に電池などが出る。自分の画面では `header(s.c, "Home", s.status)` と渡す。保存処理は `changed` に自分で書く。`Station` の暗証番号は画面の見本で、試行回数を制限しないため、防犯には使えない。
 
 部品の一覧、寸法の規則、ライセンスは [README.md](README.md) と [NOTICE.md](NOTICE.md) を参照。NOTICE.md には、ここに名前を挙げたボードや規格の商標も書いてある。
 
