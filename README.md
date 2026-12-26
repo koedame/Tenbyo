@@ -192,7 +192,7 @@ From top to bottom: `link` (default), `band`, `quiet`. On the three screens abov
 |---|---|
 | Busy | `busy(c, "Connecting", ms)`, `spinner(c, x, y, ms)`. In a header: `Status s; s.busy = ms; header(c, "Sync", s)` |
 | Progress | `progress(c, "Updating", v, "Keep the power on")`, `v` from 0 to 1 |
-| Countdown, stopwatch | `countdown(c, seconds, total, paused)`: goes on below zero as `-00:05`. Without a `total` there is no bar |
+| Countdown, stopwatch | `countdown(c, seconds, total, paused)`: goes on below zero as `-00:05`. Without a `total` there is no bar. To put `softkeys` under it, pass the rows it may use: `countdown(c, seconds, total, paused, BodyH - RowH)`. Under 20 rows the bar is left out. A sixth argument of 1 or 2 makes both `seconds` and `total` count tenths or hundredths: `countdown(c, 754, 0, false, BodyH, 1)` is `01:15.4` |
 | Checklist | `checklist(c, labels, n, current, ms, failed)`: steps that run by themselves, one after another |
 | Message | `message.move(keys.step); message.draw(c, text, dt)`: wrapped and scrollable |
 | Toast, alarm, empty state | `toast.show("Saved")`, `alarm(c, icon, title, line, ms)`, `empty(c, icon, line)` |

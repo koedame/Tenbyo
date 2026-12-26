@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- `countdown` can share the screen with `softkeys`: a new argument `h` is the number of rows it may use under the header, so `BodyH - RowH` leaves the bottom row free. Another, `decimals`, counts tenths or hundredths of a second for a stopwatch. Calls without them draw as before.
 - `shell.alert` takes a fourth argument, `anyKey`. With `true`, any button or a turn of the knob closes the alert, and the screen below sees nothing of that press. Buttons that were already down when the alert came up do not close it. Without it, only OK and Back close it, as before.
 - `Item::signal(0-4)` puts the signal strength at the right edge of a `List` row, so a list of access points or devices needs nothing else. A switch, value or mark on the same row moves left.
 - A PC can save the screen of a running board as a PNG file and press its buttons over serial: `Remote` in `TenbyoRemote.h` on the board, `extras/remote.py` on the PC, and the `RemoteScreen` example. The picture has the same form as the one from `savePNG`.
