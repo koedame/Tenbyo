@@ -47,7 +47,7 @@
   ["Show", [
    [0, "Header", "Title and status in one row. Its look follows the theme.", "header(c, \"Wiring\", \"3/8\", Icon::Bolt)"],
    [13, "Status and rows", "Battery, charging and signal strength. Below, labels joined to their values by dots.", "header(c, \"Status\", Status(\"12:34\", 80, 3));\nrow(c, 0, \"Uptime\", \"3d 4h\")"],
-   [49, "Read-only list", "Names and values that do not fit on one screen. One row moves at a time, and a rail at the right says where you are.", "list.move(k.step, 7);\nheader(c, \"About\");\nlist.draw(c, rows, 7, dt);"],
+   [49, "Read-only list", "Names and values that do not fit on one screen. One row moves at a time, and a rail at the right says where you are. It is an InfoList, not a List.", "info.move(k.step, 7);\nheader(c, \"About\");\ninfo.draw(c, rows, 7, dt);"],
    [4, "Readout and trend", "A large number with a sparkline. The dotted line is the reference value.", "readout(c, 1, 18, ppm, \"ppm\");\nspark(c, 1, 49, 125, 14, hist, 32, 170)"],
    [30, "Tiles", "Two or three readings at once. A clock marks an old one, a tile that stands out one that is out of range, and -- one that could not be measured.", "Reading r[] = {{Icon::Temp, \"Temp\", 236, \"℃\", 1}, …};\ntiles(c, r, 2);"],
    [22, "Gauges", "Top: a value against its target range. Bottom: how far it is from the centre.", "gauge(c, 1, 27, 126, v, .35, .65);\nbalance(c, 1, 54, 126, pan)"],
