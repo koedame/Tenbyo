@@ -1594,6 +1594,34 @@ TEST(info_list_wrap_shrinks, "when rows are taken away or wrap is turned off whi
   l.wrap = false; l.draw(c, kLong, 4, 16); CHECK(l.top == 0); l.move(1, 4); CHECK(l.top == 0);
   l.wrap = true; l.draw(c, kLong, 0, 16); l.move(1, 0); CHECK(l.top == 0);
 }
+const Row kSections[] = {Row("Sensor").heading(), {"Temp", "21C"}, {"Battery", ""}, Row("Device").heading(), {"Name", "Tag"}, {"MAC", "A4:CF:12"}};
+int litRows(const Canvas& c, int i, int x0, int x1) { return litIn(c, x0, HeadH + i * RowH, x1, HeadH + (i + 1) * RowH); }
+TEST(info_list_heading, "when a row is a heading, its label stands centred between two rules with no dotted leader, and it does not look like a row whose value is empty") {
+  InfoList l; const Row one[] = {Row("Device").heading()}; Canvas c, want, empty; l.draw(c, one, 1, 16);
+  const int w = textWidth("Device"), x = (Width - w) / 2, y = HeadH + 1;
+  want.text(x, y, "Device"); want.rect(1, y + 5, x - 4, 1); want.rect(x + w + 3, y + 5, Width - 1 - x - w - 3, 1);
+  CHECK(!memcmp(c.buf, want.buf, sizeof c.buf));
+  row(empty, 0, "Device", ""); CHECK(memcmp(c.buf, empty.buf, sizeof c.buf));
+}
+TEST(info_list_heading_scroll, "when a list with headings is scrolled, each heading counts as one row, moves with the others and stays clear of the rail") {
+  InfoList l; Canvas first; l.draw(first, kSections, 6, 16); CHECK(litRows(first, 3, 1, 20) > 0);
+  l.move(-1, 6); CHECK(l.top == 2); Canvas last; for (int f = 0; f < 60; f++) { last.clear(); l.draw(last, kSections, 6, 16); CHECK(litIn(last, 122, HeadH, 125, Height) == 0); }
+  InfoList alone; const Row one[] = {kSections[3]}; Canvas h; alone.draw(h, one, 1, 16);
+  CHECK(litRows(last, 1, 1, 30) == litRows(h, 0, 1, 30));
+}
+TEST(info_list_heading_wrap, "when wrap is set, a heading takes one line, is drawn as without it and is given by a function as well as by an array") {
+  InfoList a, b, f; b.wrap = true; Canvas plain, wrapped, asked; a.draw(plain, kSections, 6, 16); b.draw(wrapped, kSections, 6, 16);
+  CHECK(!memcmp(wrapped.buf, plain.buf, sizeof plain.buf));
+  f.draw(asked, [](int i, const void*) { return kSections[i]; }, nullptr, 6, 16);
+  CHECK(!memcmp(asked.buf, plain.buf, sizeof plain.buf));
+  b.move(7, 6); CHECK(b.top == 1);
+}
+TEST(info_list_heading_long, "when a heading is wider than the list, it starts at the left edge and is cut before the rail, and an empty one is one unbroken rule") {
+  Row rows_[5] = {Row("A heading that is far too long to fit on the panel").heading(), Row("").heading()};
+  InfoList l; Canvas c; l.draw(c, rows_, 5, 16);
+  CHECK(litRows(c, 0, 1, 8) > 0 && litRows(c, 0, 122, 125) == 0);
+  CHECK(litRows(c, 1, 1, 122) == 121);
+}
 TEST(calendar_first_day, "when a month is drawn, the 1st stands under its weekday and the cells before it and after the last day are empty") {
   Canvas dec; calendar(dec, {2026, 12, 0});                                  // 1 December 2026 is a Tuesday, the 31st a Thursday
   CHECK(litCell(dec, 0, 0, 5) == 0 && litCell(dec, 1, 0, 5) == 0 && litCell(dec, 2, 0, 5) > 0);
