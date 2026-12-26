@@ -1555,6 +1555,39 @@ TEST(info_list_clip, "when the caller has set a clip, the list draws only inside
   CHECK(litIn(c, 64, 0, Width, Height) == 0 && litIn(c, 0, 40, Width, Height) == 0 && litIn(c, 0, 0, Width, HeadH) == 0);
   const Canvas::Clip k = c.getClip(); CHECK(k.x0 == 0 && k.y0 == 0 && k.x1 == 64 && k.y1 == 40);
 }
+const Row kLong[] = {{"Name", "Sensor"}, {"MAC", "A4:CF:12:9B:00:7E"}, {"RSSI", "-60dBm"}, {"Company", "Example Semiconductor Industries"}};
+TEST(info_list_wrap_below, "when wrap is set and a value does not fit beside its name, the name stands alone and the value follows on the lines below, right-aligned and whole") {
+  InfoList l; l.wrap = true; const Row one[] = {{"Company", "Example Semiconductor Industries"}};
+  Canvas c, want; l.draw(c, one, 1, 16);
+  want.text(1, HeadH + 1, "Company");
+  int line = 1;
+  for (const char *p = one[0].value, *n; *p; p = n, line++) { const char* e = wrapLine(p, Width - 2, &n); char t[64]{}; memcpy(t, p, e - p); want.textR(Width - 1, HeadH + line * RowH + 1, t); }
+  CHECK(line == 3); CHECK(!memcmp(c.buf, want.buf, sizeof c.buf));
+}
+TEST(info_list_wrap_fits, "when wrap is set and every value fits beside its name, the list is drawn as without it, also with a rail") {
+  for (int n : {3, 7}) { InfoList a, b; b.wrap = true; Canvas plain, c; a.draw(plain, kFacts, n, 16); b.draw(c, kFacts, n, 16); CHECK(!memcmp(c.buf, plain.buf, sizeof c.buf)); }
+}
+TEST(info_list_wrap_lines, "when wrapped rows take more than four lines, one line moves at a time until the last line is at the bottom, the next step returns to the top, and the rail stays clear of the values") {
+  InfoList l; l.wrap = true; Canvas seen[8]; int steps = 0;
+  l.draw(seen[0], kLong, 4, 16); CHECK(litIn(seen[0], 125, HeadH, Width, Height) > 0);
+  do { l.move(1, 4); steps++; for (int f = 0; f < 60; f++) { seen[steps].clear(); l.draw(seen[steps], kLong, 4, 16); CHECK(litIn(seen[steps], 122, HeadH, 125, Height) == 0); } } while (l.top && steps < 7);
+  CHECK(steps == 3); CHECK(!memcmp(seen[steps].buf, seen[0].buf, sizeof seen[0].buf));
+  l.move(-1, 4); CHECK(l.top == 2);
+  Canvas last; for (int f = 0; f < 60; f++) { last.clear(); l.draw(last, kLong, 4, 16); }
+  Canvas want; want.textR(122, Height - RowH + 1, "Industries");
+  for (int y = Height - RowH; y < Height; y++) for (int x = 40; x < 125; x++) CHECK(last.get(x, y) == want.get(x, y));
+}
+TEST(info_list_wrap_newline, "when wrap is set and a value has a line break, it is written on the lines below its name") {
+  InfoList l; l.wrap = true; const Row one[] = {{"IP", "10.0.0.2\nfe80::1"}};
+  Canvas c, want; l.draw(c, one, 1, 16);
+  want.text(1, HeadH + 1, "IP"); want.textR(Width - 1, HeadH + RowH + 1, "10.0.0.2"); want.textR(Width - 1, HeadH + 2 * RowH + 1, "fe80::1");
+  CHECK(!memcmp(c.buf, want.buf, sizeof c.buf));
+}
+TEST(info_list_wrap_shrinks, "when rows are taken away or wrap is turned off while the list is scrolled, it stays within what is left") {
+  InfoList l; l.wrap = true; Canvas c; l.top = 9; l.draw(c, kLong, 4, 16); CHECK(l.top == 2);
+  l.wrap = false; l.draw(c, kLong, 4, 16); CHECK(l.top == 0); l.move(1, 4); CHECK(l.top == 0);
+  l.wrap = true; l.draw(c, kLong, 0, 16); l.move(1, 0); CHECK(l.top == 0);
+}
 TEST(calendar_first_day, "when a month is drawn, the 1st stands under its weekday and the cells before it and after the last day are empty") {
   Canvas dec; calendar(dec, {2026, 12, 0});                                  // 1 December 2026 is a Tuesday, the 31st a Thursday
   CHECK(litCell(dec, 0, 0, 5) == 0 && litCell(dec, 1, 0, 5) == 0 && litCell(dec, 2, 0, 5) > 0);

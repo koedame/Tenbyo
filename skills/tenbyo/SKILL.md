@@ -59,7 +59,7 @@ to `header()` on your own screens.
 
 - Keep the top 16 px for `header()`. The other 48 px are four rows of 12 px. A QR code is the exception:
   it is 64x64 and uses the full height.
-- Names and values that do not fit in four rows, only to be read, go in `InfoList`: `info.move(keys.step, n); info.draw(c, rows, n, dt)` with `Row{label, value}`. Do not use `List` for this; it is for choosing.
+- Names and values that do not fit in four rows, only to be read, go in `InfoList`: `info.move(keys.step, n); info.draw(c, rows, n, dt)` with `Row{label, value}`. Set `info.wrap = true` when a value can be too long for one line, such as a company name. Do not use `List` for this; it is for choosing.
 - Decimals are implied: pass `235` with `decimals = 1` to show `23.5`.
 - Strings given to `toast()`, `alert()` and `ask()` must stay valid while they are shown.
 - OK or Back closes an `alert()`. Pass `true` as the fourth argument to let any button close it; do not call `dismiss()` from your own key handling for that.
