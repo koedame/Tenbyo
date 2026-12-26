@@ -35,7 +35,13 @@ enum class Icon : uint8_t { None, Flame, Gear, Bell, Check, Cross, Target, Curve
                             Download, Refresh, Home, User, Key, Eye, Trash, File, Folder, Save,
                             Mail, Calendar, Alarm, Temp, Drop, Fan, Plug, Bulb, Moon, Speaker, Mute,
                             Mic, Camera, Heart, Star, Music, Unlock, Wrench, Pin, Chip, Chart, Menu,
-                            Shield, Leaf, Power, CheckOn, CheckOff, Count };
+                            Shield, Leaf, Power, CheckOn, CheckOff, Search, Edit, Copy, Undo, Redo,
+                            Enter, Exit, Filter, Sort, More, Help, Ban, Record, Eject, Forward,
+                            Rewind, Repeat, Shuffle, Flag, Tag, Bookmark, Send, Share, Printer,
+                            Image, Book, Phone, Chat, Globe, Battery, Usb, SdCard, Antenna, Server,
+                            Terminal, Bug, Hourglass, Stopwatch, Gauge, Weight, Ruler, Wave, Pulse,
+                            Sliders, Compass, Snow, Rain, Wind, Umbrella, Tree, Door, Car, Cup,
+                            Cart, Smile, Sleep, Grid, Count };
 // Your own 8x8 icons (8 bytes each, MSB = left). Use them as customIcon(0), customIcon(1)...
 void setExtraIcons(const uint8_t (*icons)[8], uint8_t count);
 constexpr uint8_t CustomIconBase = 192;

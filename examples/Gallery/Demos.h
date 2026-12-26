@@ -82,9 +82,9 @@ class Demos {
         break;
       case 9: drift(c, t * 6, 264, "℃", 1); break;       // six times faster than real use
       case 10:
-        for (int i = 0; i < 40; i++) {                     // two pages of icons
-          int k = 1 + i + (int)(t / 2500) % 2 * 40;
-          if (k < (int)Icon::Count) c.icon(4 + i % 10 * 12, 6 + i / 10 * 15, (Icon)k);
+        for (int i = 0; i < 44; i++) {                     // three pages of icons
+          int k = 1 + i + (int)(t / 2500) % 3 * 44;
+          if (k < (int)Icon::Count) c.icon(5 + i % 11 * 11, 6 + i / 11 * 15, (Icon)k);
         }
         break;
       case 11:
