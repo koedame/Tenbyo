@@ -37,7 +37,7 @@ static void dump(const char* n, const Canvas& c) {
   for (int y = 0; y < 64; y++) { for (int x = 0; x < 128; x++) fputc(c.get(x, y) ? '0' : '1', f); fputc('\n', f); }
   fclose(f);
 }
-static char want[200][60]; static int wants = 0, seen = 0;
+static char want[6 * Demos::COUNT][60]; static int wants = 0, seen = 0;
 static void compare(const char* n, const Canvas& c) {
   char g[60]; snprintf(g, sizeof g, "%s %08x", n, (unsigned)hash(c));
   if (seen >= wants || strcmp(g, want[seen])) { bad++; printf("FAIL golden %s (want %s)\n", g, seen < wants ? want[seen] : "-"); }
@@ -141,11 +141,11 @@ int main(int argc, char** argv) {
   if (argc > 1 && !strcmp(argv[1], "golden")) { eachFrame([](const char* n, const Canvas& c) { printf("%s %08x\n", n, (unsigned)hash(c)); }); return 0; }
   if (argc > 2 && !strcmp(argv[1], "dump")) { dir = argv[2]; eachFrame(dump); return 0; }
   FILE* f = fopen("extras/test/golden.txt", "r");
-  while (f && wants < 200 && fgets(want[wants], 60, f)) { want[wants][strcspn(want[wants], "\r\n")] = 0; wants++; }
+  while (f && wants < 6 * Demos::COUNT && fgets(want[wants], 60, f)) { want[wants][strcspn(want[wants], "\r\n")] = 0; wants++; }
   eachFrame(compare); CHECK(seen == wants);
 
   CHECK(str(0, 0, "0")); CHECK(str(235, 1, "23.5")); CHECK(str(-5, 1, "-0.5")); CHECK(str(7, 3, "0.007"));
-  CHECK(str(INT32_MIN, 0, "-2147483648")); CHECK(str(2147483647, 9, "2.147483647"));
+  CHECK(str(INT32_MIN + 1, 0, "-2147483647")); CHECK(str(2147483647, 9, "2.147483647"));
 
   { char t[14]; CHECK(!strcmp((formatTime(75, t), t), "01:15")); CHECK(!strcmp((formatTime(3675, t), t), "1:01:15")); CHECK(!strcmp((formatTime(-5, t), t), "-00:05")); }
   { const char *n, *s = "Hello wide world", *e = wrapLine(s, 60, &n); CHECK(!strncmp(s, "Hello wide", e - s) && !strcmp(n, "world"));

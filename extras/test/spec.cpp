@@ -2,6 +2,7 @@
 #include <Arduino.h>
 #include <TenbyoQR.h>
 #include <TenbyoShell.h>
+#include <initializer_list>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -656,6 +657,162 @@ TEST(entry_text_back, "when Back is pressed while text is typed, what was typed 
   Form f("t", rows, 1); Shell s(root); s.push(f); s.frame(16);
   tap(s, 0, 0, 1, 0); tap(s, 0, 0, 1, 0); tap(s, 0, 0, 0, 1); CHECK(!strcmp(x, "ab") && s.depth() == 1);
   tap(s, 0, 0, 1, 0); tap(s, 0, 0, 1, 0); tap(s, -3, 0, 0, 0); tap(s, 0, 0, 1, 0); CHECK(!strcmp(x, "aba") && s.depth() == 1);   // typed again, then "finish"
+}
+TEST(no_value, "when a value was never measured, numbers, times, ages, readouts, the screensaver and tiles write -- instead of a number") {
+  char t[14]; char* e = format(NoValue, 1, t); CHECK(!strcmp(t, "--") && e == t + 2);
+  format(INT32_MIN + 1, 0, t); CHECK(!strcmp(t, "-2147483647"));
+  formatAge(NoValue, t); CHECK(!strcmp(t, "--")); formatTime(NoValue, t); CHECK(!strcmp(t, "--"));
+  Canvas a, b; readout(a, 0, 20, NoValue, nullptr); b.text(0, 20, "--", font::numL); CHECK(!memcmp(a.buf, b.buf, sizeof a.buf));
+  Canvas d, e2; drift(d, 0, NoValue, nullptr); e2.text(0, 0, "--", font::numM); CHECK(!memcmp(d.buf, e2.buf, sizeof d.buf));
+  const Reading r{Icon::None, nullptr, NoValue, nullptr}; Canvas f, g; tiles(f, &r, 1); g.textR(Width - 2, HeadH + 23, "--", font::numM); CHECK(!memcmp(f.buf, g.buf, sizeof f.buf));
+}
+TEST(age_units, "when the age of a value is written, it uses the largest whole unit and never goes below zero") {
+  const struct { int32_t s; const char* want; } k[] = {{-5, "0s"}, {0, "0s"}, {59, "59s"}, {60, "1m"}, {3599, "59m"}, {3600, "1h"}, {86399, "23h"}, {86400, "1d"}, {INT32_MAX, "24855d"}};
+  for (const auto& i : k) { char t[14]; char* e = formatAge(i.s, t); CHECK(!strcmp(t, i.want) && *e == 0); }
+}
+
+TEST(trend_gap, "when a measurement is missing in a trend, the line breaks there instead of bridging the gap or falling to zero") {
+  int32_t v[21]; for (int i = 0; i < 21; i++) v[i] = 100 + i;
+  Canvas whole; trend(whole, 0, 20, 128, 40, v, 21);
+  for (int i = 8; i < 13; i++) v[i] = NoValue;
+  Canvas gap; trend(gap, 0, 20, 128, 40, v, 21);
+  int columns = 0;
+  for (int x = 30; x < 120; x++) { CHECK(litIn(whole, x, 20, x + 1, 60) > 0); columns += litIn(gap, x, 20, x + 1, 60) == 0; }
+  CHECK(columns > 20 && columns < 40);
+  for (int y = 0; y < Height; y++) for (int x = 0; x < Width; x++) CHECK(!gap.get(x, y) || whole.get(x, y));
+}
+TEST(trend_lone, "when one measurement stands alone between two gaps, it is still visible as a dot") {
+  const int32_t v[] = {10, 20, NoValue, 15, NoValue, 10, 20};
+  int32_t w[7]; memcpy(w, v, sizeof w); w[3] = NoValue;
+  Canvas a, b; trend(a, 0, 16, 128, 48, v, 7); trend(b, 0, 16, 128, 48, w, 7); CHECK(lit(a) == lit(b) + 1);
+}
+TEST(trend_latest, "when the newest measurement is missing, no end mark claims an older one to be current") {
+  int32_t v[] = {10, 20, 10, 20}; Canvas a, b; trend(a, 0, 16, 128, 48, v, 4);
+  v[3] = NoValue; trend(b, 0, 16, 128, 48, v, 4);
+  const auto marks = [](const Canvas& c) { int k = 0; for (int y = 16; y + 3 <= 64; y++) for (int x = 0; x + 3 <= 128; x++) k += litIn(c, x, y, x + 3, y + 3) == 9; return k; };
+  CHECK(marks(a) == 1); CHECK(marks(b) == 0);
+}
+TEST(trend_limit, "when a limit lies between the lowest and the highest value it is drawn, and otherwise the trend looks as if there were none") {
+  const int32_t v[] = {100, 200, 100}; Canvas none, in, above, below;
+  trend(none, 0, 16, 128, 48, v, 3); trend(in, 0, 16, 128, 48, v, 3, 0, 150); trend(above, 0, 16, 128, 48, v, 3, 0, 201); trend(below, 0, 16, 128, 48, v, 3, 0, 99);
+  CHECK(lit(in) > lit(none) + 20);
+  CHECK(!memcmp(above.buf, none.buf, sizeof none.buf) && !memcmp(below.buf, none.buf, sizeof none.buf));
+}
+TEST(trend_extremes, "when a trend is empty, all missing, flat, tiny or spans the whole range of a value, it stays inside its box") {
+  int32_t none[] = {NoValue, NoValue}, flat[] = {5, 5, 5}, wide[] = {INT32_MIN + 1, INT32_MAX, 0};
+  const struct { const int32_t* v; int n; } k[] = {{none, 0}, {none, 2}, {flat, 1}, {flat, 3}, {wide, 3}};
+  for (const auto& i : k) for (int w : {0, 1, 20, 60, 100}) for (int h : {0, 1, 9, 30}) {
+    Canvas a; trend(a, 10, 20, w, h, i.v, i.n, 0, 5);
+    CHECK(lit(a) == litIn(a, 10, 20, 10 + w, 20 + h));
+  }
+}
+
+TEST(tiles_states, "when a reading is stale its icon becomes a clock, when it is out of range its tile stands out, and the other tiles stay the same") {
+  Reading r[] = {{Icon::Temp, "Temp", 236, "C", 1}, {Icon::Drop, "Hum", 48, "%"}};
+  for (const Theme* th : {&theme::link, &theme::band, &theme::quiet}) {
+    setTheme(*th);
+    Canvas ok, stale, alert;
+    r[0].state = Reading::State::Ok; tiles(ok, r, 2);
+    r[0].state = Reading::State::Stale; tiles(stale, r, 2);
+    r[0].state = Reading::State::Alert; tiles(alert, r, 2);
+    Canvas clock; clock.icon(2, HeadH + 6, Icon::Clock);
+    for (int y = 0; y < 8; y++) for (int x = 0; x < 8; x++) CHECK(stale.get(2 + x, HeadH + 6 + y) == clock.get(2 + x, HeadH + 6 + y));
+    CHECK(lit(alert) > lit(ok) + 100);
+    for (int y = 0; y < Height; y++) for (int x = 64; x < Width; x++) CHECK(ok.get(x, y) == stale.get(x, y) && ok.get(x, y) == alert.get(x, y));
+  }
+  setTheme(theme::link);
+}
+TEST(tiles_value_first, "when a label is too long for its tile, it is cut and the value stays whole") {
+  Reading a[] = {{Icon::Temp, "", 1013, "hPa"}, {Icon::Temp, "", 1013, "hPa"}, {Icon::Temp, "", -1234, "hPa", 1}}, b[3];
+  for (int i = 0; i < 3; i++) { b[i] = a[i]; b[i].label = "A label that is far too long for the panel"; }
+  Canvas x, y; tiles(x, a, 3); tiles(y, b, 3);
+  for (int r = 0; r < 3; r++) {
+    const int top = HeadH + r * 16; int from = 12;
+    while (litIn(x, from, top, from + 1, top + 16) == 0) from++;
+    int changed = 0; for (int j = top; j < top + 16; j++) for (int i = from; i < Width; i++) changed += x.get(i, j) != y.get(i, j);
+    CHECK(from > 40 && changed == 0 && litIn(y, 12, top, from, top + 16) > 0);
+  }
+}
+TEST(tiles_wide, "when a number is too wide for its tile, no digit is cut: two tiles go one above the other, and the longest numbers get smaller") {
+  const Reading fits[] = {{Icon::None, nullptr, 236, "C", 1}, {Icon::None, nullptr, 1013, "hPa"}};
+  Canvas side; tiles(side, fits, 2); CHECK(litIn(side, 0, 16, 63, 64) > 0 && litIn(side, 65, 16, 128, 64) > 0 && litIn(side, 0, 16, 128, 36) == 0);
+  for (int32_t v : {10132, -12345, INT32_MAX, INT32_MIN + 1}) for (int n = 1; n <= 3; n++) {
+    const Reading r[] = {{Icon::None, nullptr, v, "hPa", 1}, {Icon::None, nullptr, v, "hPa", 1}, {Icon::None, nullptr, v, "hPa", 1}};
+    char t[14]; format(v, 1, t); Canvas c, digits, medium, unit; tiles(c, r, n); digits.text(0, 0, t); medium.text(0, 0, t, font::numM); unit.text(0, 0, "hPa");
+    const int drawn = lit(c) - n * lit(unit);
+    CHECK(drawn == n * lit(medium) || drawn == 4 * n * lit(digits) || drawn == n * lit(digits));
+  }
+}
+TEST(tiles_count, "when more readings are given than fit, the first three are drawn, and with none nothing is") {
+  const Reading r[] = {{Icon::Temp, "a", 1, nullptr}, {Icon::Temp, nullptr, 2, "C"}, {Icon::Temp, "c", NoValue, "C"}, {Icon::Temp, "d", 4, "C"}};
+  Canvas a, b, none; tiles(a, r, 4); tiles(b, r, 3); tiles(none, r, 0);
+  CHECK(!memcmp(a.buf, b.buf, sizeof a.buf)); CHECK(lit(none) == 0);
+}
+
+TEST(progress_full, "when work is almost done, 100% is not claimed until it is complete, and values outside 0 to 1 are held at the ends") {
+  auto shot = [](float v) { Canvas c; progress(c, "Copy", v); return c; };
+  const Canvas full = shot(1), almost = shot(.999f), over = shot(7), zero = shot(0), under = shot(-3);
+  CHECK(memcmp(full.buf, almost.buf, sizeof full.buf)); CHECK(!memcmp(full.buf, over.buf, sizeof full.buf)); CHECK(!memcmp(zero.buf, under.buf, sizeof zero.buf));
+  Canvas t; t.textR(Width - 2, HeadH + 5, "99%");
+  for (int y = HeadH; y < 34; y++) for (int x = 100; x < Width; x++) CHECK(almost.get(x, y) == t.get(x, y));
+}
+TEST(checklist_window, "when there are more steps than rows, the current one is always on screen, and after the last step all are ticked") {
+  const char* s[] = {"a", "b", "c", "d", "e", "f", "g"};
+  auto marks = [](const Canvas& c, Icon i) {
+    int n = 0;
+    for (int r = 0; r < 4; r++) {
+      const int top = HeadH + r * RowH + 2; Canvas k; k.icon(2, top, i); bool same = true;
+      for (int y = top; y < top + 8; y++) for (int x = 2; x < 10; x++) same &= c.get(x, y) == k.get(x, y);
+      n += same;
+    }
+    return n;
+  };
+  for (int i = 0; i < 7; i++) { Canvas a, b; checklist(a, s, 7, i, 0); checklist(b, s, 7, i, 360); CHECK(memcmp(a.buf, b.buf, sizeof a.buf)); }
+  Canvas done; checklist(done, s, 7, 7, 0); CHECK(marks(done, Icon::Check) == 4);
+  Canvas start; checklist(start, s, 7, 0, 0); CHECK(marks(start, Icon::Check) == 0);
+  setTheme(theme::quiet); Canvas bad; checklist(bad, s, 7, 3, 0, true); CHECK(marks(bad, Icon::Cross) == 1 && marks(bad, Icon::Check) == 2); setTheme(theme::link);
+  Canvas none; checklist(none, s, 0, 0, 0); CHECK(lit(none) == 0);
+  Canvas before, lowest, highest; checklist(before, s, 7, -1, 0); checklist(lowest, s, 7, INT32_MIN, 0); checklist(highest, s, 7, INT32_MAX, 0);
+  CHECK(marks(before, Icon::Check) == 0 && !memcmp(before.buf, lowest.buf, sizeof before.buf) && !memcmp(done.buf, highest.buf, sizeof done.buf));
+}
+TEST(route_cut, "when a connection is cut, traffic moves only up to the cut, a cross marks it, and nothing moves beyond it") {
+  const Icon stops[] = {Icon::Chip, Icon::Home, Icon::Cloud};
+  auto moves = [&](int cut, int x0, int x1) {
+    Canvas a, b; route(a, 20, stops, 3, 0, cut); route(b, 20, stops, 3, 600, cut); int n = 0;
+    for (int y = 0; y < Height; y++) for (int x = x0; x < x1; x++) n += a.get(x, y) != b.get(x, y);
+    return n > 0;
+  };
+  CHECK(moves(-1, 0, 64) && moves(-1, 64, 128));
+  CHECK(moves(1, 0, 64) && !moves(1, 64, 128));
+  CHECK(!moves(0, 0, 128));
+  auto crossed = [&](int cut, int x0, int x1) {
+    Canvas a; route(a, 20, stops, 3, 0, cut);
+    for (int x = x0; x + 8 <= x1; x++) { Canvas k; k.icon(x, 24, Icon::Cross); bool same = true; for (int j = 16; j < 40; j++) for (int i = x; i < x + 8; i++) same &= a.get(i, j) == k.get(i, j); if (same) return true; }
+    return false;
+  };
+  CHECK(!crossed(-1, 18, 110) && crossed(0, 18, 55) && !crossed(0, 73, 110) && crossed(1, 73, 110) && !crossed(1, 18, 55));
+  Canvas a; route(a, 20, stops, 1, 0); CHECK(lit(a) == 0);
+}
+TEST(code_size, "when a code fits it is drawn at twice the size, and when it is too long for that it is drawn whole at the normal size") {
+  Canvas a, one; code(a, "A7K2 M9PX"); one.text(0, 0, "A7K2 M9PX"); CHECK(lit(a) == 4 * lit(one));
+  Canvas b, two; code(b, "A7K2M9PXQ3TW44Z"); two.text(0, 0, "A7K2M9PXQ3TW44Z"); CHECK(lit(b) == lit(two));
+}
+TEST(code_time, "when a code has a time limit the time left is shown down to zero, and without one nothing is") {
+  Canvas none, zero, some; code(none, "1234"); code(zero, "1234", nullptr, 0); code(some, "1234", nullptr, 75);
+  CHECK(litIn(none, 0, 53, Width, Height) == 0);
+  Canvas t; t.textC(64, 53, "01:15");
+  for (int y = 53; y < Height; y++) for (int x = 0; x < Width; x++) CHECK(some.get(x, y) == t.get(x, y));
+  CHECK(litIn(zero, 0, 53, Width, Height) > 0);
+}
+TEST(new_parts_clip, "when the caller has set a clip, tiles, trend, progress, checklist, route and code draw only inside it and leave it as it was") {
+  const Reading r[] = {{Icon::Temp, "Temp", 236, "C", 1, Reading::State::Alert}, {Icon::Drop, "Hum", 48, "%"}, {Icon::Drop, "x", 4, "%"}};
+  const int32_t v[] = {1, 5, 2}; const char* s[] = {"a very long step that has to scroll by", "b"}; const Icon stops[] = {Icon::Chip, Icon::Cloud};
+  for (int id = 0; id < 7; id++) {
+    Canvas c; c.clip(40, 25, 30, 20);
+    if (id < 2) tiles(c, r, id + 2); else if (id == 2) trend(c, 0, 16, 128, 48, v, 3); else if (id == 3) progress(c, "Copy", 1, "detail");
+    else if (id == 4) checklist(c, s, 2, 0, 0, true); else if (id == 5) route(c, 25, stops, 2, 0); else code(c, "1234 5678", "hint", 5);
+    CHECK(lit(c) == litIn(c, 40, 25, 70, 45)); const Canvas::Clip k = c.getClip(); CHECK(k.x0 == 40 && k.y0 == 25 && k.x1 == 70 && k.y1 == 45);
+  }
 }
 }
 

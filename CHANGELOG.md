@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- Six new components for devices that measure and connect: `tiles` (two or three readings at once), `trend` (a graph with its own scale, gaps and a limit), `progress`, `checklist` (steps that run by themselves), `route` (where a connection is cut) and `code` (letters and digits to type elsewhere, at twice the size).
+- `NoValue` stands for a value that could not be measured. `format`, `readout`, `drift`, `tiles` and `trend` show it as `--` or a gap. It is the lowest `int32_t`, which `format` used to write as a number.
+- `formatAge` writes how old a value is: `45s`, `12m`, `3h`, `2d`.
+- If a sketch has `using namespace tenbyo;` and its own global named `tiles`, `trend`, `progress`, `checklist`, `route`, `code`, `Reading`, `NoValue` or `formatAge`, rename it or write `::` in front of it.
 - Fixed: the ESP-IDF instructions in the README and in `get_starter` of the MCP server now say `REQUIRES Tenbyo esp_timer`. With `REQUIRES Tenbyo` alone, the starter program did not build.
 - READMEs: how to install the packages of the font tool where `pip` refuses to install system-wide, as on Raspberry Pi OS.
 - READMEs and CONTRIBUTING: building the website and its tests need Node.js as well as Python.

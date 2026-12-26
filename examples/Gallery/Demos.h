@@ -9,7 +9,7 @@ using namespace tenbyo;
 
 class Demos {
  public:
-  static constexpr int COUNT = 30;
+  static constexpr int COUNT = 36;
   bool japanese = false;                   // needs an extra font, see extras/mkfont.py
 
   void draw(Canvas& c, int id, float t, float dt) {   // t: ms since the demo started
@@ -187,6 +187,51 @@ class Demos {
         c.icon(1, 4, Icon::Wifi, Ink::On, 2); c.text(1, 26, T("Scan to", "読み取って")); c.text(1, 38, T("connect", "接続"));
         break;
       case 29: c.image(76, 8, MOON_W, MOON_H, MOON); c.text(1, 20, T("Moon age", "月齢")); readout(c, 1, 34, 156, nullptr, font::numM, 1); break;
+      case 30: {
+        const int k = (int)(t / 1500) % 4;
+        char age[14]; formatAge(720 + (int)(t / 1000), age);
+        const Reading r[] = {
+          {Icon::Temp, T("Temp", "温度"), k == 1 ? 312 : 236, "℃", 1, k == 1 ? Reading::State::Alert : k == 2 ? Reading::State::Stale : Reading::State::Ok},
+          {Icon::Drop, T("Humidity", "湿度"), k == 3 ? NoValue : 48, "%", 0, k == 2 ? Reading::State::Stale : Reading::State::Ok},
+          {Icon::Cloud, T("Pressure", "気圧"), 1013, "hPa", 0, k == 2 ? Reading::State::Stale : Reading::State::Ok}};
+        header(c, T("Tiles", "タイル"), k == 2 ? age : nullptr);
+        tiles(c, r, 2 + (int)(t / 6000) % 2);
+        break;
+      }
+      case 31: {
+        int32_t v[48];
+        for (int i = 0; i < 48; i++) {
+          const float x = t / 1400 + i * .16f;
+          v[i] = (int)(x * 6.25f) % 60 < 6 ? NoValue : (int32_t)(214 + 42 * sinf(x) + 16 * sinf(x * 2.7f));
+        }
+        char s[14]; append(format(v[47], 1, s), "℃");
+        header(c, T("Trend 24h", "24時間の推移"), s);
+        trend(c, 0, 18, 128, 45, v, 48, 1, 240);
+        break;
+      }
+      case 32:
+        header(c, T("Progress", "進み具合"));
+        progress(c, T("Updating", "更新しています"), fmodf(t, 5000) / 4500, T("Keep the power on", "電源を切らないでください"));
+        break;
+      case 33: {
+        const char* s[] = {T("Join Wi-Fi", "Wi-Fiに接続"), T("Set the clock", "時刻合わせ"), T("Find sensors", "センサーを探す"), T("Sign in", "サインイン"), T("Send a test", "送信テスト")};
+        const int k = (int)(t / 900) % 8;
+        header(c, T("Checklist", "手順"), k == 6 ? T("Failed", "失敗") : nullptr);
+        checklist(c, s, 5, k < 5 ? k : k == 5 ? 5 : 3, t, k == 6);
+        break;
+      }
+      case 34: {
+        static const Icon stops[] = {Icon::Chip, Icon::Wifi, Icon::Cloud};
+        const int cut = (int)(t / 2000) % 3 - 1;
+        header(c, T("Route", "接続の経路"));
+        route(c, 22, stops, 3, t, cut);
+        c.textC(64, 47, cut < 0 ? T("All connected", "すべて接続中") : cut ? T("No internet", "インターネット未接続") : T("No Wi-Fi", "Wi-Fi未接続"));
+        break;
+      }
+      case 35:
+        header(c, T("Code", "コード表示"));
+        code(c, "A7K2 M9PX", T("Enter this in the app", "アプリに入力してください"), 600 - (int)(t / 1000) % 600);
+        break;
     }
   }
 

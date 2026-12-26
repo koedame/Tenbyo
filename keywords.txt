@@ -73,3 +73,12 @@ push	KEYWORD2
 pop	KEYWORD2
 toast	KEYWORD2
 alert	KEYWORD2
+Reading	KEYWORD1
+tiles	KEYWORD2
+trend	KEYWORD2
+progress	KEYWORD2
+checklist	KEYWORD2
+route	KEYWORD2
+code	KEYWORD2
+formatAge	KEYWORD2
+NoValue	LITERAL1

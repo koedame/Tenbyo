@@ -2,9 +2,9 @@
  "lang": "en", "path": "/", "japanese": 0, "locale": "en_US",
  "other": {"lang": "ja", "path": "/ja/", "label": "日本語"},
  "title": "Tenbyo: a UI kit for 128×64 OLED panels on ESP32, Raspberry Pi and Arduino",
- "description": "Finished screen parts for SSD1306 and SH1106 OLED panels on ESP32, Raspberry Pi and Arduino: 30 components, 3 themes, buttons or a rotary encoder. Try them in the browser.",
+ "description": "Finished screen parts for SSD1306 and SH1106 OLED panels on ESP32, Raspberry Pi and Arduino: 36 components, 3 themes, buttons or a rotary encoder. Try them in the browser.",
  "nav": {"components": "Components", "start": "Get started", "agents": "AI agents"},
- "lead": "A UI kit for 128×64 monochrome OLED panels, for ESP32, Raspberry Pi and Arduino. Thirty components, plus the screen transitions and settings pages that turn them into a product.",
+ "lead": "A UI kit for 128×64 monochrome OLED panels, for ESP32, Raspberry Pi and Arduino. Thirty-six components, plus the screen transitions and settings pages that turn them into a product.",
  "cta": "Get started", "agentLink": "Set up your AI coding agent",
  "status": "Version 0.4.0.",
  "noscript": "The screens on this page need JavaScript.",
@@ -46,6 +46,8 @@
    [0, "Header", "Title and status in one row. Its look follows the theme.", "header(c, \"Wiring\", \"3/8\", Icon::Bolt)"],
    [13, "Status and rows", "Battery, charging and signal strength. Below, labels joined to their values by dots.", "header(c, \"Status\", Status(\"12:34\", 80, 3));\nrow(c, 0, \"Uptime\", \"3d 4h\")"],
    [4, "Readout and trend", "A large number with a sparkline. The dotted line is the reference value.", "readout(c, 1, 18, ppm, \"ppm\");\nspark(c, 1, 49, 125, 14, hist, 32, 170)"],
+   [30, "Tiles", "Two or three readings at once. A clock marks an old one, a tile that stands out one that is out of range, and -- one that could not be measured.", "Reading r[] = {{Icon::Temp, \"Temp\", 236, \"℃\", 1}, …};\ntiles(c, r, 2);"],
+   [31, "Trend", "Takes the measured values and finds the scale by itself. Missing ones leave a gap, and a dotted line shows a limit that lies within the scale.", "trend(c, 0, 18, 128, 45, v, 48, 1, 240)"],
    [21, "Bars", "One bar is solid and the rest are chequered.", "bars(c, 1, 20, 126, 43, v, 12, sel)"],
    [22, "Gauges", "Top: a value against its target range. Bottom: how far it is from the centre.", "gauge(c, 1, 27, 126, v, .35, .65);\nbalance(c, 1, 54, 126, pan)"],
    [5, "Profile curve", "The temperature curve is the progress bar. The time that has passed is filled in.", "profile(c, knots, 6, sec, \"℃\")"],
@@ -55,12 +57,16 @@
    [10, "69 icons", "8×8 px, also at 2× and 3×. You can add your own.", "c.icon(x, y, Icon::Flame, Ink::On, 2)"]]],
   ["Tell", [
    [15, "Busy", "For waits of unknown length. There is a small one for the header too.", "busy(c, \"Connecting\", ms);\nspinner(c, 119, 3, ms)"],
+   [32, "Progress", "For work whose end is known, such as an update. It never says 100% before it is done.", "progress(c, \"Updating\", v, \"Keep the power on\")"],
+   [33, "Checklist", "Steps that run by themselves, such as a first setup. Shows which one is running and which one failed.", "checklist(c, steps, 5, current, ms, failed)"],
    [7, "Toast", "Rises 16 px from the bottom and goes away by itself.", "toast.show(\"Saved\")"],
    [16, "Message", "Wraps by itself and scrolls up and down.", "message.draw(c, text, dt)"],
    [18, "Alarm", "Takes the whole screen. The moving stripes catch the eye from a distance.", "alarm(c, Icon::Warn, \"Overheat\", \"…\", ms)"],
    [19, "Empty state", "Says that there is nothing here yet.", "empty(c, Icon::Folder, \"No records yet\")"],
    [20, "Key hints", "What each button does, along the bottom edge. Page dots in the middle.", "softkeys(c, \"Back\", nullptr, \"Next\");\npager(c, 42, page, 4)"]]],
   ["Connect and protect", [
+   [34, "Route", "Shows where the connection is cut, so it is clear what to fix.", "route(c, 22, stops, 3, ms, brokenAfter)"],
+   [35, "Code", "For typing into a phone or another device. Letters and digits at twice the size, with the time left.", "code(c, \"A7K2 M9PX\", \"Enter this in the app\", sec)"],
    [28, "QR code", "Up to 53 bytes. It can also build the text for joining a Wi-Fi network.", "wifiText(s, sizeof s, ssid, pass);\nqr.make(s); qr.draw(c, 64)"],
    [23, "Log", "Keeps the last 16 lines and scrolls back through them.", "log.add(\"ntp: synced\"); log.draw(c)"],
    [9, "Burn-in guard", "After a while without input, only the value stays and it moves around. Sped up here.", "drift(c, idleMs, 264, \"℃\", 1)"]]]
@@ -104,7 +110,7 @@
    "other": "For ChatGPT, the Claude apps and other MCP clients, add {mcp} as a custom server. It is read-only and needs no sign-in. It is free and provided as is, without warranty or any promise of uptime; requests may be limited or refused, and it may change or stop without notice. For other agents that read skills, run <code>npx skills add koedame/Tenbyo</code>, or copy <a href=\"https://github.com/koedame/Tenbyo/tree/main/skills/tenbyo\">skills/tenbyo</a> to <code>~/.agents/skills/</code> by hand.",
    "toolsTitle": "MCP tools",
    "tools": [
-     ["list_components", "The 30 components, with the code that draws each."],
+     ["list_components", "The 36 components, with the code that draws each."],
      ["get_file", "A header, an example, the README or the skill."],
      ["get_starter", "A first program for your platform, panel, input and theme."]
    ],
