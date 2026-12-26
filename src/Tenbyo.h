@@ -232,8 +232,9 @@ struct Reading {
   const char* label;
   int32_t value;
   const char* unit;
-  uint8_t decimals = 0;
-  State state = State::Ok;
+  uint8_t decimals;
+  State state;
+  Reading(Icon i = Icon::None, const char* l = nullptr, int32_t v = NoValue, const char* u = nullptr, uint8_t d = 0, State s = State::Ok) : icon(i), label(l), value(v), unit(u), decimals(d), state(s) {}
 };
 void tiles(Canvas& c, const Reading* r, int n);
 
