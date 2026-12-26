@@ -178,7 +178,7 @@ From top to bottom: `link` (default), `band`, `quiet`. On the three screens abov
 
 | Tell | |
 |---|---|
-| Busy | `busy(c, "Connecting", ms)`, `spinner(c, x, y, ms)` |
+| Busy | `busy(c, "Connecting", ms)`, `spinner(c, x, y, ms)`. In a header: `Status s; s.busy = ms; header(c, "Sync", s)` |
 | Progress | `progress(c, "Updating", v, "Keep the power on")`, `v` from 0 to 1 |
 | Checklist | `checklist(c, labels, n, current, ms, failed)`: steps that run by themselves, one after another |
 | Message | `message.move(keys.step); message.draw(c, text, dt)`: wrapped and scrollable |

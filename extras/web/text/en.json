@@ -56,7 +56,7 @@
    [11, "4 type sizes", "The two sizes of numerals were drawn for this kit.", "c.text(1, 0, \"123\", font::numL)"],
    [10, "69 icons", "8×8 px, also at 2× and 3×. You can add your own.", "c.icon(x, y, Icon::Flame, Ink::On, 2)"]]],
   ["Tell", [
-   [15, "Busy", "For waits of unknown length. There is a small one for the header too.", "busy(c, \"Connecting\", ms);\nspinner(c, 119, 3, ms)"],
+   [15, "Busy", "For waits of unknown length. There is a small one for the header too.", "busy(c, \"Connecting\", ms);\nStatus s; s.busy = ms;\nheader(c, \"Sync\", s);"],
    [32, "Progress", "For work whose end is known, such as an update. It never says 100% before it is done.", "progress(c, \"Updating\", v, \"Keep the power on\")"],
    [33, "Checklist", "Steps that run by themselves, such as a first setup. Shows which one is running and which one failed.", "checklist(c, steps, 5, current, ms, failed)"],
    [7, "Toast", "Rises 16 px from the bottom and goes away by itself.", "toast.show(\"Saved\")"],

@@ -112,11 +112,12 @@ class Demos {
         long_.draw(c, m, 3, dt);
         break;
       }
-      case 15:
-        header(c, T("Busy", "処理中"));
+      case 15: {
+        Status s; s.busy = t;
+        header(c, T("Busy", "処理中"), s);
         busy(c, T("Connecting", "接続しています"), t);
-        spinner(c, 119, 3, t);
         break;
+      }
       case 16:
         header(c, T("Message", "メッセージ"));
         if ((int)(t / 1100) != msgStep_) { msgStep_ = (int)(t / 1100); if (msgStep_ % 6 == 0) msg_.reset(); else msg_.move(1); }
