@@ -4,6 +4,8 @@
 - `Icon::Bluetooth` is now a device sending a signal. It no longer draws the Bluetooth logo, which is a trademark of Bluetooth SIG. The name of the icon is the same.
 - `Shell` has a `status` that the headers of `Form` and of `ask` show, so a battery stays in sight on settings pages and questions: `shell.status.battery = 80;`. In an editor the icon of the setting stands left of it. Until `status` is set, these screens draw as before.
 - `header(c, title, status)` takes an icon as a fourth argument.
+- `Setting::page` takes a fourth argument, the value shown on the row that opens your screen, such as the time until power off or the battery level. The string is read on every draw, so write into your own buffer and the row follows. Calls without it draw as before.
+- A `List` row with both a value and a mark, such as `Item("Battery", Icon::Battery, "80%").sub()`, now shows both, the value left of the mark. Before, the mark was left out.
 - `InfoList` reads out names and values that do not fit on one screen, such as device information. Give it an array of `Row{label, value}`, or a function that is asked only for the rows on screen. One row moves at a time with any of the three inputs, it wraps around like `List`, and a rail at the right stands clear of the values. Four rows or fewer look as they do with `row`.
 - If a sketch has `using namespace tenbyo;` and its own global named `Row` or `InfoList`, rename it or write `::` in front of it.
 

@@ -82,7 +82,7 @@ void Shell::frame(float d) {
 // ---- Settings --------------------------------------------------------------
 static Setting make(Setting::Type t, const char* l, Icon i, void* d) {
   Setting s; s.type = t; s.label = l; s.icon = i; s.data = d; s.lo = 0; s.hi = 0; s.step = 1; s.unit = nullptr;
-  s.decimals = 0; s.secret = false; s.names = nullptr; s.run = nullptr; s.warning = nullptr;
+  s.decimals = 0; s.secret = false; s.names = nullptr; s.run = nullptr; s.warning = nullptr; s.shown = nullptr;
   return s;
 }
 Setting Setting::flag(const char* l, Icon i, bool* v) { return make(Flag, l, i, v); }
@@ -93,7 +93,7 @@ Setting Setting::choice(const char* l, Icon i, int* v, const char* const* n, int
 Setting Setting::time(const char* l, Icon i, int* m) { return make(Time, l, i, m); }
 Setting Setting::text(const char* l, Icon i, char* b, int size, bool secret) { Setting s = make(Text, l, i, b); s.hi = size; s.secret = secret; return s; }
 Setting Setting::action(const char* l, Icon i, void (*run)(Shell&), const char* w) { Setting s = make(Action, l, i, nullptr); s.run = run; s.warning = w; return s; }
-Setting Setting::page(const char* l, Icon i, Screen& p) { return make(Page, l, i, &p); }
+Setting Setting::page(const char* l, Icon i, Screen& p, const char* v) { Setting s = make(Page, l, i, &p); s.shown = v; return s; }
 Setting Setting::info(const char* l, Icon i, const char* v) { return make(Info, l, i, const_cast<char*>(v)); }
 
 void Form::open(Shell& sh) {
@@ -181,7 +181,7 @@ void Form::draw(Shell& sh) {
       case Setting::Text: v = s.secret ? (*(const char*)s.data ? "****" : "-") : nullptr; if (!s.secret) { const char* d = (const char*)s.data; v = textWidth(d) <= 48 ? d : "..."; } break;
       case Setting::Info: v = (const char*)s.data; break;
       case Setting::Action: break;
-      case Setting::Page: it[i] = Item(s.label, s.icon).sub(); continue;
+      case Setting::Page: it[i] = Item(s.label, s.icon, s.shown).sub(); continue;
     }
     it[i] = Item(s.label, s.icon, v);
   }

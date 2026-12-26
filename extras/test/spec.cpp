@@ -421,6 +421,36 @@ TEST(form_page, "when OK is pressed on a page row, that page opens on top of the
   Form f("t", rows, 1); Shell s(root); s.push(f); s.frame(16); press(s, true, false); s.frame(16);
   CHECK(s.depth() == 2 && &s.top() == &sub);
 }
+TEST(form_page_value, "when a page row has a value, the value is drawn beside the arrow and OK still opens the page") {
+  Blank root; Probe sub;
+  const Setting plain[] = {Setting::page("More", Icon::Gear, sub)}, valued[] = {Setting::page("More", Icon::Gear, sub, "5 min")};
+  auto draw = [&](const Setting* rows) { Form f("t", rows, 1); Shell s(root); s.push(f); s.frame(16); s.frame(400); return s.c; };
+  const Canvas without = draw(plain), with = draw(valued);
+  int valueDots = 0;
+  for (int y = 16; y < 28; y++) {
+    for (int x = 60; x < 105; x++) valueDots += with.get(x, y) != without.get(x, y);
+    for (int x = 107; x < 115; x++) CHECK(with.get(x, y) == without.get(x, y));
+  }
+  CHECK(valueDots > 0);
+  Form f("t", valued, 1); Shell s(root); s.push(f); s.frame(16); press(s, true, false); s.frame(16);
+  CHECK(s.depth() == 2 && &s.top() == &sub);
+}
+TEST(form_page_value_live, "when the text behind the value of a page row changes while the form is open, the next draw shows the new text") {
+  Blank root; Probe sub; char level[8] = "80%"; const Setting rows[] = {Setting::page("Battery", Icon::Battery, sub, level)};
+  Form f("t", rows, 1); Shell s(root); s.push(f); s.frame(16); s.frame(400); const Canvas before = s.c;
+  strcpy(level, "15%"); s.frame(16); CHECK(memcmp(before.buf, s.c.buf, sizeof before.buf) != 0);
+  strcpy(level, "80%"); s.frame(16); CHECK(!memcmp(before.buf, s.c.buf, sizeof before.buf));
+}
+TEST(list_value_mark_signal, "when a list row has a value, a mark and a signal strength, the value is drawn left of the mark and the mark stays where it is without a value") {
+  auto draw = [](const Item& row) { Canvas c; List l; c.clear(); l.draw(c, &row, 1, 16); return c; };
+  const Canvas without = draw(Item("x").sub().signal(3)), with = draw(Item("x", Icon::None, "80%").sub().signal(3));
+  int valueDots = 0;
+  for (int y = 16; y < 28; y++) {
+    for (int x = 50; x < 94; x++) valueDots += with.get(x, y) != without.get(x, y);
+    for (int x = 94; x < 128; x++) CHECK(with.get(x, y) == without.get(x, y));
+  }
+  CHECK(valueDots > 0);
+}
 TEST(form_row_limit, "when a form is given more rows than it can hold, it still scrolls and draws without reading past the table") {
   Blank root; bool v = false; Setting rows[40]; for (auto& r : rows) r = Setting::flag("x", Icon::None, &v);
   Form f("t", rows, 40); Shell s(root); s.push(f);

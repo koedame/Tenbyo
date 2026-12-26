@@ -230,6 +230,8 @@ const Setting table[] = {
 Form settings("Settings", table, 5);   // settings.changed = save;
 ```
 
+A row that opens your own screen can show what is set there: `Setting::page("Battery", Icon::Battery, battery, level)`. The string `level` is read on every draw, so write into it and the row follows.
+
 Saving to flash is up to you, in `changed`. The PIN screen in `Station` is a user interface sample, not a security feature: it does not limit attempts.
 
 ## See your screens on a PC
