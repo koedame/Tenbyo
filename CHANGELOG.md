@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.7.0
 - Eight charts: `pie` (also a ring with a value in the middle), `hbars` (a ranking), `boxes` (box plots), `ranges` (lowest and highest), `compare` (two lines on one scale), `scatter`, `heatmap` and `dial` (a half-circle meter). They tell parts from each other by pattern, since there is no colour.
 - `Quartiles::of` works out the five values of a box plot from measurements in any order, without allocating memory. It compares every pair, so call it when the data changes, not on every frame.
 - Fixed: `trend` in a box too narrow for its numbers draws nothing. It used to cut their digits off, so the number read as another one. In a box lower than 16 px only the highest value is written.
