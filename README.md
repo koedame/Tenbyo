@@ -210,7 +210,7 @@ Decimals are implied: `235` with `decimals = 1` shows `23.5`. No `float` formatt
 `TenbyoShell.h` holds the parts around the screens. `examples/Station` is a complete product built with it.
 
 - **Screens**: subclass `Screen`, then `shell.push(s)` and `shell.pop()`. Transitions are automatic.
-- **Alerts and toasts** from anywhere: `shell.alert("Overheat")`, `shell.toast("Saved")`, `shell.level(Icon::Speaker, volume, 0, 10)`.
+- **Alerts and toasts** from anywhere: `shell.alert("Overheat")`, `shell.toast("Saved")`, `shell.level(Icon::Speaker, volume, 0, 10)`. OK or Back closes an alert. For one that any button closes, like a finished timer, use `shell.alert("Timer", "Time is up", Icon::Bell, true)`.
 - **Questions** over any screen: `shell.ask("Wi-Fi", "Turn it off?", "Cancel", "Turn off", wifiOff)`. It starts on the first answer, and Back means the first answer too. For something that cannot be undone, use the hold to confirm instead.
 - **Idle**: dims, then shows the burn-in guard, then switches the panel off. Set `dimMs`, `guardMs`, `offMs`.
 - **Sound or vibration**: set `shell.cue` to a function.

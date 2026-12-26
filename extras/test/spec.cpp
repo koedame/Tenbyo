@@ -274,6 +274,43 @@ TEST(shell_alert_back, "when Back is pressed during an alert, the alert closes a
   Probe a, b; Shell s(a); s.push(b); s.alert("x"); press(s, false, true);
   CHECK(!s.alerting() && s.depth() == 1);
 }
+struct Reached : Screen {                  // counts the frames in which a key reached the screen
+  int keyed = 0;
+  void input(Shell& s) override { keyed += s.keys.step || s.keys.ok || s.keys.back; }
+  void draw(Shell&) override {}
+};
+// Frames of 16 ms with these of the four buttons down.
+void four(Shell& s, int ms, bool up, bool down, bool ok, bool back) { for (int t = 0; t < ms; t += 16) { s.keys.buttons(up, down, ok, back, 16); s.frame(16); } }
+TEST(shell_alert_any_key, "when an alert that any key closes is up, each of Up, Down, OK and Back closes it and the screen below sees nothing of the press") {
+  for (int k = 0; k < 4; k++) {
+    Probe root; Reached r; Shell s(root); s.push(r); four(s, 100, 0, 0, 0, 0);
+    s.alert("Time is up", nullptr, Icon::Bell, true); four(s, 100, 0, 0, 0, 0); CHECK(s.alerting());
+    four(s, 16, k == 0, k == 1, k == 2, k == 3); CHECK(!s.alerting());
+    four(s, 1000, k == 0, k == 1, k == 2, k == 3); four(s, 400, 0, 0, 0, 0);   // held past the repeat, then let go
+    CHECK(r.keyed == 0 && s.depth() == 1);
+    four(s, 80, k == 0, k == 1, k == 2, k == 3); four(s, 80, 0, 0, 0, 0); CHECK(r.keyed > 0);   // the next press is the screen's
+  }
+}
+TEST(shell_alert_any_key_held, "when a button is already down as an alert that any key closes comes up, the alert stays until it is let go and pressed again") {
+  Reached r; Shell s(r); four(s, 100, 1, 0, 0, 0); s.alert("x", nullptr, Icon::Bell, true);
+  const int before = r.keyed; four(s, 1000, 1, 0, 0, 0); four(s, 400, 0, 0, 0, 0); CHECK(s.alerting() && r.keyed == before);
+  four(s, 16, 1, 0, 0, 0); CHECK(!s.alerting() && r.keyed == before);
+}
+TEST(shell_alert_any_key_three, "when OK of three buttons closes an alert that any key closes, its release does not reach the screen") {
+  Reached r; Shell s(r); s.alert("x", nullptr, Icon::Bell, true);
+  auto run = [&](bool o, int ms) { for (int t = 0; t < ms; t += 16) { s.keys.buttons(false, false, o, 16); s.frame(16); } };
+  run(true, 160); CHECK(!s.alerting()); run(false, 400); CHECK(r.keyed == 0);
+}
+TEST(shell_alert_any_key_single, "when one button is used, a tap closes an alert that any key closes, and a tap from before the alert does not") {
+  Reached r; Shell s(r);
+  auto run = [&](bool b, int ms) { for (int t = 0; t < ms; t += 16) { s.keys.single(b, 16); s.frame(16); } };
+  run(true, 80); run(false, 100); s.alert("x", nullptr, Icon::Bell, true);
+  run(false, 600); CHECK(s.alerting() && r.keyed == 0);
+  run(true, 80); CHECK(!s.alerting()); run(false, 600); CHECK(r.keyed == 0);
+}
+TEST(shell_alert_up_down_stay, "when an alert is raised without asking for any key, Up and Down leave it open") {
+  Reached r; Shell s(r); s.alert("x"); four(s, 80, 1, 0, 0, 0); four(s, 400, 0, 0, 0, 0); four(s, 80, 0, 1, 0, 0); CHECK(s.alerting() && r.keyed == 0);
+}
 TEST(shell_depth, "when more screens are pushed than the stack holds, seven stay stacked above the root and the extra pushes are ignored") {
   Probe root, p[12]; Shell s(root); for (auto& x : p) s.push(x);
   CHECK(s.depth() == 7 && &s.top() == &p[6]);

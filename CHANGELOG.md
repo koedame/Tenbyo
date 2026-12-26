@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- `shell.alert` takes a fourth argument, `anyKey`. With `true`, any button or a turn of the knob closes the alert, and the screen below sees nothing of that press. Buttons that were already down when the alert came up do not close it. Without it, only OK and Back close it, as before.
 - `Item::signal(0-4)` puts the signal strength at the right edge of a `List` row, so a list of access points or devices needs nothing else. A switch, value or mark on the same row moves left.
 - `savePNG` in `TenbyoPNG.h` writes a `Canvas` to a PNG file on a PC, so you can look at your own screens without a board. The README shows how to feed key presses and save each screen.
 - The extra font no longer goes stale unnoticed. `extras/mkfont.py --check` fails when the header lacks a character of your sources, and `--if-stale` rebuilds it only then. Neither needs pillow, fonttools or brotli while the header is up to date.
