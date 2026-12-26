@@ -57,7 +57,7 @@ settings table.
 - Keep the top 16 px for `header()`. The other 48 px are four rows of 12 px. A QR code is the exception:
   it is 64x64 and uses the full height.
 - Decimals are implied: pass `235` with `decimals = 1` to show `23.5`.
-- Strings given to `toast()` and `alert()` must stay valid while they are shown.
+- Strings given to `toast()`, `alert()` and `ask()` must stay valid while they are shown.
 - The built-in font covers Latin-1. For other scripts run
   `python3 extras/mkfont.py -o MySketch/ExtraFont.h MySketch/MySketch.ino`, include `ExtraFont.h`, and call
   `useExtraFont()` in `setup()`. Run it again whenever the text changes. An empty box on the panel means a missing

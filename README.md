@@ -6,7 +6,7 @@ English | [日本語](README.ja.md)
 
 **A UI kit for 128×64 monochrome OLED panels, for ESP32, Raspberry Pi and Arduino.**
 
-![Thirty-six small OLED screens drawn with Tenbyo: lists, switches, gauges, charts, a QR code, text entry and more](extras/images/components.png)
+![Forty small OLED screens drawn with Tenbyo: lists, switches, gauges, charts, a QR code, text entry and more](extras/images/components.png)
 
 [![CI](https://github.com/koedame/Tenbyo/actions/workflows/ci.yml/badge.svg)](https://github.com/koedame/Tenbyo/actions/workflows/ci.yml)
 ![Panels: SSD1306, SH1106](https://img.shields.io/badge/panels-SSD1306%20%7C%20SH1106-1f6feb)
@@ -16,7 +16,7 @@ English | [日本語](README.ja.md)
 
 </div>
 
-**[Try all 36 components in your browser](https://tenbyo.koeda.me/)**, drawn by the same C++ code that runs on a board. The site also writes a starter sketch for your panel and input.
+**[Try all 40 components in your browser](https://tenbyo.koeda.me/)**, drawn by the same C++ code that runs on a board. The site also writes a starter sketch for your panel and input.
 
 Tenbyo gives you finished screen parts for 0.96" SSD1306 and 1.3" SH1106 panels, drawn for displays with no grey and tiny pixels (about 0.17 mm on a 0.96" panel). It is not another graphics library: you can keep U8g2 or Adafruit_SSD1306 as the driver. *Tenbyo* (点描, "ten-byo") is Japanese for pointillism: pictures made of dots.
 
@@ -32,7 +32,7 @@ The components and `Shell` are plain C++17 and are the same everywhere. Only the
 
 ## Highlights
 
-- **36 components.** Lists, a launcher, number and text entry, charts, gauges, sensor tiles, setup steps, alerts, QR codes and more.
+- **40 components.** Lists, a launcher, number and text entry, charts, gauges, sensor tiles, countdowns, setup steps, dialogs, alerts, QR codes and more.
 - **3 themes.** `link`, `band` and `quiet` light about 25%, 45% and 10% of the pixels on the sample screens.
 - **3 kinds of input.** Buttons, a rotary encoder, or a single button.
 - **About 2 KB of RAM.** That is the canvas and the panel driver together. Only the columns that changed are sent.
@@ -131,7 +131,7 @@ Give your coding agent the skill, which teaches it how to build screens with Ten
 
 | MCP tool | What it returns |
 |---|---|
-| `list_components` | The 36 components, with the code that draws each |
+| `list_components` | The 40 components, with the code that draws each |
 | `get_file` | A header, an example, this README or the skill |
 | `get_starter` | A first program for your platform, panel, input and theme |
 
@@ -152,7 +152,7 @@ From top to bottom: `link` (default), `band`, `quiet`. On the three screens abov
 
 | Choose | |
 |---|---|
-| List | `list.move(keys.step, n); list.draw(c, items, n, dt)`. Items take a switch, a value, `.radio(on)`, `.sub()` or `.locked()`. Long labels scroll when selected |
+| List | `list.move(keys.step, n); list.draw(c, items, n, dt)`. Items take a switch, a value, `.radio(on)` (one of many), `.check(on)` (any number of many), `.sub()` or `.locked()`. Long labels scroll when selected |
 | Launcher | `carousel.draw(c, items, n, dt)` |
 | Side by side | `choice(c, y, labels, n, sel)` |
 
@@ -161,6 +161,7 @@ From top to bottom: `link` (default), `band`, `quiet`. On the three screens abov
 | Number | `ruler(c, value, lo, hi, step, "℃", decimals)` |
 | Time, date, IP, PIN | `FieldEntry` in `TenbyoEntry.h` |
 | Text | `TextEntry` in `TenbyoEntry.h`, with replaceable character sets |
+| Question | `dialog(c, text, labels, n, sel)`: up to three lines above two or three answers. Put the answer that changes nothing first. With `Shell`, use `shell.ask(...)` |
 | Hold to confirm | `if (hold.update(keys.okHeld, dt)) erase();` then `hold.draw(...)` |
 
 | Show | |
@@ -174,15 +175,17 @@ From top to bottom: `link` (default), `band`, `quiet`. On the three screens abov
 | Bars | `bars(c, x, y, w, h, data, n, sel)` |
 | Gauge, balance | `gauge(c, x, y, w, v, lo, hi)`, `balance(c, x, y, w, -1.0-1.0)` |
 | Meter, profile curve | `meter(c, x, y, w, cells, v)`, `profile(c, knots, n, seconds, "℃")` |
-| Icons, pictures | 69 icons at any whole scale, `setExtraIcons()`, `c.image()` with `extras/mkimage.py` |
+| Icons, pictures | 71 icons at any whole scale, `setExtraIcons()`, `c.image()` with `extras/mkimage.py` |
 
 | Tell | |
 |---|---|
 | Busy | `busy(c, "Connecting", ms)`, `spinner(c, x, y, ms)`. In a header: `Status s; s.busy = ms; header(c, "Sync", s)` |
 | Progress | `progress(c, "Updating", v, "Keep the power on")`, `v` from 0 to 1 |
+| Countdown, stopwatch | `countdown(c, seconds, total, paused)`: goes on below zero as `-00:05`. Without a `total` there is no bar |
 | Checklist | `checklist(c, labels, n, current, ms, failed)`: steps that run by themselves, one after another |
 | Message | `message.move(keys.step); message.draw(c, text, dt)`: wrapped and scrollable |
 | Toast, alarm, empty state | `toast.show("Saved")`, `alarm(c, icon, title, line, ms)`, `empty(c, icon, line)` |
+| Value being changed | `toast.level(Icon::Speaker, v, lo, hi, "%", decimals)` on every turn of a knob. It takes the place of a toast |
 | Key hints, page dots | `softkeys(c, "Back", nullptr, "Next")`, `pager(c, y, page, pages)` |
 | Connection | `route(c, y, icons, n, ms, brokenAfter)`: two to five stops. Shows after which stop the connection is cut, `-1` for none |
 | Code to type elsewhere | `code(c, "A7K2 M9PX", "Enter this in the app", secondsLeft)`: letters and digits at twice the size |
@@ -196,7 +199,8 @@ Decimals are implied: `235` with `decimals = 1` shows `23.5`. No `float` formatt
 `TenbyoShell.h` holds the parts around the screens. `examples/Station` is a complete product built with it.
 
 - **Screens**: subclass `Screen`, then `shell.push(s)` and `shell.pop()`. Transitions are automatic.
-- **Alerts and toasts** from anywhere: `shell.alert("Overheat")`, `shell.toast("Saved")`.
+- **Alerts and toasts** from anywhere: `shell.alert("Overheat")`, `shell.toast("Saved")`, `shell.level(Icon::Speaker, volume, 0, 10)`.
+- **Questions** over any screen: `shell.ask("Wi-Fi", "Turn it off?", "Cancel", "Turn off", wifiOff)`. It starts on the first answer, and Back means the first answer too. For something that cannot be undone, use the hold to confirm instead.
 - **Idle**: dims, then shows the burn-in guard, then switches the panel off. Set `dimMs`, `guardMs`, `offMs`.
 - **Sound or vibration**: set `shell.cue` to a function.
 - **Settings pages** come from a table. Each type opens its own editor:

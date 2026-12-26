@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+- `dialog` draws a question above its answers, and `shell.ask` shows one over any screen. It starts on the answer that changes nothing, and Back means that answer too. Until now `Shell` had only an alert with one way out.
+- `Item::check` marks a row as on or off when any number of rows can be on. Two new icons, `CheckOn` and `CheckOff`.
+- `countdown` shows the time left with a bar, or a stopwatch without one. The digits keep their places as the seconds pass.
+- `toast.level` and `shell.level` show the value a knob is changing, with its icon and a bar, over any screen.
+- If a sketch has `using namespace tenbyo;` and its own global named `dialog` or `countdown`, rename it or write `::` in front of it.
 - Fixed: `spinner` keeps its shape while it turns. Its dots were unevenly spaced, so they ran together on one side and came apart on the other. It is now an open ring, the same from every side.
 - `Status` has a new field `busy`: set it to the milliseconds since the work began and `header` shows the spinner at the right. A spinner drawn over the header by hand cannot be seen in the `band` theme and has leader dots inside it in `link`.
 - Fixed: a time that is negative, infinite or not a number can be given to `spinner`, `busy`, `marquee`, `alarm` and `route`. It counts as zero.

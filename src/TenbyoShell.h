@@ -39,6 +39,9 @@ class Shell {
   // Strings must stay valid while they are shown.
   void toast(const char* s, Icon i = Icon::Check);
   void alert(const char* title, const char* line = nullptr, Icon i = Icon::Warn);   // until OK or Back
+  void ask(const char* title, const char* text, const char* no, const char* yes, void (*run)(Shell&));
+  bool asking() const { return askText_ != nullptr; }
+  void level(Icon i, int v, int lo, int hi, const char* unit = nullptr, uint8_t decimals = 0);
   void dismiss() { alertTitle_ = nullptr; }
   bool alerting() const { return alertTitle_ != nullptr; }
   void wake() { idle_ = 0; }
@@ -62,6 +65,8 @@ class Shell {
   float idle_ = 0, quiet_ = 0, alertMs_ = 0; int sent_ = -2;
   Wipe wipe_; Toast toast_;
   const char *alertTitle_ = nullptr, *alertLine_ = nullptr; Icon alertIcon_ = Icon::Warn;
+  void answer();
+  const char *askTitle_ = nullptr, *askText_ = nullptr, *answers_[2] = {}; void (*askRun_)(Shell&) = nullptr; int8_t answer_ = 0;
 };
 
 // One line of a settings page.

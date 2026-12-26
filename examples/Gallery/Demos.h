@@ -9,7 +9,7 @@ using namespace tenbyo;
 
 class Demos {
  public:
-  static constexpr int COUNT = 36;
+  static constexpr int COUNT = 40;
   bool japanese = false;                   // needs an extra font, see extras/mkfont.py
 
   void draw(Canvas& c, int id, float t, float dt) {   // t: ms since the demo started
@@ -233,14 +233,44 @@ class Demos {
         header(c, T("Code", "コード表示"));
         code(c, "A7K2 M9PX", T("Enter this in the app", "アプリに入力してください"), 600 - (int)(t / 1000) % 600);
         break;
+      case 36: {
+        const Item m[] = {Item(T("Temperature", "温度"), Icon::Temp).check(true), Item(T("Humidity", "湿度"), Icon::Drop).check((int)(t / 1400) & 1),
+                          Item(T("Pressure", "気圧"), Icon::Cloud).check(false), Item(T("Battery", "電池"), Icon::Bolt).check(true)};
+        checks_.sel = 1;
+        header(c, T("Record", "記録する項目"));
+        checks_.draw(c, m, 4, dt);
+        break;
+      }
+      case 37: {
+        const char* a[] = {T("Cancel", "やめる"), T("Turn off", "切る")};
+        header(c, T("Dialog", "確認"));
+        dialog(c, T("Turn off Wi-Fi? Readings stay on this device until it is back on.", "Wi-Fiを切りますか？\n記録は本体に残ります。"), a, 2, (int)(t / 1500) % 2);
+        break;
+      }
+      case 38: {
+        const int s = (int)(t / 1000) % 16; const bool paused = s >= 9 && s < 12;
+        header(c, T("Countdown", "残り時間"));
+        countdown(c, 312 - (s < 9 ? s : s < 12 ? 9 : s - 3), 480, paused);
+        break;
+      }
+      case 39: {
+        static const int8_t v[] = {4, 5, 6, 7, 8, 7, 6, 5};
+        const int n = (int)(t / 300) % 14;
+        header(c, T("Level", "調整中の値"), "12:34");
+        readout(c, 1, 19, 236, "℃", font::numL, 1);
+        if (n != levelN_ && n < 8) toast_.level(Icon::Speaker, v[n], 0, 10);
+        levelN_ = n;
+        toast_.draw(c, dt);
+        break;
+      }
     }
   }
 
  private:
   const char* T(const char* en, const char* ja) const { return japanese ? ja : en; }
   static float tri(float t, float p) { float a = fmodf(t, p) / p; return a < .5f ? a * 2 : 2 - a * 2; }
-  List list_, sw_; Hold hold_; Toast toast_;
+  List list_, sw_, checks_; Hold hold_; Toast toast_;
   Carousel home_; List long_; Message msg_; Log log_; FieldEntry fields_; Field f_[4]; TextEntry text_; QR qr_; char buf_[17];
   int msgStep_ = 0, logStep_ = -1, kind_ = -1, n_ = 0, textStep_ = -1, left_ = 0; float tick_ = 0, tick2_ = 0;
-  float ruler_ = 180; int toastN_ = -1; bool a_ = false, b_ = false;
+  float ruler_ = 180; int toastN_ = -1, levelN_ = -1; bool a_ = false, b_ = false;
 };
