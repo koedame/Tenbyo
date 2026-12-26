@@ -619,9 +619,19 @@ static void leaderRow(Canvas& c, int y, const char* label, const char* value, in
 }
 void row(Canvas& c, int i, const char* label, const char* value) { leaderRow(c, HeadH + i * RowH + 1, label, value, Width - 1); }
 
+static void headingRow(Canvas& c, int y, const char* label, int right) {
+  const int w = textWidth(label), x = imax(1, (right + 1 - w) / 2), gap = w ? 3 : 0;
+  const Canvas::Clip was = c.getClip(); c.clipInside(0, y, right, RowH);
+  c.text(x, y, label);
+  if (x - gap > 1) c.rect(1, y + 5, x - gap - 1, 1);
+  if (right - x - w > gap) c.rect(x + w + gap, y + 5, right - x - w - gap, 1);
+  c.setClip(was);
+}
+
 static int wrappedRow(Canvas* c, const Row& r, int y, int right) {
-  const bool beside = !*r.value || (!strchr(r.value, '\n') && textWidth(r.value) <= right - textWidth(r.label) - 2);
   auto shown = [](int at) { return at > HeadH - RowH && at < Height; };
+  if (r.head) { if (c && shown(y)) headingRow(*c, y + 1, r.label, right); return 1; }
+  const bool beside = !*r.value || (!strchr(r.value, '\n') && textWidth(r.value) <= right - textWidth(r.label) - 2);
   if (beside) { if (c && shown(y)) leaderRow(*c, y + 1, r.label, r.value, right); return 1; }
   if (c && shown(y)) {
     const Canvas::Clip was = c->getClip(); c->clipInside(0, y + 1, right, RowH);
@@ -674,6 +684,7 @@ void InfoList::draw(Canvas& c, Row (*at)(int, const void*), const void* ctx, int
     if (!wrap) { line++; if (y <= HeadH - RowH) continue; }
     const Row r = at(i, ctx);
     if (wrap) line += wrappedRow(&c, r, y, right);
+    else if (r.head) headingRow(c, y + 1, r.label, right);
     else leaderRow(c, y + 1, r.label, r.value, right);
   }
   if (total > vis) rail(c, pos_, vis, total);
