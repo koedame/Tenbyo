@@ -24,8 +24,8 @@ void Shell::home() {
   stack_[0]->resume(*this);
 }
 void Shell::toast(const char* t, Icon i) { toast_.show(t, i); if (cue) cue(Cue::Toast); }
-void Shell::alert(const char* t, const char* l, Icon i) {
-  alertTitle_ = t; alertLine_ = l; alertIcon_ = i; alertMs_ = 0; idle_ = 0;
+void Shell::alert(const char* t, const char* l, Icon i, bool anyKey) {
+  alertTitle_ = t; alertLine_ = l; alertIcon_ = i; alertMs_ = 0; idle_ = 0; anyKey_ = anyKey;
   if (cue) cue(Cue::Alert);
 }
 void Shell::ask(const char* title, const char* text, const char* no, const char* yes, void (*run)(Shell&)) {
@@ -53,13 +53,21 @@ void Shell::frame(float d) {
     if (power() >= Power::Guard) { swallow_ = true; quiet_ = 0; }   // the waking press does nothing else
     idle_ = 0;
   } else idle_ += d;
+  const bool fresh = touched && untouched_ >= Settle;   // not a button still down, nor the late tap of a single button
+  untouched_ = touched ? 0 : untouched_ + d;
   if (swallow_) {
-    if (touched) quiet_ = 0; else if ((quiet_ += d) > 300) swallow_ = false;
+    if (touched) quiet_ = 0; else if ((quiet_ += d) > Settle) swallow_ = false;
     keys.swallow();
   }
   if (cue) { if (keys.step) cue(Cue::Move); if (keys.ok) cue(Cue::Ok); if (keys.back) cue(Cue::Back); }
   const Power p = power();
-  if (alertTitle_) { alertMs_ += d; if (keys.ok || keys.back) alertTitle_ = nullptr; }
+  if (alertTitle_) {
+    alertMs_ += d;
+    if (anyKey_ ? fresh : keys.ok || keys.back) {
+      alertTitle_ = nullptr;
+      if (anyKey_) { swallow_ = true; quiet_ = 0; keys.swallow(); }   // OK and a single button report after the press
+    }
+  }
   else if (p < Power::Guard) { if (askText_) answer(); else top().input(*this); }
   c.clear(); c.unclip();
   if (alertTitle_) { alarm(c, alertIcon_, alertTitle_, alertLine_, alertMs_); return; }

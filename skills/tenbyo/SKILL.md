@@ -59,6 +59,7 @@ settings table.
   it is 64x64 and uses the full height.
 - Decimals are implied: pass `235` with `decimals = 1` to show `23.5`.
 - Strings given to `toast()`, `alert()` and `ask()` must stay valid while they are shown.
+- OK or Back closes an `alert()`. Pass `true` as the fourth argument to let any button close it; do not call `dismiss()` from your own key handling for that.
 - The built-in font covers Latin-1. For other scripts run
   `python3 extras/mkfont.py -o MySketch/ExtraFont.h MySketch/MySketch.ino`, naming your own headers with text after
   the sketch, include `ExtraFont.h`, and call `useExtraFont()` in `setup()`. An empty box on the panel means a
