@@ -3,6 +3,8 @@
 ## Unreleased
 - Fixed: the ESP-IDF instructions in the README and in `get_starter` of the MCP server now say `REQUIRES Tenbyo esp_timer`. With `REQUIRES Tenbyo` alone, the starter program did not build.
 - READMEs: how to install the packages of the font tool where `pip` refuses to install system-wide, as on Raspberry Pi OS.
+- READMEs and CONTRIBUTING: building the website and its tests need Node.js as well as Python.
+- Fixed: `extras/web/site.py` runs on Python 3.11 too. It stopped with a syntax error on versions before 3.12.
 - MCP server: the list of files is now in the description of the `path` argument of `get_file`, so the description of the tool itself stays short.
 
 ## 0.4.0

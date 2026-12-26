@@ -8,7 +8,7 @@ bus you used, and add a photo if something looks wrong.
 - Run `sh extras/test/run.sh`. It needs only a C++17 compiler.
 - If you meant to change how something looks, update the reference with
   `sh extras/test/run.sh golden > extras/test/golden.txt` and say so in the pull request.
-- If you changed `extras/mkfont.py`, `extras/mkimage.py` or `extras/web/site.py`, also run `python3 extras/test/site_test.py`, and `pip install -r extras/test/requirements.txt` followed by `python3 extras/test/tools_test.py`.
+- If you changed `extras/mkfont.py`, `extras/mkimage.py` or `extras/web/site.py`, also run `python3 extras/test/site_test.py`, and `pip install -r extras/test/requirements.txt` followed by `python3 extras/test/tools_test.py`. `site_test.py` needs Node.js.
 - If you changed the website, run `python3 extras/web/site.py` and then `node --test extras/web/worker/test.mjs extras/web/highlight.test.mjs extras/web/page.test.mjs`.
 - Do not edit generated files by hand: `src/TenbyoFont.h`, `ExtraFont.h`, `WebFont.h` and `extras/web/kit.js`.
 - Do not add code, fonts or images copied from another project unless the license allows it. Say where they come from.

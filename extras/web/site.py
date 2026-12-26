@@ -70,7 +70,7 @@ def grid(t):
         out += f"<h3>{name}</h3>"
         for i, title, text, code in parts:
             out += (f'<article><canvas data-part="{i}" role="img" aria-label="{t["components"]["sample"].format(title)}"></canvas>'
-                    f"<h4>{title}</h4><p>{text}</p><code>{highlight(code, "cpp")}</code></article>")
+                    f"<h4>{title}</h4><p>{text}</p><code>{highlight(code, 'cpp')}</code></article>")
     return out
 
 

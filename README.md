@@ -241,7 +241,7 @@ Not covered: panels other than 128×64, colour or grey, touch.
 
 `sh extras/test/run.sh` runs the host tests. After an intended change in appearance, update the reference with `sh extras/test/run.sh golden > extras/test/golden.txt`.
 
-The [website](https://tenbyo.koeda.me/) is in `extras/web`. `python3 extras/web/site.py` builds it into `extras/web/dist`; the words are in `extras/web/text`. After changing the drawing code, run `sh extras/web/build.sh` first.
+The [website](https://tenbyo.koeda.me/) is in `extras/web`. `python3 extras/web/site.py` builds it into `extras/web/dist` and needs Node.js as well as Python; the words are in `extras/web/text`. After changing the drawing code, run `sh extras/web/build.sh` first.
 
 ## Contributing
 
