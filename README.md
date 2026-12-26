@@ -152,7 +152,7 @@ From top to bottom: `link` (default), `band`, `quiet`. On the three screens abov
 
 | Choose | |
 |---|---|
-| List | `list.move(keys.step, n); list.draw(c, items, n, dt)`. Items take a switch, a value, `.radio(on)` (one of many), `.check(on)` (any number of many), `.sub()` or `.locked()`. Long labels scroll when selected |
+| List | `list.move(keys.step, n); list.draw(c, items, n, dt)`. Items take a switch, a value, `.radio(on)` (one of many), `.check(on)` (any number of many), `.sub()` or `.locked()`. `.signal(0-4)` adds the signal strength at the right edge, beside any of those. Long labels scroll when selected |
 | Launcher | `carousel.draw(c, items, n, dt)` |
 | Side by side | `choice(c, y, labels, n, sel)` |
 
