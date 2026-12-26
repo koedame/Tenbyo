@@ -50,6 +50,22 @@ def screen(path):
     raise Failed(f"{path}: not a screen saved by savePNG or remote.py")
 
 
+def is_screen(path):
+    try:
+        screen(path)
+    except (Failed, OSError):
+        return False
+    return True
+
+
+def files_to_show(folder, out, names):
+    if names:
+        return [folder / (name if name.lower().endswith(".png") else name + ".png") for name in names]
+    earlier_sheet = out.resolve()
+    pngs = (p for p in folder.iterdir() if p.suffix.lower() == ".png" and p.resolve() != earlier_sheet)
+    return sorted(pngs, key=lambda p: p.stem)
+
+
 def library_font():
     """{character: (width, height, x, y, advance, bits)} of the 10px font of the library."""
     code = FONT_HEADER.read_text("utf-8")
@@ -117,12 +133,10 @@ def main():
     a.add_argument("out", type=pathlib.Path)
     a.add_argument("names", nargs="*", metavar="name", help="with or without .png")
     args = a.parse_args()
-    if args.names:
-        files = [args.folder / (name if name.lower().endswith(".png") else name + ".png") for name in args.names]
-    else:
-        earlier_sheet = args.out.resolve()
-        files = sorted((p for p in args.folder.glob("*.png") if p.resolve() != earlier_sheet), key=lambda p: p.stem)
     try:
+        if is_screen(args.out):
+            raise Failed(f"{args.out}: this is a saved screen, not writing over it. Name the sheet after the folder")
+        files = files_to_show(args.folder, args.out, args.names)
         if not files:
             raise Failed(f"{args.folder}: no PNG files")
         args.out.write_bytes(png(sheet([(p.stem, screen(p)) for p in files])))
