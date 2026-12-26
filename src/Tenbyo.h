@@ -275,6 +275,13 @@ void checklist(Canvas& c, const char* const* labels, int n, int current, float m
 void route(Canvas& c, int y, const Icon* stops, int n, float ms, int brokenAfter = -1);
 void code(Canvas& c, const char* s, const char* hint = nullptr, int32_t secondsLeft = -1);
 
+// ---- Dates ----
+struct Date { int16_t year; uint8_t month, day; };         // month 1-12, day 1-31
+Date addDays(Date d, int32_t days);                        // crosses months and years, so +7 is a week later
+// A month under the header: a row of weekdays, then four to six weeks.
+// sel.day is highlighted (0: none), today stands between brackets when it is in this month, bit 0 of marks puts a dot on the 1st.
+void calendar(Canvas& c, Date sel, Date today = Date(), uint32_t marks = 0, bool mondayFirst = false);
+
 // Scrolling text log for diagnostics. Copies what you add.
 class Log {
  public:

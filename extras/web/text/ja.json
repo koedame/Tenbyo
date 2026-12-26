@@ -2,9 +2,9 @@
  "lang": "ja", "path": "/ja/", "japanese": 1, "locale": "ja_JP",
  "other": {"lang": "en", "path": "/", "label": "English"},
  "title": "Tenbyo: ESP32・Raspberry Pi・Arduinoで使う128×64 OLED用UIキット",
- "description": "SSD1306・SH1106の128×64 OLEDに、メニューや設定画面を作るライブラリ。ESP32、Raspberry Pi、Arduinoに対応。部品48種、テーマ3種、ボタンとロータリーエンコーダに対応。ブラウザで試せる。",
+ "description": "SSD1306・SH1106の128×64 OLEDに、メニューや設定画面を作るライブラリ。ESP32、Raspberry Pi、Arduinoに対応。部品49種、テーマ3種、ボタンとロータリーエンコーダに対応。ブラウザで試せる。",
  "nav": {"components": "部品", "start": "始め方", "agents": "AIエージェント"},
- "lead": "ESP32、Raspberry Pi、Arduinoで使える、128×64モノクロOLED用のUIキット。部品48種に、画面遷移と設定画面の仕組みまで揃う。",
+ "lead": "ESP32、Raspberry Pi、Arduinoで使える、128×64モノクロOLED用のUIキット。部品49種に、画面遷移と設定画面の仕組みまで揃う。",
  "cta": "始め方", "agentLink": "AIエージェントで使う",
  "status": "バージョン0.7.0。",
  "noscript": "画面の見本を動かすにはJavaScriptが必要。",
@@ -35,7 +35,8 @@
    [12, "ランチャー", "機能の入口。大きなアイコンを1つずつ見せる。", "carousel.draw(c, items, 5, dt)"],
    [2, "スイッチ", "オンは塗り、オフは枠。選択行で反転しても区別がつく。", "Item(\"通知音\", Icon::Bell, &on)"],
    [36, "チェックの印", "いくつでもオンにできる。1つだけ選ばせるときは単一選択の印を使う。", "Item(\"湿度\", Icon::Drop).check(on)"],
-   [17, "横並びの選択", "2〜3択をその場で選ばせる。", "choice(c, 21, labels, 3, sel)"]]],
+   [17, "横並びの選択", "2〜3択をその場で選ばせる。", "choice(c, 21, labels, 3, sel)"],
+   [48, "カレンダー", "ヘッダーの下に1か月分。選んだ日は塗り、今日は括弧、予定のある日は点で示す。6週ある月は行を詰める。", "sel = addDays(sel, k.step);\nheader(c, \"2026年12月\");\ncalendar(c, sel, today, marks);"]]],
   ["入力する", [
    [3, "ルーラー", "針を固定して目盛りを動かす。上下限の外側は市松の壁になる。", "ruler(c, v, 60, 280, 5, \"℃\")"],
    [27, "文字入力", "ダイヤルで1文字ずつ選ぶ。文字の組は差し替えられ、かなも入れられる。", "text.begin(buf, sizeof buf);\nif (text.update(k) == Entry::Done) …"],
@@ -123,7 +124,7 @@
    "other": "ChatGPTやClaudeのアプリなど、ほかのMCPクライアントには{mcp}をカスタムサーバーとして登録する。読み取り専用で、サインインは要らない。無償で、現状のまま提供し、保証も稼働の約束もしない。リクエストを制限・拒否することがあり、予告なく変更・停止することがある。スキルを読むほかのエージェントでは<code>npx skills add koedame/Tenbyo</code>を使う。手で入れるなら、<a href=\"https://github.com/koedame/Tenbyo/tree/main/skills/tenbyo\">skills/tenbyo</a>を<code>~/.agents/skills/</code>にコピーする。",
    "toolsTitle": "MCPのツール",
    "tools": [
-     ["list_components", "48個の部品と、それぞれを描くコード。"],
+     ["list_components", "49個の部品と、それぞれを描くコード。"],
      ["get_file", "ヘッダー、例、README、スキル。"],
      ["get_starter", "プラットフォーム、パネル、入力、テーマに合う最初のプログラム。"]
    ],

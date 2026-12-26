@@ -6,7 +6,7 @@ English | [日本語](README.ja.md)
 
 **A UI kit for 128×64 monochrome OLED panels, for ESP32, Raspberry Pi and Arduino.**
 
-![Forty-eight small OLED screens drawn with Tenbyo: lists, switches, gauges, line, pie and box charts, a QR code, text entry and more](extras/images/components.png)
+![Forty-nine small OLED screens drawn with Tenbyo: lists, switches, gauges, line, pie and box charts, a QR code, text entry, a calendar and more](extras/images/components.png)
 
 [![CI](https://github.com/koedame/Tenbyo/actions/workflows/ci.yml/badge.svg)](https://github.com/koedame/Tenbyo/actions/workflows/ci.yml)
 ![Panels: SSD1306, SH1106](https://img.shields.io/badge/panels-SSD1306%20%7C%20SH1106-1f6feb)
@@ -16,7 +16,7 @@ English | [日本語](README.ja.md)
 
 </div>
 
-**[Try all 48 components in your browser](https://tenbyo.koeda.me/)**, drawn by the same C++ code that runs on a board. The site also writes a starter sketch for your panel and input.
+**[Try all 49 components in your browser](https://tenbyo.koeda.me/)**, drawn by the same C++ code that runs on a board. The site also writes a starter sketch for your panel and input.
 
 Tenbyo gives you finished screen parts for 0.96" SSD1306 and 1.3" SH1106 panels, drawn for displays with no grey and tiny pixels (about 0.17 mm on a 0.96" panel). It is not another graphics library: you can keep U8g2 or Adafruit_SSD1306 as the driver. *Tenbyo* (点描, "ten-byo") is Japanese for pointillism: pictures made of dots.
 
@@ -32,7 +32,7 @@ The components and `Shell` are plain C++17 and are the same everywhere. Only the
 
 ## Highlights
 
-- **48 components.** Lists, a launcher, number and text entry, ten kinds of charts, gauges, sensor tiles, countdowns, setup steps, dialogs, alerts, QR codes and more.
+- **49 components.** Lists, a launcher, a calendar, number and text entry, ten kinds of charts, gauges, sensor tiles, countdowns, setup steps, dialogs, alerts, QR codes and more.
 - **3 themes.** `link`, `band` and `quiet` light about 25%, 45% and 10% of the pixels on the sample screens.
 - **3 kinds of input.** Buttons, a rotary encoder, or a single button.
 - **About 2 KB of RAM.** That is the canvas and the panel driver together. Only the columns that changed are sent.
@@ -131,7 +131,7 @@ Give your coding agent the skill, which teaches it how to build screens with Ten
 
 | MCP tool | What it returns |
 |---|---|
-| `list_components` | The 48 components, with the code that draws each |
+| `list_components` | The 49 components, with the code that draws each |
 | `get_file` | A header, an example, this README or the skill |
 | `get_starter` | A first program for your platform, panel, input and theme |
 
@@ -155,6 +155,7 @@ From top to bottom: `link` (default), `band`, `quiet`. On the three screens abov
 | List | `list.move(keys.step, n); list.draw(c, items, n, dt)`. Items take a switch, a value, `.radio(on)` (one of many), `.check(on)` (any number of many), `.sub()` or `.locked()`. `.signal(0-4)` adds the signal strength at the right edge, beside any of those. Long labels scroll when selected |
 | Launcher | `carousel.draw(c, items, n, dt)` |
 | Side by side | `choice(c, y, labels, n, sel)` |
+| Calendar | `calendar(c, sel, today, marks, mondayFirst)` under a header: one month of `Date{year, month, day}`. `sel.day` is filled (0: none), `today` stands between brackets, and bit 0 of `marks` puts a dot on the 1st. `sel = addDays(sel, keys.step)` moves the day across months and years, and `addDays(sel, 7)` a week on |
 
 | Enter | |
 |---|---|

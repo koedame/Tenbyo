@@ -14,7 +14,7 @@ using namespace tenbyo;
 
 namespace {
 struct Case { const char* name; void (*run)(); };
-Case cases[200]; int count = 0, failures = 0; const char* current = "";
+Case cases[240]; int count = 0, failures = 0; const char* current = "";
 struct Add { Add(const char* n, void (*f)()) { cases[count++] = {n, f}; } };
 #define TEST(id, name) static void id(); static Add add_##id(name, id); static void id()
 #define CHECK(x) do { if (!(x)) { failures++; printf("FAIL %s\n  line %d: %s\n", current, __LINE__, #x); } } while (0)
@@ -1360,6 +1360,100 @@ TEST(remote_nothing_received, "when -1 is fed because nothing was received, the 
   Remote r; Canvas c; remoteSays.clear();
   for (const char* p = "tb key ok 10\n"; *p; p++) { r.feed(-1, c, remoteWrite); r.feed(*p, c, remoteWrite); }
   CHECK(remoteSays == "tb:ok\n");
+}
+
+bool sameDate(Date a, int y, int m, int d) { return a.year == y && a.month == m && a.day == d; }
+int daysOf(int y, int m) { const int n[] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31}; return m == 2 && ((y % 4 == 0 && y % 100 != 0) || y % 400 == 0) ? 29 : n[m - 1]; }
+struct Cell { int x, y; };
+Cell cellOf(int col, int row, int weeks) { return {1 + col * 18, weeks > 5 ? 22 + row * 7 : 24 + row * 8}; }
+int litCell(const Canvas& c, int col, int row, int weeks) { const Cell k = cellOf(col, row, weeks); return litIn(c, k.x, k.y + 1, k.x + 17, k.y + 7); }
+int differ(const Canvas& a, const Canvas& b, int x0 = 0, int y0 = 0, int x1 = Width, int y1 = Height) { int n = 0; for (int y = y0; y < y1; y++) for (int x = x0; x < x1; x++) n += a.get(x, y) != b.get(x, y); return n; }
+
+TEST(add_days_ends, "when days are added to a date, it crosses the end of a month and of a year, and a negative count goes back") {
+  CHECK(sameDate(addDays({2026, 12, 31}, 1), 2027, 1, 1)); CHECK(sameDate(addDays({2027, 1, 1}, -1), 2026, 12, 31));
+  CHECK(sameDate(addDays({2026, 4, 30}, 1), 2026, 5, 1)); CHECK(sameDate(addDays({2026, 12, 27}, 7), 2027, 1, 3));
+  CHECK(sameDate(addDays({2026, 1, 1}, 365), 2027, 1, 1)); CHECK(sameDate(addDays({2024, 1, 1}, 366), 2025, 1, 1));
+  CHECK(sameDate(addDays({2026, 6, 15}, 0), 2026, 6, 15)); CHECK(sameDate(addDays({1970, 1, 1}, -1), 1969, 12, 31));
+}
+TEST(add_days_leap, "when February ends, the next day is the 29th only in a leap year: every fourth year, but 1900 and 2100 not, and 2000 yes") {
+  CHECK(sameDate(addDays({2024, 2, 28}, 1), 2024, 2, 29)); CHECK(sameDate(addDays({2024, 2, 29}, 1), 2024, 3, 1));
+  CHECK(sameDate(addDays({2026, 2, 28}, 1), 2026, 3, 1)); CHECK(sameDate(addDays({2000, 2, 28}, 1), 2000, 2, 29));
+  CHECK(sameDate(addDays({1900, 2, 28}, 1), 1900, 3, 1)); CHECK(sameDate(addDays({2100, 2, 28}, 1), 2100, 3, 1));
+  CHECK(sameDate(addDays({2024, 3, 1}, -1), 2024, 2, 29)); CHECK(sameDate(addDays({2025, 3, 1}, -1), 2025, 2, 28));
+}
+TEST(add_days_walk, "when a date is moved one day at a time through 400 years, every day of every month comes once and in order, and one jump of the same length ends on the same day") {
+  Date d = {2000, 1, 1}; int32_t steps = 0; bool inOrder = true;
+  for (int y = 2000; y < 2400; y++) for (int m = 1; m <= 12; m++) for (int k = 1; k <= daysOf(y, m); k++) { inOrder = inOrder && sameDate(d, y, m, k); d = addDays(d, 1); steps++; }
+  CHECK(inOrder); CHECK(steps == 146097); CHECK(sameDate(d, 2400, 1, 1));
+  CHECK(sameDate(addDays({2000, 1, 1}, 146097), 2400, 1, 1)); CHECK(sameDate(addDays({2400, 1, 1}, -146097), 2000, 1, 1));
+}
+TEST(calendar_first_day, "when a month is drawn, the 1st stands under its weekday and the cells before it and after the last day are empty") {
+  Canvas dec; calendar(dec, {2026, 12, 0});                                  // 1 December 2026 is a Tuesday, the 31st a Thursday
+  CHECK(litCell(dec, 0, 0, 5) == 0 && litCell(dec, 1, 0, 5) == 0 && litCell(dec, 2, 0, 5) > 0);
+  CHECK(litCell(dec, 4, 4, 5) > 0 && litCell(dec, 5, 4, 5) == 0 && litCell(dec, 6, 4, 5) == 0);
+  Canvas feb; calendar(feb, {2026, 2, 0});                                   // 1 February 2026 is a Sunday
+  CHECK(litCell(feb, 0, 0, 4) > 0 && litCell(feb, 6, 3, 4) > 0);
+}
+TEST(calendar_rows, "when a month needs four or five weeks, the rows are 8 px apart, and when it needs six, they are 7 px apart so that the last one still fits") {
+  Canvas four; calendar(four, {2026, 2, 0}); CHECK(litIn(four, 0, 56, Width, Height) == 0 && litIn(four, 0, 48, Width, 56) > 0);
+  Canvas five; calendar(five, {2026, 12, 0}); CHECK(litIn(five, 0, 57, Width, 63) > 0 && litIn(five, 0, 55, Width, 57) == 0);
+  Canvas six; calendar(six, {2027, 1, 0});                                   // 1 January 2027 is a Friday, the 31st a Sunday
+  CHECK(litCell(six, 5, 0, 6) > 0 && litCell(six, 4, 0, 6) == 0 && litCell(six, 0, 5, 6) > 0 && litCell(six, 1, 5, 6) == 0);
+  for (int r = 0; r < 6; r++) CHECK(litIn(six, 0, 22 + r * 7, Width, 23 + r * 7) == 0);
+}
+TEST(calendar_every_month, "when any month from 2020 to 2031, or of 1900, 2000 or 2100, is drawn with either first weekday, as many cells as the month has days are filled and nothing is drawn over the header") {
+  bool counts = true, below = true;
+  for (int y : {1900, 2000, 2100, 2020, 2021, 2022, 2023, 2024, 2025, 2026, 2027, 2028, 2029, 2030, 2031}) for (int m = 1; m <= 12; m++) for (int mon = 0; mon < 2; mon++) {
+    Canvas c; calendar(c, {(int16_t)y, (uint8_t)m, 0}, Date(), 0, mon);
+    const int weeks = litIn(c, 0, 23, Width, 24) ? 6 : 5; int days = 0;
+    for (int k = 0; k < 7 * weeks; k++) days += litCell(c, k % 7, k / 7, weeks) > 0;
+    counts = counts && days == daysOf(y, m); below = below && litIn(c, 0, 0, Width, HeadH) == 0;
+  }
+  CHECK(counts); CHECK(below);
+}
+TEST(calendar_monday, "when the week starts on Monday, the weekday letters and every day move one column to the left, and Sunday is the last column") {
+  Canvas sun, mon; calendar(sun, {2026, 12, 0}); calendar(mon, {2026, 12, 0}, Date(), 0, true);
+  CHECK(differ(sun, mon) > 0); bool shifted = true;
+  for (int y = HeadH; y < 24; y++) for (int x = 1; x < 109; x++) shifted = shifted && mon.get(x, y) == sun.get(x + 18, y);
+  CHECK(shifted); CHECK(litCell(mon, 0, 0, 5) == 0 && litCell(mon, 1, 0, 5) > 0);
+  Canvas feb; calendar(feb, {2026, 2, 0}, Date(), 0, true);                  // the 1st is a Sunday: alone in the first row
+  for (int col = 0; col < 7; col++) CHECK((litCell(feb, col, 0, 5) > 0) == (col == 6));
+  CHECK(litCell(feb, 5, 4, 5) > 0 && litCell(feb, 6, 4, 5) == 0);
+}
+TEST(calendar_selected, "when a day is selected, its cell is filled and the digits are dark, with the quiet theme it is framed, and day 0 or a day past the end selects nothing") {
+  setTheme(theme::link);
+  Canvas none, on, past; calendar(none, {2026, 12, 0}); calendar(on, {2026, 12, 9}); calendar(past, {2026, 2, 30});
+  const Cell k = cellOf(3, 1, 5);                                            // 9 December 2026 is a Wednesday in the second row
+  CHECK(differ(none, on) == 17 * 8 && differ(none, on, k.x, k.y, k.x + 17, k.y + 8) == 17 * 8);
+  CHECK(litIn(on, k.x, k.y, k.x + 17, k.y + 8) > 17 * 8 / 2);
+  Canvas feb; calendar(feb, {2026, 2, 0}); CHECK(differ(feb, past) == 0);
+  setTheme(theme::quiet);
+  Canvas quiet; calendar(quiet, {2026, 12, 9});
+  CHECK(differ(none, quiet) == 2 * 17 + 2 * 6); CHECK(quiet.get(k.x, k.y) && quiet.get(k.x + 16, k.y + 7) && quiet.get(k.x + 8, k.y) && !quiet.get(k.x + 1, k.y + 1));
+  setTheme(theme::link);
+}
+TEST(calendar_today, "when today is in the month shown, it stands between brackets, and when it is in another month, another year or is the selected day, the picture does not change") {
+  Canvas plain, today; calendar(plain, {2026, 12, 9}); calendar(today, {2026, 12, 9}, {2026, 12, 24});
+  const Cell k = cellOf(4, 3, 5);                                            // 24 December 2026 is a Thursday in the fourth row
+  CHECK(differ(plain, today) == 2 * 8 + 4 * 2 && differ(plain, today, k.x, k.y, k.x + 17, k.y + 8) == differ(plain, today));
+  CHECK(today.get(k.x, k.y + 4) && today.get(k.x + 16, k.y + 4) && today.get(k.x + 2, k.y) && !today.get(k.x + 3, k.y) && !today.get(k.x + 8, k.y));
+  Canvas month, year, same; calendar(month, {2026, 12, 9}, {2026, 11, 24}); calendar(year, {2026, 12, 9}, {2025, 12, 24}); calendar(same, {2026, 12, 9}, {2026, 12, 9});
+  CHECK(differ(plain, month) == 0 && differ(plain, year) == 0 && differ(plain, same) == 0);
+}
+TEST(calendar_marks, "when a bit of marks is set, a 2 by 2 dot is added in the cell of that day, dark if the day is selected, and a bit past the end of the month adds nothing") {
+  Canvas plain, dot; calendar(plain, {2026, 12, 9}); calendar(dot, {2026, 12, 9}, Date(), 1u << 0 | 1u << 30);
+  const Cell first = cellOf(2, 0, 5), last = cellOf(4, 4, 5);
+  CHECK(differ(plain, dot) == 8 && differ(plain, dot, first.x, first.y, first.x + 17, first.y + 8) == 4 && differ(plain, dot, last.x, last.y, last.x + 17, last.y + 8) == 4);
+  Canvas sel; calendar(sel, {2026, 12, 9}, Date(), 1u << 8); const Cell k = cellOf(3, 1, 5);
+  CHECK(differ(plain, sel) == 4 && lit(sel) == lit(plain) - 4 && differ(plain, sel, k.x, k.y, k.x + 17, k.y + 8) == 4);
+  Canvas feb, over; calendar(feb, {2026, 2, 0}); calendar(over, {2026, 2, 0}, Date(), 1u << 28 | 1u << 31); CHECK(differ(feb, over) == 0);
+}
+TEST(calendar_bad_month, "when the month is not 1 to 12, nothing is drawn") {
+  for (int m : {0, 13, 255}) { Canvas c; calendar(c, {2026, (uint8_t)m, 1}, {2026, (uint8_t)m, 1}, ~0u); CHECK(lit(c) == 0); }
+}
+TEST(calendar_clip, "when the caller has set a clip, the calendar draws only inside it and leaves it as it was") {
+  Canvas c; c.clip(40, 25, 30, 30); calendar(c, {2027, 1, 12}, {2027, 1, 14}, ~0u);
+  CHECK(lit(c) > 0 && lit(c) == litIn(c, 40, 25, 70, 55)); const Canvas::Clip k = c.getClip(); CHECK(k.x0 == 40 && k.y0 == 25 && k.x1 == 70 && k.y1 == 55);
 }
 }
 
