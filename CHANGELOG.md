@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.8.0
 - `calendar` draws a month under the header: a row of weekdays, then four to six weeks. The selected day is filled, today stands between brackets, and a bit of `marks` puts a dot on a day that has something on it. The week starts on Sunday, or on Monday with `mondayFirst`. A month of six weeks sets its rows 7 px apart instead of 8.
 - `Date` holds a year, a month and a day, and `addDays` moves one by any number of days across months and years, so a knob or two buttons can walk through the calendar.
 - If a sketch has `using namespace tenbyo;` and its own global named `calendar`, `addDays` or `Date`, rename it or write `::` in front of it.

@@ -1,6 +1,6 @@
 {
   "name": "Tenbyo",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "UI kit for 128x64 monochrome OLED panels (SSD1306, SH1106)",
   "keywords": "oled, ssd1306, sh1106, ui, menu, display",
   "repository": { "type": "git", "url": "https://github.com/koedame/Tenbyo.git" },
