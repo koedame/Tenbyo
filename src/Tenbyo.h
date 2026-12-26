@@ -239,12 +239,13 @@ struct Row {
 class InfoList {
  public:
   int top = 0;
+  bool wrap = false;
   void move(int d, int count);
-  void reset() { top = 0; first_ = true; }
+  void reset() { top = 0; lines_ = 0; first_ = true; }
   void draw(Canvas& c, const Row* rows, int count, float dtMs);
   void draw(Canvas& c, Row (*at)(int, const void*), const void* ctx, int count, float dtMs);
  private:
-  float pos_ = 0; bool first_ = true;
+  float pos_ = 0; int lines_ = 0; bool first_ = true;
 };
 
 // ---- Measurements ----

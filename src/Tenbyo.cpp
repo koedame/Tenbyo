@@ -619,7 +619,29 @@ static void leaderRow(Canvas& c, int y, const char* label, const char* value, in
 }
 void row(Canvas& c, int i, const char* label, const char* value) { leaderRow(c, HeadH + i * RowH + 1, label, value, Width - 1); }
 
-void InfoList::move(int d, int n) {
+static int wrappedRow(Canvas* c, const Row& r, int y, int right) {
+  const bool beside = !*r.value || (!strchr(r.value, '\n') && textWidth(r.value) <= right - textWidth(r.label) - 2);
+  auto shown = [](int at) { return at > HeadH - RowH && at < Height; };
+  if (beside) { if (c && shown(y)) leaderRow(*c, y + 1, r.label, r.value, right); return 1; }
+  if (c && shown(y)) {
+    const Canvas::Clip was = c->getClip(); c->clipInside(0, y + 1, right, RowH);
+    c->text(1, y + 1, r.label);
+    c->setClip(was);
+  }
+  int lines = 1;
+  for (const char *p = r.value, *n; *p; p = n, lines++) {
+    const char* e = wrapLine(p, right - 1, &n);
+    if (!c || !shown(y + lines * RowH)) continue;
+    char t[128]; int k = imin(e - p, sizeof t - 1);
+    while (k && p[k - 1] == ' ') k--;
+    memcpy(t, p, k); t[k] = 0;
+    c->textR(right, y + lines * RowH + 1, t);
+  }
+  return lines;
+}
+
+void InfoList::move(int d, int count) {
+  const int n = wrap && lines_ ? lines_ : count;
   const int ends = imax(1, n - BodyH / RowH + 1);
   top = ((top + d) % ends + ends) % ends;
 }
@@ -628,19 +650,33 @@ void InfoList::draw(Canvas& c, const Row* rows, int n, float dt) {
 }
 void InfoList::draw(Canvas& c, Row (*at)(int, const void*), const void* ctx, int n, float dt) {
   const int vis = BodyH / RowH;
+  lines_ = 0;
   if (n <= 0) return;
-  top = imax(0, imin(top, n - vis));
+  int total = n;
+  if (wrap) {
+    int wide = 0, narrow = 0;
+    for (int i = 0; i < n; i++) {
+      const Row r = at(i, ctx);
+      wide += wrappedRow(nullptr, r, 0, Width - 1);
+      narrow += wrappedRow(nullptr, r, 0, RAIL - 3);
+    }
+    total = lines_ = wide > vis ? narrow : wide;
+  }
+  top = imax(0, imin(top, total - vis));
   if (first_) { pos_ = top; first_ = false; }
   pos_ = approach(pos_, top, dt);
   const Canvas::Clip was = c.getClip();
   c.clipInside(0, HeadH, Width, BodyH);
-  for (int i = 0; i < n; i++) {
-    const int y = HeadH + rnd((i - pos_) * RowH);
-    if (y <= HeadH - RowH || y >= Height) continue;
+  const int right = total > vis ? RAIL - 3 : Width - 1;
+  for (int i = 0, line = 0; i < n; i++) {
+    const int y = HeadH + rnd((line - pos_) * RowH);
+    if (y >= Height) break;
+    if (!wrap) { line++; if (y <= HeadH - RowH) continue; }
     const Row r = at(i, ctx);
-    leaderRow(c, y + 1, r.label, r.value, n > vis ? RAIL - 3 : Width - 1);
+    if (wrap) line += wrappedRow(&c, r, y, right);
+    else leaderRow(c, y + 1, r.label, r.value, right);
   }
-  if (n > vis) rail(c, pos_, vis, n);
+  if (total > vis) rail(c, pos_, vis, total);
   c.setClip(was);
 }
 
