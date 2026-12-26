@@ -299,8 +299,11 @@ void List::draw(Canvas& c, Item (*at)(int, const void*), const void* ctx, int n,
     int left = 0;
     if (it.level >= 0) { signal(c, 107, y + 2, it.level); left = 11; r = 105; }
     if (it.toggle) { toggle(c, 100 - left, y + 2, *it.toggle); r = 98 - left; }
-    else if (it.value) r = c.textR(115 - left, y + 1, it.value) - 2;
-    else if (it.mark != Icon::None) { c.icon(107 - left, y + 2, it.mark); r = 105 - left; }
+    else {
+      int end = 115 - left;
+      if (it.mark != Icon::None) { c.icon(107 - left, y + 2, it.mark); r = end = 105 - left; }
+      if (it.value) r = c.textR(end, y + 1, it.value) - 2;
+    }
     c.setClip(was); c.clipInside(0, HeadH, r, BodyH);   // the value wins over a long label
     if (i == sel) marquee(c, x, y + 1, r - x - 1, it.label, still_);
     else c.text(x, y + 1, it.label);

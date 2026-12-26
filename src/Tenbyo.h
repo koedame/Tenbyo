@@ -147,7 +147,7 @@ struct Item {
   Icon icon;
   const char* value;     // right-aligned text
   const bool* toggle;    // right-aligned switch, wins over value
-  Icon mark = Icon::None;   // right-aligned icon, used when there is no switch or value
+  Icon mark = Icon::None;   // right-aligned icon, used when there is no switch; a value moves left of it
   int8_t level = -1;        // signal strength 0-4 at the right edge, -1 hides it
   Item(const char* l = "", Icon i = Icon::None, const char* v = nullptr) : label(l), icon(i), value(v), toggle(nullptr) {}
   Item(const char* l, Icon i, const bool* t) : label(l), icon(i), value(nullptr), toggle(t) {}
