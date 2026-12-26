@@ -2,9 +2,11 @@
 #include <Arduino.h>
 #include <TenbyoPNG.h>
 #include <TenbyoQR.h>
+#include <TenbyoRemote.h>
 #include <TenbyoShell.h>
 #include <initializer_list>
 #include <math.h>
+#include <string>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -1237,6 +1239,90 @@ TEST(png_refused, "when the scale is out of range or the file cannot be written,
 #ifdef __linux__
   CHECK(!savePNG(c, "/dev/full"));
 #endif
+}
+
+std::string remoteSays;
+void remoteWrite(const char* s) { remoteSays += s; }
+std::string tell(Remote& r, const std::string& bytes, const Canvas& c = Canvas()) {
+  remoteSays.clear(); for (unsigned char ch : bytes) r.feed(ch, c, remoteWrite); return remoteSays;
+}
+TEST(remote_shot, "when the PC asks for the screen, the reply is one line holding every byte of the canvas in hex") {
+  Canvas c; c.px(0, 0); c.px(127, 63); c.text(20, 20, "Tenbyo");
+  Remote r; const std::string got = tell(r, "tb shot\n", c);
+  CHECK(got.size() == 8 + 2048 + 1); CHECK(got.compare(0, 8, "tb:shot ") == 0); CHECK(got.back() == '\n');
+  int wrong = 0; for (int i = 0; i < 1024; i++) wrong += (int)strtol(got.substr(8 + 2 * i, 2).c_str(), nullptr, 16) != c.buf[i];
+  CHECK(wrong == 0);
+}
+TEST(remote_key, "when the PC presses a button, it is held until a frame that much later than the first one, then released") {
+  Remote r; CHECK(tell(r, "tb key down 40\n") == "tb:ok\n");
+  int held = 0; for (int i = 0; i < 10; i++) { r.frame(16); held += r.down; CHECK(!r.up && !r.ok && !r.back); }
+  CHECK(held == 4); CHECK(!r.down);
+}
+TEST(remote_each_key, "when each of the four buttons is named, only that one is held") {
+  const char* names[] = {"up", "down", "ok", "back"};
+  for (int k = 0; k < 4; k++) {
+    Remote r; CHECK(tell(r, std::string("tb key ") + names[k] + " 1\n") == "tb:ok\n"); r.frame(16);
+    const bool held[] = {r.up, r.down, r.ok, r.back};
+    for (int i = 0; i < 4; i++) CHECK(held[i] == (i == k));
+  }
+}
+TEST(remote_short_key, "when the press is shorter than a frame, the sketch still sees it and then sees it released") {
+  Remote r; tell(r, "tb key ok 1\n"); r.frame(100); CHECK(r.ok); r.frame(100); CHECK(r.ok); r.frame(100); CHECK(!r.ok);
+}
+TEST(remote_long_press, "when OK is pressed for 500 ms, three buttons read Back and one button reads OK, and for 400 ms they read a tap") {
+  for (int ms : {500, 400}) {
+    Remote a, b; Keys three, one; int ok = 0, back = 0, select = 0, next = 0;
+    const std::string line = "tb key ok " + std::to_string(ms) + "\n";
+    tell(a, line); tell(b, line);
+    for (int i = 0; i < 80; i++) {
+      a.frame(16); three.buttons(false, false, a.ok, 16); ok += three.ok; back += three.back;
+      b.frame(16); one.single(b.ok, 16); select += one.ok; next += one.step;
+    }
+    CHECK(ok == (ms < 500) && back == (ms == 500)); CHECK(select == (ms == 500) && next == (ms < 500));
+  }
+}
+TEST(remote_double_tap, "when a second press is accepted as soon as the first is released, one button reads it as a double tap") {
+  Remote r; Keys k; int back = 0, next = 0, sent = 0;
+  for (int i = 0; i < 80; i++) {
+    if (sent < 2 && tell(r, "tb key ok 100\n") == "tb:ok\n") sent++;
+    r.frame(16); k.single(r.ok, 16); back += k.back; next += k.step;
+  }
+  CHECK(back == 1 && next == 0);
+}
+TEST(remote_busy, "when a second press arrives before the sketch has seen the release, the reply is busy so that two presses never merge") {
+  Remote r; tell(r, "tb key ok 16\n");
+  CHECK(tell(r, "tb key ok 16\n") == "tb:busy\n"); r.frame(16); r.frame(16); CHECK(r.ok);
+  CHECK(tell(r, "tb turn 1\n") == "tb:busy\n"); r.frame(16); CHECK(!r.ok);
+  CHECK(tell(r, "tb key ok 16\n") == "tb:ok\n");
+}
+TEST(remote_idle, "when the PC asks whether everything is released, the reply is busy until the sketch has seen the release") {
+  Remote r; CHECK(tell(r, "tb idle\n") == "tb:ok\n");
+  tell(r, "tb key ok 40\n");
+  for (int i = 0; i < 4; i++) { r.frame(16); CHECK(r.ok); CHECK(tell(r, "tb idle\n") == "tb:busy\n"); }
+  r.frame(16); CHECK(!r.ok); CHECK(tell(r, "tb idle\n") == "tb:ok\n");
+}
+TEST(remote_turn, "when the PC turns the encoder, the detents are reported in one frame only") {
+  Remote r; CHECK(tell(r, "tb turn -2\n") == "tb:ok\n");
+  r.frame(16); CHECK(r.turn == -2); CHECK(tell(r, "tb turn 1\n") == "tb:busy\n");
+  r.frame(16); CHECK(r.turn == 0); CHECK(tell(r, "tb turn 100\n") == "tb:ok\n");
+}
+TEST(remote_refused, "when a request is malformed or out of range, the reply is an error and nothing is pressed") {
+  Remote r;
+  for (const char* bad : {"tb \n", "tb shot 1\n", "tb key\n", "tb key left 10\n", "tb key ok\n", "tb key ok 0\n", "tb key ok 10001\n",
+                          "tb key ok -5\n", "tb key ok 10x\n", "tb key ok 99999999999999999999\n", "tb turn 0\n", "tb turn 101\n", "tb turn x\n"})
+    CHECK(tell(r, bad) == "tb:err\n");
+  r.frame(16); CHECK(!r.up && !r.down && !r.ok && !r.back && r.turn == 0);
+}
+TEST(remote_other_lines, "when the line is not for Tenbyo or too long, it is left alone and the next request still works") {
+  Remote r;
+  CHECK(tell(r, "reboot\n\r\ntbshot\n").empty());
+  CHECK(tell(r, "tb shot" + std::string(100, ' ') + "\n").empty());
+  CHECK(tell(r, "tb key ok 10\r\n") == "tb:ok\n");
+}
+TEST(remote_nothing_received, "when -1 is fed because nothing was received, the line being read is not changed") {
+  Remote r; Canvas c; remoteSays.clear();
+  for (const char* p = "tb key ok 10\n"; *p; p++) { r.feed(-1, c, remoteWrite); r.feed(*p, c, remoteWrite); }
+  CHECK(remoteSays == "tb:ok\n");
 }
 }
 

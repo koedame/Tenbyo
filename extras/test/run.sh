@@ -8,7 +8,7 @@ $CXX -std=c++17 -Wall -Wextra -O1 -g -fsanitize=address,undefined -fno-sanitize-
 if [ $# -eq 0 ]; then
   $CXX -std=c++17 -Wall -Wextra -Werror -O1 -g -fsanitize=address,undefined -fno-sanitize-recover $I src/*.cpp extras/test/spec.cpp -o "$B-spec"
   "$B-spec"
-  for s in HelloMenu Gallery HotPlate Station RotaryEncoder OneButton SpiPanel WithU8g2 WithAdafruit; do   # sketches must at least compile
+  for s in HelloMenu Gallery HotPlate Station RotaryEncoder OneButton SpiPanel RemoteScreen WithU8g2 WithAdafruit; do   # sketches must at least compile
     $CXX -std=c++17 -Wall -Wextra -fsyntax-only $I -include Arduino.h -x c++ examples/$s/$s.ino
     $CXX -std=gnu++11 -w -fsyntax-only $I -include Arduino.h -x c++ examples/$s/$s.ino
     echo "syntax ok: $s"

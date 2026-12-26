@@ -31,6 +31,7 @@ headers and examples with `get_file` when the `tenbyo` MCP server is connected (
 | Screen stack, alerts, idle stages, settings from a table | `TenbyoShell.h` |
 | QR codes, up to 53 bytes | `TenbyoQR.h` |
 | Save a screen as a PNG file on a PC: `savePNG` | `TenbyoPNG.h` |
+| Take screenshots of a running board over serial: `Remote`, then `extras/remote.py` | `TenbyoRemote.h` |
 
 Start from the closest sketch in `examples/`: `HelloMenu` for one screen, `Station` for a whole product with `Shell`,
 `RotaryEncoder` and `OneButton` for other inputs. For ESP-IDF start from `extras/esp-idf`, for a Raspberry Pi with Linux
@@ -75,6 +76,9 @@ settings table.
 Look at the screens before writing to the board. Build the screen code on the PC, call `savePNG(shell.c, "home.png")`
 (or pass your `Canvas`) and open the file. "See your screens on a PC" in the README has a program that presses keys and
 saves each screen.
+
+For screens that only exist on a running board, add `Remote` (`TenbyoRemote.h`, example `RemoteScreen`) and run
+`python3 extras/remote.py <port> home.png down ok next.png` from the library folder. It needs `pyserial`.
 
 Compile for the user's board, for example `arduino-cli compile --fqbn <board> <sketch>`, `idf.py build`, or
 `g++ -std=c++17 -Isrc src/*.cpp main.cpp` from the library folder on a Raspberry Pi. Say that it was

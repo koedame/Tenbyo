@@ -18,6 +18,8 @@ inline void delay(int) {}
 inline void noInterrupts() {}
 inline void interrupts() {}
 inline void attachInterrupt(int, void (*f)(), int) { g_isr = f; }
+struct FakeSerial { void begin(long) {} int available() { return 0; } int read() { return -1; } void print(const char*) {} };
+inline FakeSerial Serial;
 
 // Panel memory as the controller sees it: 132 columns, SSD1306 windowed or SH1106 paged.
 struct FakePanel {
