@@ -632,7 +632,8 @@ static int wrappedRow(Canvas* c, const Row& r, int y, int right) {
   for (const char *p = r.value, *n; *p; p = n, lines++) {
     const char* e = wrapLine(p, right - 1, &n);
     if (!c || !shown(y + lines * RowH)) continue;
-    char t[128]; const int k = imin(e - p, sizeof t - 1);
+    char t[128]; int k = imin(e - p, sizeof t - 1);
+    while (k && p[k - 1] == ' ') k--;
     memcpy(t, p, k); t[k] = 0;
     c->textR(right, y + lines * RowH + 1, t);
   }

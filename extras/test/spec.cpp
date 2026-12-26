@@ -1583,6 +1583,12 @@ TEST(info_list_wrap_newline, "when wrap is set and a value has a line break, it 
   want.text(1, HeadH + 1, "IP"); want.textR(Width - 1, HeadH + RowH + 1, "10.0.0.2"); want.textR(Width - 1, HeadH + 2 * RowH + 1, "fe80::1");
   CHECK(!memcmp(c.buf, want.buf, sizeof c.buf));
 }
+TEST(info_list_wrap_padded, "when wrap is set and a value is padded with spaces at the end, its text is still on the panel, right-aligned") {
+  InfoList l; l.wrap = true; const Row one[] = {{"Model", "WD10EZEX                            "}};
+  Canvas c, want; l.draw(c, one, 1, 16);
+  want.text(1, HeadH + 1, "Model"); want.textR(Width - 1, HeadH + RowH + 1, "WD10EZEX");
+  CHECK(!memcmp(c.buf, want.buf, sizeof c.buf));
+}
 TEST(info_list_wrap_shrinks, "when rows are taken away or wrap is turned off while the list is scrolled, it stays within what is left") {
   InfoList l; l.wrap = true; Canvas c; l.top = 9; l.draw(c, kLong, 4, 16); CHECK(l.top == 2);
   l.wrap = false; l.draw(c, kLong, 4, 16); CHECK(l.top == 0); l.move(1, 4); CHECK(l.top == 0);
