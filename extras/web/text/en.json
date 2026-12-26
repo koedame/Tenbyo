@@ -69,7 +69,7 @@
    [37, "Dialog", "A question and its answers. Shell shows it over any screen, starting on the answer that changes nothing.", "shell.ask(\"Wi-Fi\", \"Turn it off?\", \"Cancel\", \"Turn off\", wifiOff)"],
    [15, "Busy", "For waits of unknown length. There is a small one for the header too.", "busy(c, \"Connecting\", ms);\nStatus s; s.busy = ms;\nheader(c, \"Sync\", s);"],
    [32, "Progress", "For work whose end is known, such as an update. It never says 100% before it is done.", "progress(c, \"Updating\", v, \"Keep the power on\")"],
-   [38, "Countdown", "Time left and how much of the whole it is. The digits do not shift as the seconds pass. Also a stopwatch.", "countdown(c, secondsLeft, 480, paused)"],
+   [38, "Countdown", "Time left and how much of the whole it is. The digits do not shift as the seconds pass. Leaves room for key hints if asked. Also a stopwatch, down to hundredths.", "countdown(c, secondsLeft, 480, paused)"],
    [33, "Checklist", "Steps that run by themselves, such as a first setup. Shows which one is running and which one failed.", "checklist(c, steps, 5, current, ms, failed)"],
    [7, "Toast", "Rises 16 px from the bottom and goes away by itself.", "toast.show(\"Saved\")"],
    [39, "Level", "The value a knob is changing, over any screen. Goes away by itself.", "toast.level(Icon::Speaker, volume, 0, 10)"],

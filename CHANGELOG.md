@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- `countdown` can share the screen with `softkeys`: a new argument `h` is the number of rows it may use under the header, so `BodyH - RowH` leaves the bottom row free. Another, `decimals`, counts tenths or hundredths of a second for a stopwatch. Calls without them draw as before.
 - `savePNG` in `TenbyoPNG.h` writes a `Canvas` to a PNG file on a PC, so you can look at your own screens without a board. The README shows how to feed key presses and save each screen.
 - The extra font no longer goes stale unnoticed. `extras/mkfont.py --check` fails when the header lacks a character of your sources, and `--if-stale` rebuilds it only then. Neither needs pillow, fonttools or brotli while the header is up to date.
 - The build can do it: `extras/pio_font.py` for PlatformIO (Arduino and ESP-IDF) and the CMake function `tenbyo_extra_font()` for ESP-IDF. See "Keep the font up to date" in the README.

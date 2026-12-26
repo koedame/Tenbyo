@@ -979,12 +979,28 @@ void progress(Canvas& c, const char* label, float v, const char* detail) {
   if (detail) c.textC(64, 50, detail);
 }
 static int cellWidth(char ch, const Font& f) { const char one[] = {ch >= '0' && ch <= '9' ? '0' : ch, 0}; return textWidth(one, f); }
-void countdown(Canvas& c, int32_t sec, int32_t total, bool paused) {
-  char t[14]; formatTime(sec, t);
+void countdown(Canvas& c, int32_t sec, int32_t total, bool paused, int h, uint8_t decimals) {
+  char t[16];
+  const int unit = !decimals || sec == NoValue ? 1 : decimals == 1 ? 10 : 100;
+  if (unit == 1) formatTime(sec, t);
+  else {
+    const uint32_t v = sec < 0 ? 0u - (uint32_t)sec : (uint32_t)sec;
+    char* e = t;
+    if (sec < 0) *e++ = '-';
+    e = formatTime((int32_t)(v / unit), e);
+    *e++ = '.';
+    for (int d = unit / 10; d; d /= 10) *e++ = '0' + v / d % 10;
+    *e = 0;
+  }
   const int icon = 16;
   auto width = [&](const Font& f) { int w = 0; for (const char* p = t; *p; p++) w += cellWidth(*p, f); return w; };
-  const Font& f = width(font::numL) <= Width - 20 ? font::numL : font::numM;
-  const int w = width(f), y = HeadH + (total > 0 ? 3 : 10) + (font::numL.height - f.height) / 2;
+  h = imin(h, BodyH);
+  const bool bar = total > 0 && h >= font::numM.height + 3, tall = h >= font::numL.height + (bar ? 4 : 0);
+  const int slot = tall ? font::numL.height : font::numM.height, spare = h - slot;
+  const Font& f = tall && width(font::numL) <= Width - 20 ? font::numL : font::numM;
+  const int barH = imax(3, imin(8, spare - 4)), room = imax(0, spare - barH);
+  const int w = width(f), y = HeadH + (bar ? imin(3, room / 4) : spare / 2) + (slot - f.height) / 2;
+  const Canvas::Clip was = c.getClip(); c.clipInside(0, HeadH, Width, h);
   int x = 64 - w / 2;
   if (paused) {
     const int scale = x >= icon + 2 ? 2 : 1;
@@ -995,7 +1011,12 @@ void countdown(Canvas& c, int32_t sec, int32_t total, bool paused) {
     c.text(x + (cell - textWidth(one, f)) / 2, y, one, f);
     x += cell;
   }
-  if (total > 0) meter(c, 1, 54, 126, 14, (float)sec / total);
+  if (bar) {
+    const int top = HeadH + h - imin(2, room / 4) - barH;
+    c.clipInside(0, top, Width, barH);
+    meter(c, 1, top + barH - 8, 126, 14, (float)sec / total);
+  }
+  c.setClip(was);
 }
 void checklist(Canvas& c, const char* const* l, int n, int current, float ms, bool failed) {
   current = imax(-1, imin(current, n));

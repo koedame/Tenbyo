@@ -262,7 +262,7 @@ void dial(Canvas& c, int cx, int cy, int r, float v01, float lo01 = 0, float hi0
 
 // ---- Setup and connection ----
 void progress(Canvas& c, const char* label, float v01, const char* detail = nullptr);
-void countdown(Canvas& c, int32_t sec, int32_t total = 0, bool paused = false);
+void countdown(Canvas& c, int32_t sec, int32_t total = 0, bool paused = false, int h = BodyH, uint8_t decimals = 0);
 void checklist(Canvas& c, const char* const* labels, int n, int current, float ms, bool failed = false);
 void route(Canvas& c, int y, const Icon* stops, int n, float ms, int brokenAfter = -1);
 void code(Canvas& c, const char* s, const char* hint = nullptr, int32_t secondsLeft = -1);
