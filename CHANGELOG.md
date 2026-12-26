@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- `calendar` draws a month under the header: a row of weekdays, then four to six weeks. The selected day is filled, today stands between brackets, and a bit of `marks` puts a dot on a day that has something on it. The week starts on Sunday, or on Monday with `mondayFirst`. A month of six weeks sets its rows 7 px apart instead of 8.
+- `Date` holds a year, a month and a day, and `addDays` moves one by any number of days across months and years, so a knob or two buttons can walk through the calendar.
+- If a sketch has `using namespace tenbyo;` and its own global named `calendar`, `addDays` or `Date`, rename it or write `::` in front of it.
 - 57 more icons, 128 in all: actions such as `Search`, `Edit`, `Undo` and `Help`, media keys, `Battery`, `Usb`, `SdCard`, measuring (`Gauge`, `Stopwatch`, `Wave`, `Pulse`), weather and everyday things. They come after `CheckOff`, so the numbers of the earlier icons stay the same.
 - `countdown` can share the screen with `softkeys`: a new argument `h` is the number of rows it may use under the header, so `BodyH - RowH` leaves the bottom row free. Another, `decimals`, counts tenths or hundredths of a second for a stopwatch. Calls without them draw as before.
 - `shell.alert` takes a fourth argument, `anyKey`. With `true`, any button or a turn of the knob closes the alert, and the screen below sees nothing of that press. Buttons that were already down when the alert came up do not close it. Without it, only OK and Back close it, as before.

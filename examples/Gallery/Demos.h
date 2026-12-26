@@ -9,7 +9,7 @@ using namespace tenbyo;
 
 class Demos {
  public:
-  static constexpr int COUNT = 48;
+  static constexpr int COUNT = 49;
   bool japanese = false;                   // needs an extra font, see extras/mkfont.py
 
   void draw(Canvas& c, int id, float t, float dt) {   // t: ms since the demo started
@@ -334,6 +334,18 @@ class Demos {
         header(c, T("Load", "負荷"));
         dial(c, 44, 62, 43, v, .8f, 1);
         readout(c, 92, 40, (int32_t)(v * 100), "%", font::numM);
+        break;
+      }
+      case 48: {
+        static const char* const en[] = {"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"};
+        const Date today = {2026, 12, 24}, sel = addDays(today, (int)(t / 700) % 18);
+        const bool dec = sel.month == 12;
+        char title[24]; char* e = title;
+        if (japanese) { e = append(format(sel.year, 0, e), "年"); append(format(sel.month, 0, e), "月"); }
+        else format(sel.year, 0, append(append(e, en[sel.month - 1]), " "));
+        header(c, title);
+        const auto on = [](int day) { return (uint32_t)1 << (day - 1); };
+        calendar(c, sel, today, dec ? on(25) | on(28) | on(31) : on(1) | on(4) | on(9));
         break;
       }
     }

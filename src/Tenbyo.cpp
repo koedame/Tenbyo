@@ -1020,6 +1020,45 @@ void countdown(Canvas& c, int32_t sec, int32_t total, bool paused, int h, uint8_
   }
   c.setClip(was);
 }
+static int32_t dayNumber(int32_t y, int m, int d) {       // days since 1970-01-01
+  y -= m <= 2;
+  const int32_t era = (y >= 0 ? y : y - 399) / 400, yoe = y - era * 400;
+  const int32_t doy = (153 * (m + (m > 2 ? -3 : 9)) + 2) / 5 + d - 1;
+  return era * 146097 + yoe * 365 + yoe / 4 - yoe / 100 + doy - 719468;
+}
+Date addDays(Date d, int32_t days) {
+  int32_t z = dayNumber(d.year, d.month, d.day) + days + 719468;
+  const int32_t era = (z >= 0 ? z : z - 146096) / 146097, doe = z - era * 146097;
+  const int32_t yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+  const int32_t doy = doe - (365 * yoe + yoe / 4 - yoe / 100), mp = (5 * doy + 2) / 153;
+  const int m = mp < 10 ? mp + 3 : mp - 9;
+  return {(int16_t)(yoe + era * 400 + (m <= 2)), (uint8_t)m, (uint8_t)(doy - (153 * mp + 2) / 5 + 1)};
+}
+void calendar(Canvas& c, Date sel, Date today, uint32_t marks, bool mondayFirst) {
+  if (sel.month < 1 || sel.month > 12) return;
+  const int32_t start = dayNumber(sel.year, sel.month, 1);
+  const int n = (int)(dayNumber(sel.year + sel.month / 12, sel.month % 12 + 1, 1) - start), cell = 18, w = cell - 1, h = 8;
+  const int first = (int)(((start + 4) % 7 + 7) % 7);                               // 0: Sunday
+  const int lead = (first + (mondayFirst ? 6 : 0)) % 7, weeks = (lead + n + 6) / 7;
+  const int pitch = weeks > 5 ? 7 : 8, top = HeadH + (weeks > 5 ? 6 : 8);           // six weeks sit closer
+  const int now = today.year == sel.year && today.month == sel.month ? today.day : 0;
+  for (int i = 0; i < 7; i++) {
+    const char s[] = {"SMTWTFS"[(i + mondayFirst) % 7], 0};
+    c.textC(1 + i * cell + 7, HeadH, s, font::small);
+  }
+  for (int d = 1; d <= n; d++) {
+    const int k = lead + d - 1, x = 1 + k % 7 * cell, y = top + k / 7 * pitch;
+    char t[12]; format(d, 0, t);
+    c.textC(x + 7, y + 1, t, font::small);
+    if (marks >> (d - 1) & 1) c.rect(x + 13, y + 2, 2, 2);
+    if (d == sel.day) { if (T.select == Theme::Select::Marker) c.frame(x, y, w, h); else c.rect(x, y, w, h, Ink::Invert); }
+    else if (d == now) for (int side = 0; side < 2; side++) {                       // between brackets
+      const int edge = side ? x + w - 1 : x, in = side ? -1 : 1;
+      c.rect(edge, y, 1, h);
+      c.rect(imin(edge + in, edge + 2 * in), y, 2, 1); c.rect(imin(edge + in, edge + 2 * in), y + h - 1, 2, 1);
+    }
+  }
+}
 void checklist(Canvas& c, const char* const* l, int n, int current, float ms, bool failed) {
   current = imax(-1, imin(current, n));
   const int vis = BodyH / RowH, first = imax(0, imin(current - vis / 2, n - vis));

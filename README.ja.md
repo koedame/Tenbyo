@@ -6,7 +6,7 @@ ESP32、Raspberry Pi、Arduinoで使える、128×64の1bit OLED(0.96インチSS
 
 ![日本語表示](extras/images/japanese.png)
 
-**[公式サイト](https://tenbyo.koeda.me/ja/)で、部品48種をブラウザから操作できる。** 実機と同じC++の描画コードで動き、構成を選ぶとスケッチもできる。
+**[公式サイト](https://tenbyo.koeda.me/ja/)で、部品49種をブラウザから操作できる。** 実機と同じC++の描画コードで動き、構成を選ぶとスケッチもできる。
 
 名前は「点描」から。光る点だけで画面を作る。
 
@@ -71,7 +71,7 @@ I2Cは標準で100kHzで、全画面の書き換えに約0.1秒かかる。400kH
 
 | MCPの道具 | 返すもの |
 |---|---|
-| `list_components` | 48種の部品と、描くためのコード |
+| `list_components` | 49種の部品と、描くためのコード |
 | `get_file` | ヘッダー、例、README、スキル |
 | `get_starter` | 環境、パネル、入力、テーマに合わせた最初のプログラム |
 
@@ -223,7 +223,7 @@ python3 extras/mkfont.py --check -o MySketch/ExtraFont.h MySketch/MySketch.ino
 
 対象外: 128×64以外のパネル、カラーと階調、タッチ操作。
 
-部品は48種。画面遷移、確認、警報、無操作時の減光、表から作る設定画面は `TenbyoShell.h` にあり、`examples/Station` が完成例。保存処理は `changed` に自分で書く。`Station` の暗証番号は画面の見本で、試行回数を制限しないため、防犯には使えない。
+部品は49種。画面遷移、確認、警報、無操作時の減光、表から作る設定画面は `TenbyoShell.h` にあり、`examples/Station` が完成例。保存処理は `changed` に自分で書く。`Station` の暗証番号は画面の見本で、試行回数を制限しないため、防犯には使えない。
 
 部品の一覧、寸法の規則、ライセンスは [README.md](README.md) と [NOTICE.md](NOTICE.md) を参照。NOTICE.md には、ここに名前を挙げたボードや規格の商標も書いてある。
 
