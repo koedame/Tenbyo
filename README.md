@@ -281,7 +281,7 @@ g++ -std=c++17 -ITenbyo/src Tenbyo/src/*.cpp preview.cpp -o preview
 - `savePNG(canvas, path, scale)` writes lit pixels in white on black. `scale` is 1 to 16 and 4 when left out, which gives 512×256. It returns `false` when the file cannot be written or the scale is out of range.
 - With `Shell`, pass `shell.c`. Without it, draw on your `Canvas` as in the sketch and pass that.
 - The screen code must not call Arduino, ESP-IDF or Linux functions. Read pins and sensors in the sketch and hand the values to the screens.
-- With an [extra font](#japanese-and-other-scripts), include `ExtraFont.h` and call `useExtraFont()` here too.
+- With an [extra font](#japanese-and-other-scripts), give `mkfont.py` the header with your screens as well, then include `ExtraFont.h` and call `useExtraFont()` here too.
 
 ## Japanese and other scripts
 
@@ -293,6 +293,8 @@ The built-in font covers Latin-1. For anything else, collect only the characters
 pip install pillow fonttools brotli
 python3 extras/mkfont.py -o MySketch/ExtraFont.h MySketch/MySketch.ino
 ```
+
+The tool reads only the files you name. If some text is in your own headers, name them after the sketch, such as `MySketch/Screens.h`.
 
 If `pip` stops with `externally-managed-environment`, as it does on Raspberry Pi OS, run `python3 -m venv .venv && . .venv/bin/activate` first and then the two commands above.
 

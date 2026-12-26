@@ -60,8 +60,8 @@ settings table.
 - Decimals are implied: pass `235` with `decimals = 1` to show `23.5`.
 - Strings given to `toast()`, `alert()` and `ask()` must stay valid while they are shown.
 - The built-in font covers Latin-1. For other scripts run
-  `python3 extras/mkfont.py -o MySketch/ExtraFont.h MySketch/MySketch.ino`, include `ExtraFont.h`, and call
-  `useExtraFont()` in `setup()`. Run it again whenever the text changes. An empty box on the panel means a missing
+  `python3 extras/mkfont.py -o MySketch/ExtraFont.h MySketch/MySketch.ino`, naming your own headers with text after
+  the sketch, include `ExtraFont.h`, and call `useExtraFont()` in `setup()`. Run it again whenever the text changes. An empty box on the panel means a missing
   character. The tool needs the Python packages pillow, fonttools and brotli.
 - Use `theme::quiet` for a panel that is always on.
 - `Form` does not save anything. Write to flash in its `changed` callback.

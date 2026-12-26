@@ -138,7 +138,7 @@ g++ -std=c++17 -ITenbyo/src Tenbyo/src/*.cpp preview.cpp -o preview
 - `savePNG(canvas, path, scale)` は、点灯している画素を黒地に白で書く。`scale` は1から16で、省くと4(512×256)。ファイルに書けないときや範囲外のときは `false` を返す
 - `Shell` を使うときは `shell.c` を渡す。使わないときは、スケッチと同じように `Canvas` に描いて、それを渡す
 - 画面のコードでは、Arduino、ESP-IDF、Linuxの関数を呼ばない。ピンやセンサーはスケッチで読み、値を画面に渡す
-- [追加のフォント](#日本語を使う)を使うときは、ここでも `ExtraFont.h` を読み込んで `useExtraFont()` を呼ぶ
+- [追加のフォント](#日本語を使う)を使うときは、`mkfont.py` に画面のヘッダーも指定する。ここでも `ExtraFont.h` を読み込んで `useExtraFont()` を呼ぶ
 
 ## 日本語を使う
 
@@ -148,6 +148,8 @@ g++ -std=c++17 -ITenbyo/src Tenbyo/src/*.cpp preview.cpp -o preview
 pip install pillow fonttools brotli
 python3 extras/mkfont.py -o MySketch/ExtraFont.h MySketch/MySketch.ino
 ```
+
+道具は指定したファイルだけを読む。文字列を自分のヘッダーに書いているときは、`MySketch/Screens.h` のようにスケッチの後ろに並べて指定する。
 
 Raspberry Pi OSのように `pip` が `externally-managed-environment` で止まる環境では、先に `python3 -m venv .venv && . .venv/bin/activate` を実行してから、上の2行を実行する。
 
