@@ -234,7 +234,9 @@ void row(Canvas& c, int i, const char* label, const char* value);               
 struct Row {
   const char* label;
   const char* value;
+  bool head = false;
   Row(const char* l = "", const char* v = "") : label(l), value(v) {}
+  Row& heading() { head = true; return *this; }
 };
 class InfoList {
  public:

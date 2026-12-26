@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- `InfoList` can head a group of rows: `Row("Sensors").heading()` shows its label alone, between two rules, so it is not taken for a row whose value is missing. It counts as a row, in arrays and in functions. Lists without headings draw as before.
 - Website and `list_components`: the code for the read-only list now calls it `info` and says that it is an `InfoList`. It called it `list`, which in a sketch is usually a `List` and does not take rows.
 
 ## 0.9.0
