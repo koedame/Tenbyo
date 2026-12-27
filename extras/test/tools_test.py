@@ -259,6 +259,14 @@ class MkFontRange(unittest.TestCase):
         r = run("mkfont.py", "--if-stale", "-o", self.header, self.source('"設定"'))
         self.assertEqual(r.returncode, 0, r.stderr); self.assertEqual(self.glyphs("body"), set("設定"))
 
+    def test_when_the_only_range_is_dropped_and_the_sources_are_latin_the_check_fails_and_if_stale_empties_the_fonts(self):
+        self.build('"hello"', "--range", "kana")
+        r = self.bare("--check")
+        self.assertNotEqual(r.returncode, 0); self.assertIn("made with the ranges kana, now asked for (none)", r.stderr)
+        r = run("mkfont.py", "--if-stale", "-o", self.header, self.source('"hello"'))
+        self.assertEqual(r.returncode, 0, r.stderr); self.assertEqual(self.glyphs("small") | self.glyphs("body"), set())
+        self.assertEqual(self.bare("--check").returncode, 0)
+
     def test_when_an_unknown_range_is_asked_for_the_tool_refuses_and_names_the_known_ones(self):
         r = run("mkfont.py", "-o", self.header, "--range", "jis2", self.source('"設定"'))
         self.assertNotEqual(r.returncode, 0); self.assertIn("jis1", r.stderr); self.assertIn("kana", r.stderr)

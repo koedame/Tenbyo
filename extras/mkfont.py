@@ -426,7 +426,8 @@ def main():
         cs = sorted(named.union(*(RANGES[r]() for r in ranges)) - LATIN)
         small = [c for c in cs if a.small_kanji or not ("\u3400" <= c <= "\u9fff")]
         path = pathlib.Path(a.out); stale = ""
-        if (a.check or a.if_stale) and not cs:
+        nothing = not cs and not (path.exists() and ranges_of(path))
+        if (a.check or a.if_stale) and nothing:
             if a.check: print(f"{path}: not needed, the built-in Latin font covers every string")
             return
         if a.check or a.if_stale:
@@ -438,7 +439,7 @@ def main():
                 if a.check: print(f"{path}: up to date")
                 return
             if a.check: raise SystemExit(f"{stale}\nRun the same command without --check to rebuild it.")
-        if not cs: raise SystemExit("nothing to do: the built-in Latin font covers every string")
+        if nothing: raise SystemExit("nothing to do: the built-in Latin font covers every string")
         try: fonts = dict(small=ttf(8, small, named), body=ttf(10, cs, named))
         except ImportError as e:
             raise SystemExit((stale + "\n" if stale else "") + f"Building the font needs three packages ({e}):\n"
