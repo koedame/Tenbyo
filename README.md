@@ -11,6 +11,7 @@ English | [日本語](README.ja.md)
 [![CI](https://github.com/koedame/Tenbyo/actions/workflows/ci.yml/badge.svg)](https://github.com/koedame/Tenbyo/actions/workflows/ci.yml)
 ![Panels: SSD1306, SH1106](https://img.shields.io/badge/panels-SSD1306%20%7C%20SH1106-1f6feb)
 ![License: MIT and OFL-1.1](https://img.shields.io/badge/license-MIT%20%2B%20OFL--1.1-1f6feb)
+[![MCP Index](https://boternity.com/mcp-index/badge.svg?name=io.github.koedame%2FTenbyo)](https://boternity.com/mcp-index/server?name=io.github.koedame%2FTenbyo)
 
 [Website](https://tenbyo.koeda.me/) · [Quick start](#quick-start) · [ESP-IDF and Raspberry Pi](#esp-idf-and-raspberry-pi) · [For AI agents](#for-ai-agents) · [Components](#components) · [Whole products](#whole-products) · [Requirements](#requirements)
 

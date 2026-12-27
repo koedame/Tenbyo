@@ -6,6 +6,8 @@ ESP32、Raspberry Pi、Arduinoで使える、128×64の1bit OLED(0.96インチSS
 
 ![日本語表示](extras/images/japanese.png)
 
+[![MCP Index](https://boternity.com/mcp-index/badge.svg?name=io.github.koedame%2FTenbyo)](https://boternity.com/mcp-index/server?name=io.github.koedame%2FTenbyo)
+
 **[公式サイト](https://tenbyo.koeda.me/ja/)で、部品50種をブラウザから操作できる。** 実機と同じC++の描画コードで動き、構成を選ぶとスケッチもできる。
 
 名前は「点描」から。光る点だけで画面を作る。
