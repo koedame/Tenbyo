@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- `extras/sheet.py` puts saved screens side by side in one picture, three to a row, each under its file name: `python3 extras/sheet.py shots sheet.png`. It takes the files of `savePNG` and `extras/remote.py` and needs no Python packages.
 - `InfoList` can head a group of rows: `Row("Sensors").heading()` shows its label alone, between two rules, so it is not taken for a row whose value is missing. It counts as a row, in arrays and in functions. Lists without headings draw as before.
 - Website and `list_components`: the code for the read-only list now calls it `info` and says that it is an `InfoList`. It called it `list`, which in a sketch is usually a `List` and does not take rows.
 
