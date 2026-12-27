@@ -38,7 +38,7 @@ class Shell {
   Screen& top() { return *stack_[depth_]; }
   int depth() const { return depth_; }
   // Strings must stay valid while they are shown.
-  void toast(const char* s, Icon i = Icon::Check);
+  void toast(const char* s, Icon i = Icon::Check, bool onTop = false);
   // Until OK or Back. With anyKey, any button or a turn of the knob closes it. Buttons that were down when it
   // came up do not count, and the closing press is kept from the screen until everything has been let go.
   void alert(const char* title, const char* line = nullptr, Icon i = Icon::Warn, bool anyKey = false);
@@ -66,7 +66,7 @@ class Shell {
   friend class Form;
   static constexpr int Max = 8;
   static constexpr int Settle = 300;       // ms with nothing touched that tells one press from the next
-  Screen* stack_[Max]; int8_t depth_ = 0; bool started_ = false, swallow_ = false, dropOk_ = false, anyKey_ = false;
+  Screen* stack_[Max]; int8_t depth_ = 0; bool started_ = false, swallow_ = false, dropOk_ = false, anyKey_ = false, onTop_ = false;
   float idle_ = 0, quiet_ = 0, alertMs_ = 0, untouched_ = Settle; int sent_ = -2;
   Wipe wipe_; Toast toast_;
   const char *alertTitle_ = nullptr, *alertLine_ = nullptr; Icon alertIcon_ = Icon::Warn;

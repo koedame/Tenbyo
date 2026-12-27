@@ -23,7 +23,7 @@ void Shell::home() {
   depth_ = 0;
   stack_[0]->resume(*this);
 }
-void Shell::toast(const char* t, Icon i) { toast_.show(t, i); if (cue) cue(Cue::Toast); }
+void Shell::toast(const char* t, Icon i, bool onTop) { toast_.show(t, i); onTop_ = onTop; if (cue) cue(Cue::Toast); }
 void Shell::alert(const char* t, const char* l, Icon i, bool anyKey) {
   alertTitle_ = t; alertLine_ = l; alertIcon_ = i; alertMs_ = 0; idle_ = 0; anyKey_ = anyKey;
   if (cue) cue(Cue::Alert);
@@ -37,7 +37,7 @@ void Shell::answer() {
   askText_ = nullptr;
   if (!keys.back && answer_ && askRun_) askRun_(*this);
 }
-void Shell::level(Icon i, int v, int lo, int hi, const char* unit, uint8_t dec) { toast_.level(i, v, lo, hi, unit, dec); }
+void Shell::level(Icon i, int v, int lo, int hi, const char* unit, uint8_t dec) { toast_.level(i, v, lo, hi, unit, dec); onTop_ = false; }
 Power Shell::power() const {
   if (alertTitle_) return Power::Active;
   if (offMs && idle_ >= offMs) return Power::Off;
@@ -81,7 +81,11 @@ void Shell::frame(float d) {
     }
   }
   c.clear(); c.unclip();
-  if (alertTitle_) { alarm(c, alertIcon_, alertTitle_, alertLine_, alertMs_); return; }
+  if (alertTitle_) {
+    alarm(c, alertIcon_, alertTitle_, alertLine_, alertMs_);
+    if (onTop_) toast_.draw(c, d);
+    return;
+  }
   if (p == Power::Off) return;
   if (p == Power::Guard) { stack_[0]->guard(*this, idle_); return; }
   if (askText_) { header(c, askTitle_, status); dialog(c, askText_, answers_, 2, answer_); } else top().draw(*this);

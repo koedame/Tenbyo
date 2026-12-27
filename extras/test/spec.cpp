@@ -430,6 +430,46 @@ TEST(shell_cues, "when a toast or an alert is raised, the cue callback is told o
   Probe p; Shell s(p); s.cue = [](Cue c) { toasts += c == Cue::Toast; alerts += c == Cue::Alert; };
   s.toast("a"); CHECK(toasts == 1 && alerts == 0); s.alert("b"); CHECK(toasts == 1 && alerts == 1);
 }
+namespace {
+Canvas alarmWithToast(bool onTop, bool toastFirst = false) {
+  Probe p; Shell s(p); s.frame(16);
+  if (toastFirst) s.toast("Saved", Icon::Check, onTop);
+  s.alert("Hot");
+  if (!toastFirst) s.toast("Saved", Icon::Check, onTop);
+  for (int i = 0; i < 40; i++) s.frame(16);
+  return s.c;
+}
+Canvas alarmAlone() { Probe p; Shell s(p); s.frame(16); s.alert("Hot"); for (int i = 0; i < 40; i++) s.frame(16); return s.c; }
+}
+TEST(shell_toast_on_top, "when a toast is raised on top, it is drawn over an alert whether it came before or after the alert, and goes away by itself") {
+  const Canvas alone = alarmAlone();
+  for (bool first : {false, true}) {
+    const Canvas over = alarmWithToast(true, first);
+    CHECK(memcmp(over.buf, alone.buf, sizeof over.buf));
+    for (int y = 0; y < 46; y++) for (int x = 0; x < Width; x++) CHECK(over.get(x, y) == alone.get(x, y));
+  }
+  Probe p; Shell s(p); s.frame(16); s.alert("Hot"); s.toast("Saved", Icon::Check, true);
+  for (int i = 0; i < 400; i++) s.frame(16);
+  Probe q; Shell t(q); t.frame(16); t.alert("Hot"); for (int i = 0; i < 400; i++) t.frame(16);
+  CHECK(!memcmp(s.c.buf, t.c.buf, sizeof s.c.buf));
+}
+TEST(shell_toast_after_alert, "when a toast is raised during an alert without asking to be on top, the alert is drawn alone and the toast comes after it is closed") {
+  const Canvas alone = alarmAlone(), held = alarmWithToast(false);
+  CHECK(!memcmp(held.buf, alone.buf, sizeof held.buf));
+  Probe p; Shell s(p); s.frame(16); s.alert("Hot"); s.toast("Saved"); for (int i = 0; i < 400; i++) s.frame(16);
+  press(s, true, false); for (int i = 0; i < 20; i++) s.frame(16);
+  CHECK(!s.alerting() && lit(s.c) > litIn(s.c, 0, 0, Width, 46));
+}
+TEST(shell_toast_newer, "when a level or a toast follows a toast on top during an alert, the alert is drawn alone again") {
+  for (bool level : {false, true}) {
+    Probe p; Shell s(p); s.frame(16); s.alert("Hot"); s.toast("Saved", Icon::Check, true);
+    for (int i = 0; i < 10; i++) s.frame(16);
+    if (level) s.level(Icon::Speaker, 3, 0, 10); else s.toast("Later");
+    for (int i = 0; i < 30; i++) s.frame(16);
+    const Canvas alone = alarmAlone();
+    CHECK(!memcmp(s.c.buf, alone.buf, sizeof s.c.buf));
+  }
+}
 struct CountingPanel {
   int contrast_ = -1, ons = 0, offs = 0, shows = 0; bool works = true;
   bool contrast(uint8_t v) { if (works) contrast_ = v; return works; }
