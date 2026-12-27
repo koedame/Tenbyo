@@ -62,6 +62,7 @@ to `header()` on your own screens.
 - Names and values that do not fit in four rows, only to be read, go in `InfoList`: `info.move(keys.step, n); info.draw(c, rows, n, dt)` with `Row{label, value}`. Set `info.wrap = true` when a value can be too long for one line, such as a company name. Where rows of different kinds share one list, put `Row("Sensors").heading()` before each group; an empty value is not a heading. Do not use `List` for this; it is for choosing.
 - Decimals are implied: pass `235` with `decimals = 1` to show `23.5`.
 - Strings given to `toast()`, `alert()` and `ask()` must stay valid while they are shown.
+- `shell.toast()` waits while an alert is up. Pass `true` as the third argument to draw it over the alert.
 - OK or Back closes an `alert()`. Pass `true` as the fourth argument to let any button close it; do not call `dismiss()` from your own key handling for that.
 - The built-in font covers Latin-1. For other scripts run
   `python3 extras/mkfont.py -o MySketch/ExtraFont.h MySketch/MySketch.ino`, naming your own headers with text after
