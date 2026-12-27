@@ -163,6 +163,7 @@ FILES = {
     "examples/HelloMenu/HelloMenu.ino": "One screen with three buttons",
     "examples/RotaryEncoder/RotaryEncoder.ino": "Input from a rotary encoder",
     "examples/OneButton/OneButton.ino": "Input from a single button",
+    "examples/Stopwatch/Stopwatch.ino": "Timing a press to the millisecond",
     "examples/RemoteScreen/RemoteScreen.ino": "A board that a PC can take screenshots of",
     "examples/Station/Station.ino": "A whole product with Shell: the sketch",
     "examples/Station/App.h": "A whole product with Shell: the screens and settings",

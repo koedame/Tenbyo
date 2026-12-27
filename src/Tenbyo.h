@@ -110,6 +110,7 @@ struct Keys {
   int8_t step = 0;       // list movement: + is next, - is previous
   int8_t value = 0;      // value change: + is increase
   bool ok = false, back = false;
+  bool okDown = false;
   bool okHeld = false;   // feed this to Hold
   bool any = false;      // something is pressed or turned
   bool upOnly = false;   // one button: a value can only go up, so an editor at its top should wrap
@@ -121,13 +122,37 @@ struct Keys {
   void encoder(int detents, bool push, float dtMs);
   // One button: tap = next, double tap = back, hold 500ms = OK.
   void single(bool pressed, float dtMs);
-  void swallow() { step = value = 0; ok = back = okHeld = false; }
+  void swallow() { step = value = 0; ok = back = okDown = okHeld = false; }
  private:
   void push(bool o, float dt);
   void steps(bool u, bool d, float dt);
   bool pb_ = false;
   bool pu_ = false, pd_ = false, po_ = false, fired_ = false, wait_ = false, held_ = false;
   float tr_ = 0, to_ = 0, gap_ = 0;
+};
+
+class PressClock {
+ public:
+  static constexpr uint32_t Settle = 20;
+  __attribute__((always_inline)) void edge(bool down, uint32_t ms) {
+    if (ms - last_ >= Settle) { start_ = ms; armed_ = !down_; }
+    if (down && armed_) { armed_ = false; at_ = start_; count_ = count_ + 1; }
+    last_ = ms; down_ = down;
+  }
+  bool read(bool down, uint32_t ms) {
+    const uint8_t n = count_;
+    const bool fresh = n != seen_;
+    seen_ = n;
+    if (down && !was_ && !fresh) at_ = ms;
+    return was_ = down || fresh;
+  }
+  uint32_t at() const { return at_; }
+ private:
+  volatile uint32_t at_ = 0;
+  volatile uint8_t count_ = 0;
+  uint32_t last_ = 0, start_ = 0;
+  uint8_t seen_ = 0;
+  bool down_ = false, armed_ = false, was_ = false;
 };
 
 // ---- Components ------------------------------------------------------------

@@ -8,6 +8,7 @@ Toast	KEYWORD1
 Wipe	KEYWORD1
 Keys	KEYWORD1
 Encoder	KEYWORD1
+PressClock	KEYWORD1
 Theme	KEYWORD1
 Font	KEYWORD1
 Knot	KEYWORD1
@@ -35,6 +36,7 @@ approach	KEYWORD2
 showU8g2	KEYWORD2
 showAdafruit	KEYWORD2
 pressed	KEYWORD2
+timePresses	KEYWORD2
 buttons	KEYWORD2
 encoder	KEYWORD2
 single	KEYWORD2

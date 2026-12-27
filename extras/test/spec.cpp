@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 #include <Arduino.h>
 #include <TenbyoPNG.h>
+#include <TenbyoInput.h>
 #include <TenbyoQR.h>
 #include <TenbyoRemote.h>
 #include <TenbyoShell.h>
@@ -14,7 +15,7 @@ using namespace tenbyo;
 
 namespace {
 struct Case { const char* name; void (*run)(); };
-Case cases[240]; int count = 0, failures = 0; const char* current = "";
+Case cases[300]; int count = 0, failures = 0; const char* current = "";
 struct Add { Add(const char* n, void (*f)()) { cases[count++] = {n, f}; } };
 #define TEST(id, name) static void id(); static Add add_##id(name, id); static void id()
 #define CHECK(x) do { if (!(x)) { failures++; printf("FAIL %s\n  line %d: %s\n", current, __LINE__, #x); } } while (0)
@@ -159,6 +160,47 @@ TEST(buttons_four_ok, "when OK is pressed and released on a four-key pad, OK fir
   run(true, 80); CHECK(ok == 0 && k.okHeld); run(false, 80); CHECK(ok == 1 && back == 0 && !k.okHeld);
   run(true, 2000); CHECK(ok == 1); run(false, 80); CHECK(ok == 2 && back == 0);
 }
+TEST(ok_down_three, "when OK of three buttons goes down, okDown is set for that one frame and OK still fires on release") {
+  Keys k; int down = 0, ok = 0;
+  for (int t = 0; t < 80; t += 16) { k.buttons(false, false, true, 16); down += k.okDown; ok += k.ok; CHECK(k.okDown == (t == 0)); }
+  k.buttons(false, false, false, 16); CHECK(down == 1 && ok == 0 && k.ok && !k.okDown);
+}
+TEST(ok_down_all_inputs, "when OK goes down on four buttons, the encoder switch or the single button, okDown is set once per press") {
+  Keys four, knob, one; int a = 0, b = 0, c = 0;
+  for (int press = 0; press < 2; press++) {
+    for (int t = 0; t < 700; t += 16) { four.buttons(false, false, true, false, 16); knob.encoder(0, true, 16); one.single(true, 16); a += four.okDown; b += knob.okDown; c += one.okDown; }
+    for (int t = 0; t < 400; t += 16) { four.buttons(false, false, false, false, 16); knob.encoder(0, false, 16); one.single(false, 16); a += four.okDown; b += knob.okDown; c += one.okDown; }
+  }
+  CHECK(a == 2 && b == 2 && c == 2);
+}
+TEST(press_clock_bounce, "when the contacts bounce on the way down and on the way up, the press is timed at the first edge and the release does not move it") {
+  PressClock p;
+  p.edge(true, 1000); p.edge(false, 1002); p.edge(true, 1003); CHECK(p.read(true, 1030) && p.at() == 1000);
+  p.edge(false, 1500); p.edge(true, 1502); p.edge(false, 1503); CHECK(!p.read(false, 1520) && p.at() == 1000);
+  p.edge(true, 2000); CHECK(p.read(true, 2030) && p.at() == 2000);
+}
+TEST(press_clock_bounce_reads_up, "when the first interrupt of a press already reads the pin as up, the press is still timed at that first edge") {
+  PressClock p;
+  p.edge(false, 1000); p.edge(true, 1001); CHECK(p.read(true, 1016) && p.at() == 1000);
+}
+TEST(press_clock_short_tap, "when a press begins and ends between two reads, the next read reports it once and OK fires") {
+  PressClock p; Keys k; int down = 0, ok = 0;
+  k.buttons(false, false, p.read(false, 984), 16);
+  p.edge(true, 990); p.edge(false, 998);
+  for (int t = 1000; t < 1080; t += 16) { k.buttons(false, false, p.read(false, t), 16); down += k.okDown; ok += k.ok; }
+  CHECK(down == 1 && ok == 1 && p.at() == 990);
+}
+TEST(press_clock_no_interrupt, "when a press reaches read without any interrupt, such as one from Remote, it is timed at that read and held presses keep that time") {
+  PressClock p;
+  p.edge(true, 100); p.read(true, 116); p.edge(false, 200); p.read(false, 216);
+  CHECK(p.read(true, 5000) && p.at() == 5000); CHECK(p.read(true, 5016) && p.at() == 5000);
+}
+TEST(time_presses_pin, "when timePresses watches a pin, a press is timed by the interrupt however late the frame reads it") {
+  static PressClock p; timePresses(5, p);
+  g_ms = 4000; g_level[5] = LOW; g_isr();
+  g_ms = 4090; CHECK(p.read(pressed(5), g_ms) && p.at() == 4000);
+  g_level[5] = HIGH; g_isr(); g_ms = 0;
+}
 TEST(hold_full, "when the button is held long enough, the hold completes once and drains after release") {
   Hold h; h.update(false, 16); int done = 0;
   for (int t = 0; t < 2000; t += 16) done += h.update(true, 16, 900);
@@ -221,6 +263,7 @@ struct Probe : Screen {
   void guard(Shell& s, float) override { guards++; s.c.px(1, 1); }
 };
 struct Blank : Screen { void draw(Shell&) override {} };
+bool sameHeader(const Canvas& a, const Canvas& b) { return !memcmp(a.buf, b.buf, Width * HeadH / 8); }
 void idle(Shell& s, int ms) { for (int t = 0; t < ms; t += 100) s.frame(100); }
 void press(Shell& s, bool ok, bool back) { s.keys.ok = ok; s.keys.back = back; s.keys.any = true; s.frame(16); s.keys.swallow(); s.keys.any = false; }
 
@@ -313,6 +356,57 @@ TEST(shell_alert_any_key_single, "when one button is used, a tap closes an alert
 TEST(shell_alert_up_down_stay, "when an alert is raised without asking for any key, Up and Down leave it open") {
   Reached r; Shell s(r); s.alert("x"); four(s, 80, 1, 0, 0, 0); four(s, 400, 0, 0, 0, 0); four(s, 80, 0, 1, 0, 0); CHECK(s.alerting() && r.keyed == 0);
 }
+struct Downs : Screen {
+  int downs = 0, oks = 0;
+  void (*act)(Shell&) = nullptr;
+  void input(Shell& s) override { downs += s.keys.okDown; oks += s.keys.ok; if (s.keys.okDown && act) act(s); }
+  void draw(Shell&) override {}
+};
+TEST(shell_ok_down_wake, "when the press that wakes a guarded panel arrives, the screen sees no okDown and no OK, and the next press reaches it") {
+  Downs d; Shell s(d); s.dimMs = 100; s.guardMs = 1000; idle(s, 1500); CHECK(s.power() == Power::Guard);
+  four(s, 80, 0, 0, 1, 0); four(s, 400, 0, 0, 0, 0); CHECK(d.downs == 0 && d.oks == 0);
+  four(s, 80, 0, 0, 1, 0); four(s, 80, 0, 0, 0, 0); CHECK(d.downs == 1 && d.oks == 1);
+}
+TEST(shell_ok_down_alert, "when OK closes an alert, the screen sees no okDown for that press") {
+  for (bool any : {false, true}) {
+    Downs d; Shell s(d); four(s, 400, 0, 0, 0, 0); s.alert("x", nullptr, Icon::Bell, any);
+    four(s, 80, 0, 0, 1, 0); four(s, 400, 0, 0, 0, 0); CHECK(!s.alerting() && d.downs == 0 && d.oks == 0);
+  }
+}
+TEST(shell_ok_down_opens_alert, "when a screen raises an alert or asks a question as OK goes down, letting go of that press closes and answers nothing") {
+  Downs a; a.act = [](Shell& s) { s.alert("x"); }; Shell s(a);
+  four(s, 200, 0, 0, 1, 0); four(s, 400, 0, 0, 0, 0); CHECK(s.alerting());
+  four(s, 80, 0, 0, 1, 0); four(s, 80, 0, 0, 0, 0); CHECK(!s.alerting());
+  Downs q; q.act = [](Shell& s) { s.ask("t", "?", "No", "Yes", nullptr); }; Shell t(q);
+  four(t, 200, 0, 0, 1, 0); four(t, 400, 0, 0, 0, 0); CHECK(t.asking());
+  four(t, 80, 0, 0, 1, 0); four(t, 80, 0, 0, 0, 0); CHECK(!t.asking());
+}
+TEST(shell_ok_down_pushes, "when a screen pushes another as OK goes down, the new screen does not get the OK of that press") {
+  static Downs next; next = Downs();
+  Downs root; root.act = [](Shell& s) { s.push(next); }; Shell s(root);
+  four(s, 200, 0, 0, 1, 0); four(s, 400, 0, 0, 0, 0); CHECK(s.depth() == 1 && next.downs == 0 && next.oks == 0);
+  four(s, 80, 0, 0, 1, 0); four(s, 80, 0, 0, 0, 0); CHECK(next.downs == 1 && next.oks == 1);
+}
+TEST(shell_ok_down_stays, "when a screen only uses okDown and opens nothing, it still gets the OK of the same press") {
+  Downs d; d.act = [](Shell& s) { s.toast("go"); }; Shell s(d);
+  four(s, 80, 0, 0, 1, 0); four(s, 80, 0, 0, 0, 0); CHECK(d.downs == 1 && d.oks == 1);
+}
+TEST(shell_hold_action_release, "when the confirmation of an action is held on four keys, letting go neither closes the alert the action raised nor asks for the confirmation again") {
+  for (bool alerts : {false, true}) {
+    static int ran; static bool raise; ran = 0; raise = alerts;
+    static const Setting rows[] = {Setting::action("Reset", Icon::Trash, [](Shell& s) { ran++; if (raise) s.alert("Done"); }, "sure?")};
+    Blank root; Form f("S", rows, 1); Shell s(root); s.push(f); s.frame(16); s.frame(1000);
+    four(s, 80, 0, 0, 1, 0); four(s, 1500, 0, 0, 0, 0); four(s, 1500, 0, 0, 1, 0); CHECK(ran == 1);
+    four(s, 400, 0, 0, 0, 0); CHECK(ran == 1 && s.alerting() == alerts);
+    if (alerts) { four(s, 80, 0, 0, 1, 0); four(s, 400, 0, 0, 0, 0); CHECK(!s.alerting()); }
+    Canvas list; header(list, "S", s.status); CHECK(sameHeader(s.c, list));
+  }
+}
+TEST(shell_opened_while_held, "when a screen raises an alert while OK is held, letting go does not close it and the next press does") {
+  struct Late : Screen { Hold hold; void input(Shell& s) override { if (hold.update(s.keys.okHeld, s.dt)) s.alert("x"); } void draw(Shell&) override {} } late;
+  Shell s(late); four(s, 100, 0, 0, 0, 0); four(s, 1200, 0, 0, 1, 0); CHECK(s.alerting()); four(s, 400, 0, 0, 0, 0); CHECK(s.alerting());
+  four(s, 80, 0, 0, 1, 0); four(s, 80, 0, 0, 0, 0); CHECK(!s.alerting());
+}
 TEST(shell_depth, "when more screens are pushed than the stack holds, seven stay stacked above the root and the extra pushes are ignored") {
   Probe root, p[12]; Shell s(root); for (auto& x : p) s.push(x);
   CHECK(s.depth() == 7 && &s.top() == &p[6]);
@@ -379,7 +473,6 @@ TEST(form_info_readonly, "when OK is pressed on an info row, nothing changes, an
   press(s, true, false); s.frame(200); CHECK(s.depth() == 1); CHECK(!memcmp(s.c.buf, before.buf, sizeof before.buf));
   press(s, false, true); CHECK(s.depth() == 0);
 }
-bool sameHeader(const Canvas& a, const Canvas& b) { return !memcmp(a.buf, b.buf, Width * HeadH / 8); }
 TEST(form_status, "when the Shell has a status, the header of a settings page and of each of its editors shows it, keeping the item's icon") {
   Blank root; int n = 5, choice = 0, minutes = 60; char name[8] = "ab"; static const char* const names[] = {"A", "B"};
   const Setting rows[] = {Setting::number("Volume", Icon::Speaker, &n, 0, 10), Setting::choice("Unit", Icon::Temp, &choice, names, 2),

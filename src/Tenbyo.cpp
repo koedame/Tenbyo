@@ -1206,6 +1206,7 @@ void Wipe::apply(Canvas& c, float dt) {
 void Keys::push(bool o, float dt) {
   if (o) { to_ = po_ ? to_ + dt : 0; if (to_ >= 500 && !fired_) { back = true; fired_ = true; } }
   else { if (po_ && !fired_) ok = true; fired_ = false; }
+  okDown = o && !po_;
   okHeld = o; po_ = o;
 }
 void Keys::steps(bool u, bool d, float dt) {
@@ -1231,6 +1232,7 @@ void Keys::buttons(bool u, bool d, bool o, bool b, float dt) {
   steps(u, d, dt);
   ok = !o && po_;                          // on release, like the three-button mode
   back = b && !pb_;
+  okDown = o && !po_;
   okHeld = o; po_ = o; pb_ = b;
 }
 void Keys::encoder(int n, bool o, float dt) {
@@ -1251,6 +1253,7 @@ void Keys::single(bool b, float dt) {
     fired_ = held_ = false;
     if (wait_ && (gap_ += dt) > 250) { wait_ = false; step = value = 1; }
   }
+  okDown = b && !po_;
   okHeld = held_; po_ = b;
 }
 }  // namespace oled96

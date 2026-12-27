@@ -88,6 +88,28 @@ I2Cは標準で100kHzで、全画面の書き換えに約0.1秒かかる。400kH
 
 ![テーマ](extras/images/themes.png)
 
+## 押した瞬間と時刻を取る
+
+`keys.ok` は、長押しと区別するため、決定を離したとき(ボタン1個では長押しが成立したとき)に立つ。`keys.okDown` は、決定(3・4ボタンの決定、エンコーダの押し込み、ボタン1個)が押し込まれたフレームで立つ。
+
+画面の更新の合間にしかボタンを読まないので、押した時刻そのものが要るときは、割り込みで `PressClock` に記録する([`examples/Stopwatch`](examples/Stopwatch/Stopwatch.ino))。
+
+```cpp
+PressClock press;
+// setup() の中
+timePresses(PIN_OK, press);                  // TenbyoInput.h(Arduino環境)
+// loop() の中
+keys.buttons(pressed(PIN_UP), pressed(PIN_DOWN), press.read(pressed(PIN_OK), millis()), dt);
+if (keys.okDown) start = press.at();         // 押した時点の millis()
+```
+
+- キーには、ピンの状態ではなく `press.read` の戻り値を渡す。読む前に押して離し終えた分も、1回だけ知らせる
+- `timePresses` で見られるスイッチは、スケッチに1つ。割り込みが使えるピンにする
+- `Remote` からの操作のように割り込みを通らない押下は、`read` した時刻になる
+- `Shell` では、焼き付き対策の画面から起こす押下と、警告を消す押下は `okDown` にならない。決定を押した瞬間に画面を重ねる・警告や質問を出すと、その押下の残りは何もしない
+
+ESP-IDFでは、自分のGPIO割り込みから `press.edge(押されているか, ミリ秒)` を呼ぶ。コードは[英語版](README.md#time-a-press)にある。
+
 ## 画面をPCで確かめる
 
 基板への書き込みは時間がかかり、基板が手元に無いこともある。描画のコードは素のC++なので、PCで画面を動かしてPNGファイルに保存できる。`TenbyoPNG.h` の `savePNG` は、画像ライブラリを必要としない。
