@@ -269,6 +269,26 @@ gpio_isr_handler_add((gpio_num_t)PIN_OK, on_edge, nullptr);
 keys.buttons(pressed(PIN_UP), pressed(PIN_DOWN), press.read(pressed(PIN_OK), now_ms()), dt);
 ```
 
+## Buttons pressed together
+
+Set `keys.chordMs` to give buttons that are pressed together a job of their own, without each of them doing what it does alone. 80 suits fingers. It is 0 by default, and then no press waits.
+
+```cpp
+// in setup()
+shell.keys.chordMs = 80;
+// in loop(), with four buttons
+shell.keys.buttons(up, down, ok, back, dt);
+shell.frame(dt);
+if (shell.keys.chord == (Keys::Up | Keys::Down | Keys::Ok | Keys::Back)) saveScreen(shell.c);   // your own code
+```
+
+- With `chordMs` set, a button acts once no other has joined it for that long, or as it is let go. Every press comes that much later.
+- Buttons that go down closer together than that are a chord. Each counts from the one before it, so four fingers need not land in the same instant. `keys.chord` names the buttons that are down (`Keys::Up`, `Down`, `Ok`, `Back`), for one frame. None of them does anything else, and nothing more is read until every button has been let go.
+- A button that goes down later than that, while another is held, acts on its own.
+- It works with `buttons()`, with three keys or four, not with `encoder()` or `single()`.
+- With `Shell`, a screen can read `s.keys.chord` in `input()`. The chord that wakes a guarded panel is not reported. A chord does not close an alert, so a picture of one can be taken.
+- With a `PressClock`, `press.at()` is still the time the button went down.
+
 ## See your screens on a PC
 
 Writing to a board takes a while, and you may not have it at hand. The drawing code is plain C++, so a PC can run your screens and save them as PNG files. `savePNG` in `TenbyoPNG.h` needs no image library.

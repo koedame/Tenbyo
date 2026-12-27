@@ -110,6 +110,26 @@ if (keys.okDown) start = press.at();         // 押した時点の millis()
 
 ESP-IDFでは、自分のGPIO割り込みから `press.edge(押されているか, ミリ秒)` を呼ぶ。コードは[英語版](README.md#time-a-press)にある。
 
+## ボタンの同時押し
+
+`keys.chordMs` を設定すると、ボタンの同時押しに、1つずつの操作とは別の役割を持たせられる。指で押すなら80が目安。初期値は0で、そのときは押下を待たせない。
+
+```cpp
+// setup() の中
+shell.keys.chordMs = 80;
+// loop() の中(4ボタン)
+shell.keys.buttons(up, down, ok, back, dt);
+shell.frame(dt);
+if (shell.keys.chord == (Keys::Up | Keys::Down | Keys::Ok | Keys::Back)) saveScreen(shell.c);   // 自分で書く処理
+```
+
+- `chordMs` を設定すると、ボタンは、その時間ほかのボタンが加わらなかったとき、または離したときに反応する。どの押下もその分だけ遅れる
+- それより短い間隔で押し込まれたボタンは、同時押しになる。間隔は直前のボタンから数えるので、4本の指が同じ瞬間に着かなくてよい。`keys.chord` に、押されているボタン(`Keys::Up`・`Down`・`Ok`・`Back`)が1フレームだけ入る。それらのボタン単独の操作は起きず、全部離すまで何も読まない
+- あるボタンを押し続けている間に、その時間より後で押し込んだボタンは、単独で反応する
+- `buttons()` の3ボタンと4ボタンで使える。`encoder()` と `single()` では使えない
+- `Shell` では、画面の `input()` でも `s.keys.chord` を読める。焼き付き対策の画面から起こす同時押しは知らせない。同時押しは警告を閉じないので、警告の画面も保存できる
+- `PressClock` を使う場合、`press.at()` はボタンが押し込まれた時刻のまま
+
 ## 画面をPCで確かめる
 
 基板への書き込みは時間がかかり、基板が手元に無いこともある。描画のコードは素のC++なので、PCで画面を動かしてPNGファイルに保存できる。`TenbyoPNG.h` の `savePNG` は、画像ライブラリを必要としない。

@@ -40,7 +40,7 @@ from `extras/raspberry-pi/main.cpp`. The drawing code from the sketches works th
 ## Frame loop
 
 1. Call exactly one of `keys.buttons()`, `keys.encoder()` or `keys.single()` per frame, about every 16 ms.
-2. Update the state from `keys.step`, `keys.value`, `keys.ok` and `keys.back`. To act the moment OK goes down, as a stopwatch does, use `keys.okDown`; for the time of that press, see the `Stopwatch` example (`PressClock`).
+2. Update the state from `keys.step`, `keys.value`, `keys.ok` and `keys.back`. To act the moment OK goes down, as a stopwatch does, use `keys.okDown`; for the time of that press, see the `Stopwatch` example (`PressClock`). For buttons pressed together, set `keys.chordMs = 80` and read `keys.chord` (`Keys::Up | Keys::Down`); every press then comes that much later, so leave it at 0 when there is no chord to read.
 3. `c.clear()`, draw everything again, then `oled.show(c)`. It returns `false` when a send failed; keep calling it every frame and what did not arrive is sent again.
 
 With `Shell`, do not clear or show the canvas yourself. Call one of `shell.keys.buttons()`, `shell.keys.encoder()` or

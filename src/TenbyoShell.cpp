@@ -26,6 +26,7 @@ void Shell::home() {
 void Shell::toast(const char* t, Icon i, bool onTop) { toast_.show(t, i); onTop_ = onTop; if (cue) cue(Cue::Toast); }
 void Shell::alert(const char* t, const char* l, Icon i, bool anyKey) {
   alertTitle_ = t; alertLine_ = l; alertIcon_ = i; alertMs_ = 0; idle_ = 0; anyKey_ = anyKey;
+  if (keys.waiting_) untouched_ = 0;
   if (cue) cue(Cue::Alert);
 }
 void Shell::ask(const char* title, const char* text, const char* no, const char* yes, void (*run)(Shell&)) {
@@ -64,7 +65,7 @@ void Shell::frame(float d) {
   const Power p = power();
   if (alertTitle_) {
     alertMs_ += d;
-    if (anyKey_ ? fresh : keys.ok || keys.back) {
+    if (anyKey_ ? fresh && !keys.chord : keys.ok || keys.back) {
       alertTitle_ = nullptr;
       if (anyKey_) { swallow_ = true; quiet_ = 0; keys.swallow(); }   // OK and a single button report after the press
     }
