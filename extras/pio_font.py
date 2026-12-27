@@ -5,6 +5,7 @@
   custom_tenbyo_font = src/ExtraFont.h
   custom_tenbyo_sources = src/*.cpp src/*.h                  ; the files that hold the text
   ; custom_tenbyo_small_kanji = yes
+  ; custom_tenbyo_ranges = kana jis1                         ; for text that arrives at run time
 """
 import glob, inspect, os, subprocess
 from SCons.Script import COMMAND_LINE_TARGETS
@@ -40,6 +41,8 @@ def update_font():
     if small_kanji not in ("", "yes", "true", "on", "1", "no", "false", "off", "0"):
         return fail("custom_tenbyo_small_kanji must be yes or no, not " + small_kanji)
     flags = ["--small-kanji"] if small_kanji in ("yes", "true", "on", "1") else []
+    for name in option("custom_tenbyo_ranges"):
+        flags += ["--range", name]
     command = [env.subst("$PYTHONEXE"), mkfont, "--if-stale", "-o", header]
     if subprocess.call(command + flags + sources):
         fail("the extra font is not up to date (see above)")

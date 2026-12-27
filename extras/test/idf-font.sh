@@ -56,3 +56,8 @@ sleep 1; text "設定保存削除"
 if idf.py build > build.log 2>&1; then echo "the build passed with a stale header" >&2; exit 1; fi
 grep -q "pip install pillow fonttools brotli" build.log || { cat build.log; exit 1; }
 echo "ok: when the header is stale and the packages are missing, the build stops and says what to install"
+
+sleep 1; python -m pip install -q $packages
+sed -i 's#^tenbyo_extra_font(.*#tenbyo_extra_font(ExtraFont.h text.cpp RANGES kana jis1)#' main/CMakeLists.txt
+build; has あ; has 亜
+echo "ok: when ranges are asked for, the build adds their characters"

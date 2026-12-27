@@ -344,6 +344,26 @@ If `pip` stops with `externally-managed-environment`, as it does on Raspberry Pi
 
 Then `#include "ExtraFont.h"` and call `useExtraFont();` in `setup()`. A missing character is drawn as an empty box, so the header has to be rebuilt after changing text: by the build, or by a check that stops it. Right-to-left and combining scripts are not supported.
 
+### Text that arrives at run time
+
+The name of an access point or of a BLE device is not in your sources. Add a whole range of characters for it with `--range`, once for each range:
+
+```sh
+python3 extras/mkfont.py -o MySketch/ExtraFont.h --range kana --range jis1 MySketch/MySketch.ino
+```
+
+| Ranges | What is in them | Flash | With `--small-kanji` |
+| --- | --- | --- | --- |
+| `kana` | Hiragana, katakana, Japanese punctuation, full-width and half-width forms (360 characters) | about 13 KB | the same |
+| `jis1` | The 2,965 kanji of JIS X 0208 level 1 | about 83 KB | about 133 KB |
+| `kana` and `jis1` | Both | about 96 KB | about 146 KB |
+
+The characters of your sources are added as before. A character outside the ranges and your sources, such as a rarer kanji in a name, is still an empty box.
+
+- Kanji are in the 10px font only, unless you pass `--small-kanji`.
+- One font holds 65,535 bytes of bitmaps. With both ranges there is room for about 400 more kanji from your sources; beyond that the tool stops with `too many glyphs`.
+- On an ESP8266 the font is kept in RAM: `kana` fits, `jis1` does not link.
+
 ### Keep the font up to date
 
 Commit `ExtraFont.h`. While it holds every character of your sources, everything below needs Python only. The three packages are needed to rebuild it; without them a build that needs a new character stops and prints the `pip install` command for the Python it uses.
@@ -355,6 +375,7 @@ extra_scripts = pre:components/Tenbyo/extras/pio_font.py
 custom_tenbyo_font = src/ExtraFont.h
 custom_tenbyo_sources = src/*.cpp src/*.h
 ; custom_tenbyo_small_kanji = yes
+; custom_tenbyo_ranges = kana jis1
 ```
 
 Each build first rebuilds the header if it lacks a character.
@@ -365,6 +386,8 @@ Each build first rebuilds the header if it lacks a character.
 tenbyo_extra_font(ExtraFont.h main.cpp screens.cpp)   # add SMALL_KANJI for 8px kanji
 ```
 
+For [text that arrives at run time](#text-that-arrives-at-run-time), put `RANGES` after the files: `tenbyo_extra_font(ExtraFont.h main.cpp RANGES kana jis1)`.
+
 When one of these files changes, the build configures the project again and rebuilds the header if it lacks a character.
 
 **Arduino IDE, Make, CI.** The IDE cannot run a tool before it builds. `--check` writes nothing and fails, naming the characters, when the header lacks one:
@@ -373,7 +396,7 @@ When one of these files changes, the build configures the project again and rebu
 python3 extras/mkfont.py --check -o MySketch/ExtraFont.h MySketch/MySketch.ino
 ```
 
-`--if-stale` in the same place rebuilds the header only then, for use in your own build scripts.
+`--if-stale` in the same place rebuilds the header only then, for use in your own build scripts. Give both the same `--range` options that made the header: one made with other ranges is out of date.
 
 ## Requirements
 

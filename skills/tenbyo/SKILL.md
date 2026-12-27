@@ -69,6 +69,8 @@ to `header()` on your own screens.
   missing character. After changing text, run the same command with `--check` (fails if a character is missing) or
   `--if-stale` (rebuilds only then). In a PlatformIO or ESP-IDF project, let the build do it: see "Keep the font up to
   date" in the library's README. Only rebuilding needs the Python packages pillow, fonttools and brotli.
+  Text that arrives at run time, such as the name of a device, is not in the sources: add `--range kana` and, for
+  kanji, `--range jis1` (about 13 KB and 83 KB of flash; `jis1` does not fit an ESP8266).
 - Use `theme::quiet` for a panel that is always on.
 - `Form` does not save anything. Write to flash in its `changed` callback.
 - `Setting::page(label, icon, screen, value)` shows `value` on the row. It is read on every draw, so keep it in a buffer that stays valid and write into it.

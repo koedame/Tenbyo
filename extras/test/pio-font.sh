@@ -62,3 +62,9 @@ refused "must be yes or no"
 sed -i 's#^custom_tenbyo_small_kanji = .*#custom_tenbyo_small_kanji = True#' platformio.ini
 refused "no glyph for"
 echo "ok: when small kanji is asked for, True counts and an unknown word stops the build"
+
+sed -i 's#^custom_tenbyo_small_kanji = .*#custom_tenbyo_small_kanji = no#' platformio.ini
+"$bin/python" -m pip install -q -r "$root/extras/test/requirements.txt"
+echo 'custom_tenbyo_ranges = kana jis1' >> platformio.ini
+build; has あ; has 亜
+echo "ok: when ranges are asked for, the build adds their characters"
