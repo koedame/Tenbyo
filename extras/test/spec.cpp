@@ -1823,6 +1823,91 @@ TEST(calendar_clip, "when the caller has set a clip, the calendar draws only ins
   Canvas c; c.clip(40, 25, 30, 30); calendar(c, {2027, 1, 12}, {2027, 1, 14}, ~0u);
   CHECK(lit(c) > 0 && lit(c) == litIn(c, 40, 25, 70, 55)); const Canvas::Clip k = c.getClip(); CHECK(k.x0 == 40 && k.y0 == 25 && k.x1 == 70 && k.y1 == 55);
 }
+struct Pad {
+  Keys k; int steps = 0, ok = 0, okDown = 0, back = 0, chords = 0; uint8_t chord = 0;
+  Pad(uint16_t ms = 80) { k.chordMs = ms; }
+  void three(int ms, int down) { for (int t = 0; t < ms; t += 16) { k.buttons(down & Keys::Up, down & Keys::Down, down & Keys::Ok, 16); count(); } }
+  void four(int ms, int down) { for (int t = 0; t < ms; t += 16) { k.buttons(down & Keys::Up, down & Keys::Down, down & Keys::Ok, down & Keys::Back, 16); count(); } }
+  void count() { steps += k.step != 0; ok += k.ok; okDown += k.okDown; back += k.back; if (k.chord) { chords++; chord = k.chord; } }
+  bool nothing() const { return !steps && !ok && !okDown && !back; }
+};
+const uint8_t AllFour = Keys::Up | Keys::Down | Keys::Ok | Keys::Back;
+TEST(chord_off, "when chordMs is left at zero, every button acts in the frame it goes down and no chord is told") {
+  Pad p(0); p.four(16, Keys::Up); CHECK(p.steps == 1); p.four(16, Keys::Up | Keys::Back); CHECK(p.back == 1); p.four(16, AllFour); CHECK(p.okDown == 1 && p.chords == 0);
+}
+TEST(chord_single_waits, "when one button goes down with chordMs set, it acts once that long has passed and not before") {
+  Pad p; p.four(80, Keys::Back); CHECK(p.back == 0 && !p.k.any); p.four(16, Keys::Back); CHECK(p.back == 1 && p.k.any && p.chords == 0);
+  p.four(400, Keys::Back); CHECK(p.back == 1);
+}
+TEST(chord_short_tap, "when a button is let go before chordMs has passed, it still acts once, as it is let go") {
+  Pad p; p.four(32, Keys::Back); CHECK(p.back == 0); p.four(200, 0); CHECK(p.back == 1);
+  Pad q; q.three(32, Keys::Ok); CHECK(q.okDown == 0); q.three(200, 0); CHECK(q.okDown == 1 && q.ok == 1);
+  Pad u; u.three(16, Keys::Up); u.three(200, 0); CHECK(u.steps == 1 && u.chords == 0);
+}
+TEST(chord_four, "when four buttons go down one after another within chordMs of each other, the chord of all four is told once and no button does anything, on the way down or up") {
+  Pad p; p.four(48, Keys::Up); p.four(48, Keys::Up | Keys::Down); p.four(48, Keys::Up | Keys::Down | Keys::Ok); p.four(1000, AllFour);
+  CHECK(p.chords == 1 && p.chord == AllFour && p.nothing() && p.k.any);
+  p.four(48, Keys::Up | Keys::Ok); p.four(48, Keys::Ok); p.four(200, 0); CHECK(p.chords == 1 && p.nothing() && !p.k.any);
+}
+TEST(chord_two, "when two buttons of three go down together, the chord names those two and neither steps nor goes back") {
+  Pad p; p.three(400, Keys::Up | Keys::Down); CHECK(p.chords == 1 && p.chord == (Keys::Up | Keys::Down) && p.nothing());
+  p.three(200, 0); Pad q; q.three(1000, Keys::Down | Keys::Ok); q.three(200, 0); CHECK(q.chord == (Keys::Down | Keys::Ok) && q.nothing());
+}
+TEST(chord_tapped, "when two buttons are tapped together for less than chordMs, their chord is told once") {
+  Pad p; p.four(32, Keys::Ok | Keys::Back); p.four(200, 0); CHECK(p.chords == 1 && p.chord == (Keys::Ok | Keys::Back) && p.nothing());
+}
+TEST(chord_after_release, "when every button has been let go after a chord, the next press acts as usual") {
+  Pad p; p.four(200, Keys::Up | Keys::Down); p.four(100, Keys::Down); p.four(16, 0); p.four(200, Keys::Down); CHECK(p.steps == 1 && p.chords == 1);
+  p.four(100, 0); p.four(200, Keys::Up | Keys::Down); CHECK(p.chords == 2);
+}
+TEST(chord_apart, "when a second button goes down later than chordMs after the first, both act and there is no chord") {
+  Pad p; p.four(160, Keys::Up); p.four(160, Keys::Up | Keys::Back); CHECK(p.steps == 1 && p.back == 1 && p.chords == 0);
+}
+TEST(chord_swap, "when one button is let go in the same frame as another goes down, the two act one after the other and there is no chord") {
+  Pad p; p.four(32, Keys::Up); p.four(200, Keys::Back); CHECK(p.steps == 1 && p.back == 1 && p.chords == 0);
+}
+TEST(chord_joins_held_ok, "when two buttons join an OK that was already acting, the chord names all three and letting go of them does not fire OK") {
+  for (bool keys4 : {true, false}) {
+    Pad p; auto run = [&](int ms, int d) { if (keys4) p.four(ms, d); else p.three(ms, d); };
+    run(160, Keys::Ok); CHECK(p.okDown == 1); run(160, Keys::Ok | Keys::Up | Keys::Down); run(200, 0);
+    CHECK(p.chords == 1 && p.chord == (Keys::Ok | Keys::Up | Keys::Down) && p.ok == 0 && p.steps == 0 && p.back == 0 && !p.k.okHeld);
+  }
+}
+TEST(chord_other_inputs, "when the encoder or the single button is read after a chord, no chord is left over") {
+  Keys k; k.chordMs = 80; for (int i = 0; i < 10; i++) k.buttons(true, true, false, 16);
+  k.buttons(false, false, false, 16); k.encoder(1, false, 16); CHECK(k.chord == 0 && k.step == 1);
+  k.chord = AllFour; k.single(false, 16); CHECK(k.chord == 0);
+}
+struct Chords : Screen {
+  int chords = 0, keyed = 0;
+  void input(Shell& s) override { chords += s.keys.chord != 0; keyed += s.keys.step || s.keys.ok || s.keys.back; }
+  void draw(Shell&) override {}
+};
+TEST(shell_chord_reaches, "when a chord is pressed, the screen sees it in one frame and no button with it") {
+  Chords c; Shell s(c); s.keys.chordMs = 80; four(s, 400, 1, 1, 1, 1); four(s, 200, 0, 0, 0, 0); CHECK(c.chords == 1 && c.keyed == 0);
+}
+TEST(shell_chord_wake, "when the press that wakes a guarded panel is a chord, the panel is lit and the screen does not see the chord") {
+  Chords c; Shell s(c); s.keys.chordMs = 80; s.dimMs = 100; s.guardMs = 1000; idle(s, 1500); CHECK(s.power() == Power::Guard);
+  four(s, 400, 1, 1, 1, 1); CHECK(s.power() == Power::Active && c.chords == 0 && s.keys.chord == 0); four(s, 400, 0, 0, 0, 0);
+  four(s, 400, 1, 1, 1, 1); CHECK(c.chords == 1);
+}
+TEST(shell_chord_keeps_alert, "when a chord is pressed on an alert, the alert stays up and the chord can still be read after the frame, and one button still closes it") {
+  for (bool any : {false, true}) {
+    Chords c; Shell s(c); s.keys.chordMs = 80; four(s, 400, 0, 0, 0, 0); s.alert("x", nullptr, Icon::Bell, any);
+    int seen = 0; for (int t = 0; t < 400; t += 16) { s.keys.buttons(true, true, false, false, 16); s.frame(16); seen += s.keys.chord != 0; }
+    four(s, 400, 0, 0, 0, 0); CHECK(seen == 1 && s.alerting() && c.chords == 0);
+    four(s, 200, 0, 0, 1, 0); four(s, 400, 0, 0, 0, 0); CHECK(!s.alerting() && c.keyed == 0);
+  }
+}
+TEST(shell_chord_alert_while_waiting, "when an alert that any key closes comes up while a press is still waiting for a chord, that press does not close it") {
+  Chords c; Shell s(c); s.keys.chordMs = 80; four(s, 400, 0, 0, 0, 0); four(s, 32, 1, 0, 0, 0); s.alert("x", nullptr, Icon::Bell, true);
+  four(s, 400, 1, 0, 0, 0); CHECK(s.alerting()); four(s, 400, 0, 0, 0, 0); four(s, 200, 1, 0, 0, 0); CHECK(!s.alerting());
+}
+TEST(shell_chord_pushes, "when a screen pushes another on a chord, the new screen gets nothing from the buttons still held") {
+  static Chords next; next = Chords();
+  struct Opens : Screen { void input(Shell& s) override { if (s.keys.chord) s.push(next); } void draw(Shell&) override {} } root;
+  Shell s(root); s.keys.chordMs = 80; four(s, 1000, 1, 1, 1, 1); four(s, 100, 0, 0, 1, 0); four(s, 400, 0, 0, 0, 0); CHECK(s.depth() == 1 && next.chords == 0 && next.keyed == 0);
+}
 }
 
 int main(int argc, char** argv) {

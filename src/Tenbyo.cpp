@@ -1220,15 +1220,40 @@ void Keys::steps(bool u, bool d, float dt) {
   value = -step;                           // Up increases a value
   pu_ = u; pd_ = d;
 }
+uint8_t Keys::together(uint8_t down, float dt) {
+  const uint8_t fresh = down & ~last_;
+  last_ = down;
+  chord = 0;
+  if (!chordMs) { waiting_ = 0; spent_ = false; return down; }
+  if (spent_) { spent_ = down != 0; return 0; }
+  const bool lifted = waiting_ & ~down;
+  if (!lifted) {
+    if (fresh) { waiting_ |= fresh; waited_ = 0; } else waited_ += dt;
+    if (!waiting_ || waited_ < chordMs) return down & ~waiting_;
+  }
+  const uint8_t press = waiting_, held = (down & ~fresh) | press;
+  const bool several = press & (press - 1);
+  if (several) {
+    chord = held; waiting_ = 0; spent_ = down != 0;
+    po_ = fired_ = false;
+    return 0;
+  }
+  waiting_ = fresh & ~press; waited_ = 0;
+  return held;
+}
 void Keys::buttons(bool u, bool d, bool o, float dt) {
+  const uint8_t now = together((u ? Up : 0) | (d ? Down : 0) | (o ? Ok : 0), dt);
+  u = now & Up; d = now & Down; o = now & Ok;
   ok = back = false; upOnly = false;
-  any = u || d || o;
+  any = now || chord || spent_;
   steps(u, d, dt);
   push(o, dt);
 }
 void Keys::buttons(bool u, bool d, bool o, bool b, float dt) {
+  const uint8_t now = together((u ? Up : 0) | (d ? Down : 0) | (o ? Ok : 0) | (b ? Back : 0), dt);
+  u = now & Up; d = now & Down; o = now & Ok; b = now & Back;
   upOnly = false;
-  any = u || d || o || b;
+  any = now || chord || spent_;
   steps(u, d, dt);
   ok = !o && po_;                          // on release, like the three-button mode
   back = b && !pb_;
@@ -1236,13 +1261,13 @@ void Keys::buttons(bool u, bool d, bool o, bool b, float dt) {
   okHeld = o; po_ = o; pb_ = b;
 }
 void Keys::encoder(int n, bool o, float dt) {
-  ok = back = false; upOnly = false;
+  ok = back = false; upOnly = false; chord = 0;
   step = value = (int8_t)(n > 100 ? 100 : n < -100 ? -100 : n);
   any = n || o;
   push(o, dt);
 }
 void Keys::single(bool b, float dt) {
-  step = value = 0; ok = back = false; upOnly = true;
+  step = value = 0; ok = back = false; upOnly = true; chord = 0;
   any = b;
   if (b) {
     to_ = po_ ? to_ + dt : 0;

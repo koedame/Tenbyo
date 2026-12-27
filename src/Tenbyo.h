@@ -107,6 +107,7 @@ float approach(float cur, float target, float dtMs, float tauMs = 45);
 // ---- Input -----------------------------------------------------------------
 // Call exactly one of buttons / encoder / single per frame, then read the fields.
 struct Keys {
+  enum : uint8_t { Up = 1, Down = 2, Ok = 4, Back = 8 };
   int8_t step = 0;       // list movement: + is next, - is previous
   int8_t value = 0;      // value change: + is increase
   bool ok = false, back = false;
@@ -114,6 +115,8 @@ struct Keys {
   bool okHeld = false;   // feed this to Hold
   bool any = false;      // something is pressed or turned
   bool upOnly = false;   // one button: a value can only go up, so an editor at its top should wrap
+  uint16_t chordMs = 0;
+  uint8_t chord = 0;
   // Up / Down / OK. Up and Down repeat while held. Holding OK for 500ms is back.
   void buttons(bool up, bool down, bool ok, float dtMs);
   // Up / Down / OK / Back on four keys. Holding OK does nothing extra.
@@ -122,8 +125,13 @@ struct Keys {
   void encoder(int detents, bool push, float dtMs);
   // One button: tap = next, double tap = back, hold 500ms = OK.
   void single(bool pressed, float dtMs);
-  void swallow() { step = value = 0; ok = back = okDown = okHeld = false; }
+  void swallow() { step = value = 0; ok = back = okDown = okHeld = false; chord = 0; }
  private:
+  friend class Shell;
+  uint8_t together(uint8_t down, float dt);
+  uint8_t last_ = 0, waiting_ = 0;
+  bool spent_ = false;
+  float waited_ = 0;
   void push(bool o, float dt);
   void steps(bool u, bool d, float dt);
   bool pb_ = false;

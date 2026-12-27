@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Buttons pressed together can be read apart from single presses: set `keys.chordMs`, and `keys.chord` names the buttons that went down together, for one frame, while none of them does what it does alone. It is 0 by default, and then buttons act as before, without waiting. It works with `buttons()`. With `Shell`, a chord does not close an alert.
 - `shell.toast` takes a third argument, `onTop`. With `true`, the toast is drawn over an alert, so the result of something that works on any screen is seen at once. Without it, a toast raised during an alert still waits until the alert is closed.
 - `extras/sheet.py` puts saved screens side by side in one picture, three to a row, each under its file name: `python3 extras/sheet.py shots sheet.png`. It takes the files of `savePNG` and `extras/remote.py` and needs no Python packages.
 - `InfoList` can head a group of rows: `Row("Sensors").heading()` shows its label alone, between two rules, so it is not taken for a row whose value is missing. It counts as a row, in arrays and in functions. Lists without headings draw as before.
