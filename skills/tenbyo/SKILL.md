@@ -80,7 +80,8 @@ to `header()` on your own screens.
 
 Look at the screens before writing to the board. Build the screen code on the PC, call `savePNG(shell.c, "home.png")`
 (or pass your `Canvas`) and open the file. "See your screens on a PC" in the README has a program that presses keys and
-saves each screen.
+saves each screen. To compare many at once, `python3 extras/sheet.py <folder> sheet.png` from the library folder puts them in one
+picture under their names (no packages needed).
 
 For screens that only exist on a running board, add `Remote` (`TenbyoRemote.h`, example `RemoteScreen`) and run
 `python3 extras/remote.py <port> home.png down ok next.png` from the library folder. It needs `pyserial`.

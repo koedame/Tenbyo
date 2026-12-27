@@ -288,6 +288,15 @@ g++ -std=c++17 -ITenbyo/src Tenbyo/src/*.cpp preview.cpp -o preview
 - The screen code must not call Arduino, ESP-IDF or Linux functions. Read pins and sensors in the sketch and hand the values to the screens.
 - With an [extra font](#japanese-and-other-scripts), give `mkfont.py` the header with your screens as well, then include `ExtraFont.h` and call `useExtraFont()` here too.
 
+To look at many screens at once, put them in one picture. `extras/sheet.py` needs only Python, no packages:
+
+```sh
+python3 Tenbyo/extras/sheet.py . sheet.png                   # every PNG file here, by name
+python3 Tenbyo/extras/sheet.py . sheet.png settings volume   # only these, in this order
+```
+
+The screens stand three to a row, each under its file name and at 256×128. It takes the files of `savePNG` and of [`remote.py`](#take-screenshots-of-a-running-board), at any scale, and stops at any other PNG file in the folder. Names are written in the font of the library without the extra font, so kana and kanji show as boxes.
+
 ## Take screenshots of a running board
 
 Some screens only exist on the board: a measured battery, the result of a scan, what you see after waking up. A PC can save those as PNG files too, and press the buttons to get to them.

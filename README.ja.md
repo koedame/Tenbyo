@@ -140,6 +140,15 @@ g++ -std=c++17 -ITenbyo/src Tenbyo/src/*.cpp preview.cpp -o preview
 - 画面のコードでは、Arduino、ESP-IDF、Linuxの関数を呼ばない。ピンやセンサーはスケッチで読み、値を画面に渡す
 - [追加のフォント](#日本語を使う)を使うときは、`mkfont.py` に画面のヘッダーも指定する。ここでも `ExtraFont.h` を読み込んで `useExtraFont()` を呼ぶ
 
+たくさんの画面をまとめて見るには、1枚の画像に並べる。`extras/sheet.py` はPythonだけで動き、追加のパッケージは要らない。
+
+```sh
+python3 Tenbyo/extras/sheet.py . sheet.png                   # ここにあるすべてのPNGファイルを、名前の順に
+python3 Tenbyo/extras/sheet.py . sheet.png settings volume   # この2つだけを、この順に
+```
+
+画面は3列に並び、それぞれ256×128で、上にファイル名が付く。`savePNG` と [`remote.py`](#実機の画面を画像にする) のファイルを、どの `scale` でも読める。フォルダーにそれ以外のPNGファイルがあると止まる。ファイル名は追加のフォントを使わずライブラリの内蔵フォントで書くので、かなと漢字は四角になる。
+
 ## 実機の画面を画像にする
 
 測った電池の残量、スキャンの結果、スリープから復帰したあとの表示など、基板の上にしか無い画面がある。そうした画面もPCからPNGファイルに保存でき、ボタンを押してたどることもできる。
