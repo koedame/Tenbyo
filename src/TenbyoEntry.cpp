@@ -43,7 +43,7 @@ void FieldEntry::draw(Canvas& c, float dt) {
       char t[8]; int n = f_[i].digits < 7 ? f_[i].digits : 7; t[n] = 0;
       for (int d = n - 1; d >= 0; d--) { t[d] = '0' + v % 10; v /= 10; }
       if (neg) t[0] = '-';
-      detail::say(c, t, x, y, *font);
+      c.report(t, x, y, *font);
       const auto heard = c.onText; c.onText = nullptr;
       for (int d = 0; d < n; d++) { char o[2] = {t[d], 0}; c.text(x + d * dw + (dw - textWidth(o, *font)) / 2, y, o, *font); }
       c.onText = heard;

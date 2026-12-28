@@ -68,6 +68,8 @@ class Canvas {
   // Set it to ask what is on the screen, in a test for example: it is called with each string as it is drawn,
   // where x is the left edge and y the top. clear() keeps it. The string is valid only during the call.
   void (*onText)(const char* s, int x, int y) = nullptr;
+  // For a component that draws one string in pieces: calls onText once, unless the clip hides the whole string.
+  void report(const char* s, int x, int y, const Font& f = font::body, int scale = 1) const;
   void clear();
   void clip(int x, int y, int w, int h);
   void unclip() { clip(0, 0, Width, Height); }
@@ -92,9 +94,6 @@ class Canvas {
   int x0_ = 0, y0_ = 0, x1_ = Width, y1_ = Height;
 };
 int textWidth(const char* s, const Font& f = font::body);
-namespace detail {   // for components that draw one string in pieces: reports it to c.onText unless the clip hides it
-void say(const Canvas& c, const char* s, int x, int y, const Font& f, int scale = 1);
-}
 // Writes v with `decimals` implied decimal places: format(235, 1, s) -> "23.5".
 // `out` needs 14 bytes. Returns the terminator, so units can be appended.
 char* format(int32_t v, uint8_t decimals, char* out);

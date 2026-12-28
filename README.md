@@ -375,7 +375,7 @@ bool editingVolume = shows("Volume") && !shows("Light");
 ```
 
 - A string comes whole: a time is not split into digits, and a scrolling label comes once. Wrapped text comes line by line, and what is drawn letter by letter, such as the character wheel and the weekdays of a calendar, comes letter by letter.
-- Only strings that are at least partly inside the panel and the clip are told, so the rows of a list that are off the screen are not. A string cut short is told whole. A string that a toast or a transition covers is told all the same.
+- Only strings that are at least partly inside the panel and the clip are told, so the rows of a list that are off the screen are not. A string cut short is told whole. A string that something drawn later covers, such as `softkeys`, a toast or a transition, is told all the same.
 - Icons and pictures are not told. The selected row is in `list.sel`, and `shell.asking()`, `shell.alerting()` and `shell.depth()` tell the rest.
 - `clear()` keeps the listener. Without one, the cost is one check for each string.
 

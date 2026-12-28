@@ -100,13 +100,12 @@ int textWidth(const char* s, const Font& f) {
   while (*s) { const Glyph* g = find(f, utf8(s), b); w += g ? g->adv : f.height / 2 + 1; }
   return w;
 }
-void detail::say(const Canvas& c, const char* s, int x, int y, const Font& f, int scale) {
-  if (!c.onText || !*s) return;
-  const Canvas::Clip k = c.getClip();
-  if (imax(x, k.x0) < imin(x + scale * textWidth(s, f), k.x1) && imax(y, k.y0) < imin(y + scale * f.height, k.y1)) c.onText(s, x, y);
+void Canvas::report(const char* s, int x, int y, const Font& f, int scale) const {
+  if (!onText || !*s) return;
+  if (imax(x, x0_) < imin(x + scale * textWidth(s, f), x1_) && imax(y, y0_) < imin(y + scale * f.height, y1_)) onText(s, x, y);
 }
 int Canvas::text(int x, int y, const char* s, const Font& f, Ink k) {
-  detail::say(*this, s, x, y, f);
+  report(s, x, y, f);
   while (*s) {
     const uint8_t* b;
     const Glyph* g = find(f, utf8(s), b);
@@ -121,7 +120,7 @@ int Canvas::text(int x, int y, const char* s, const Font& f, Ink k) {
   return x;
 }
 static void bigText(Canvas& c, int x, int y, const char* s) {
-  detail::say(c, s, x, y, font::body, 2);
+  c.report(s, x, y, font::body, 2);
   while (*s) {
     const uint8_t* b;
     const Glyph* g = find(font::body, utf8(s), b);
@@ -497,7 +496,7 @@ void marquee(Canvas& c, int x, int y, int w, const char* s, float ms, const Font
   c.clipInside(x, y, w, f.height + 1);
   if (tw - 1 <= w) c.text(x, y, s, f, k);
   else {
-    detail::say(c, s, x, y, f);
+    c.report(s, x, y, f);
     const auto heard = c.onText; c.onText = nullptr;
     const int span = tw + 18;                              // gap before the text comes round again
     int d = (int)(fmodF(ms, 1000 + span * 28) - 1000) / 28;   // rests 1s, then 1px every 28ms
@@ -1112,7 +1111,7 @@ void countdown(Canvas& c, int32_t sec, int32_t total, bool paused, int h, uint8_
     const int scale = x >= icon + 2 ? 2 : 1;
     c.icon((x - 8 * scale) / 2, y + f.height / 2 - 4 * scale, Icon::Pause, Ink::On, scale);
   }
-  detail::say(c, t, x, y, f);
+  c.report(t, x, y, f);
   const auto heard = c.onText; c.onText = nullptr;
   for (const char* p = t; *p; p++) {
     const char one[] = {*p, 0}; const int cell = cellWidth(*p, f);
