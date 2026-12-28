@@ -11,6 +11,7 @@
 - Fixed: with four buttons, letting go of OK after holding it to confirm a settings action closed the alert the action raised, or asked for the confirmation again. The same release no longer closes an alert or answers a question that a screen raised while OK was held.
 - If a sketch has `using namespace tenbyo;` and its own global named `PressClock` or `timePresses`, rename it or write `::` in front of it.
 - Website: the wiring step of Get started now says how to connect an SPI panel. It named only the I2C pins.
+- Website: the advice for a panel that stays dark now says it is for I2C panels and works with the SH1106 too. It showed an `SSD1306_I2C` line whatever panel was chosen.
 - Website and `list_components`: the code for the read-only list now calls it `info` and says that it is an `InfoList`. It called it `list`, which in a sketch is usually a `List` and does not take rows.
 
 ## 0.9.0

@@ -111,7 +111,7 @@
             "Choose your parts below, copy the sketch and set the pin numbers to match your wiring."],
   "panel": "Panel and connection", "input": "Input", "copy": "Copy the sketch",
   "panels": ["SSD1306, I2C (most 0.96-inch panels)", "SSD1306, SPI", "SH1106, I2C (most 1.3-inch panels)", "SH1106, SPI", "I already use U8g2", "I already use Adafruit_SSD1306"],
-  "dark": "If the panel stays dark, check the wiring, then try the other I2C address: <code>SSD1306_I2C oled(Wire, 0x3D);</code>"
+  "dark": "If the panel stays dark, check the wiring. For an SSD1306 or SH1106 on I2C, then try the other I2C address: in the sketch, change <code>oled;</code> to <code>oled(Wire, 0x3D);</code>"
  },
  "agents": {
    "title": "For AI coding agents",
