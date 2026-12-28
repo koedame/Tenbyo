@@ -13,6 +13,8 @@ jobs:
   host:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      TENBYO_REPORTS: test-reports
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -24,24 +26,31 @@ jobs:
           python3 extras/mkfont.py --check -o examples/Station/ExtraFont.h examples/Station/App.h
           python3 extras/mkfont.py --check -o extras/web/WebFont.h examples/HotPlate/App.h examples/Gallery/Demos.h examples/Station/App.h
       - name: Every file carries the same version
-        run: python3 extras/test/versions.py
+        run: |
+          python3 extras/test/versions.py
+          sh extras/test/report.sh extras/test/versions.py
       - name: Test the font and image tools and the site builder
         run: |
           python3 -m venv "$RUNNER_TEMP/tools"
           "$RUNNER_TEMP/tools/bin/pip" install -r extras/test/requirements.txt
-          "$RUNNER_TEMP/tools/bin/python" extras/test/tools_test.py
-          python3 extras/test/site_test.py
+          "$RUNNER_TEMP/tools/bin/python" -m unittest -v extras.test.tools_test
+          sh extras/test/report.sh extras/test/remote_board.cpp
+          python3 -m unittest -v extras.test.site_test
       - name: PlatformIO keeps the extra font up to date
         run: |
           python3 -m venv "$RUNNER_TEMP/pio"
           "$RUNNER_TEMP/pio/bin/pip" install platformio==6.2.0
           sh extras/test/pio-font.sh "$RUNNER_TEMP/pio/bin"
+          sh extras/test/report.sh extras/test/pio-font.sh
       - name: Build the website and compile the sketches it offers
         run: |
           python3 extras/web/site.py
+          sh extras/test/report.sh extras/web/site.py
           mkdir -p "$RUNNER_TEMP/sketches"
           node extras/web/test.mjs "$RUNNER_TEMP/sketches"
+          sh extras/test/report.sh extras/web/test.mjs
           sh extras/test/compile-sketches.sh "$RUNNER_TEMP/sketches"
+          sh extras/test/report.sh extras/test/compile-sketches.sh
       - name: Check that every script of the website parses as a module
         run: |
           for f in extras/web/*.js extras/web/*.mjs extras/web/worker/*.js extras/web/worker/*.mjs; do
@@ -49,6 +58,11 @@ jobs:
           done
       - name: Test the MCP server, the offered code and the colours of the code
         run: node --test extras/web/worker/test.mjs extras/web/sketch.test.mjs extras/web/highlight.test.mjs extras/web/page.test.mjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: test-reports-host
+          path: test-reports
   raspberry-pi:
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 15
@@ -76,6 +90,8 @@ jobs:
             target: esp32s3
             digest: sha256:2b4f966c37eaedc19542b0637a5f850b2eff9478d8e858192aa0073d92c2dc91
     container: espressif/idf:${{ matrix.idf }}@${{ matrix.digest }}
+    env:
+      TENBYO_REPORTS: test-reports
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -98,6 +114,12 @@ jobs:
         run: |
           . "$IDF_PATH/export.sh"
           sh extras/test/idf-font.sh ${{ matrix.target }}
+          sh extras/test/report.sh extras/test/idf-font.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: test-reports-idf-${{ matrix.target }}
+          path: test-reports
   lint:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -155,3 +177,15 @@ jobs:
           sketch-paths: |
             - examples
             - site-sketches
+  test-reports:
+    needs: [host, esp-idf]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/upload-artifact/merge@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-reports
+          pattern: test-reports-*
+          separate-directories: true
+          delete-merged: true
