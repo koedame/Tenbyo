@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- A test can ask what is on the screen: set `c.onText`, and it is called with each string as it is drawn, with its place. A time and each field of a time editor come whole, a scrolling label comes once, and strings outside the panel or the clip are left out. Pixels are drawn as before.
+
 ## 0.10.0
 - Fixed: a device left alone for about 3 days (at 16 ms a frame, sooner with shorter frames) stopped moving its burn-in guard, so the same pixels stayed lit. The blinking of alerts, the scrolling of long labels, the cursor of text entry and `shell.ms` stopped the same way, and with frames of 1 ms an off time of 6 hours was never reached. Elapsed times are now counted in whole milliseconds.
 - `shell.ms` is now written by every `frame()`, so setting it no longer restarts it: use an `Elapsed` of your own for that. After about 49 days it goes back by about 9 hours.

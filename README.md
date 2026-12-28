@@ -353,6 +353,32 @@ python3 Tenbyo/extras/sheet.py . sheet.png settings volume   # only these, in th
 
 The screens stand three to a row, each under its file name and at 256×128. It takes the files of `savePNG` and of [`remote.py`](#take-screenshots-of-a-running-board), at any scale, and stops at any other PNG file in the folder. Names are written in the font of the library without the extra font, so kana and kanji show as boxes.
 
+### Ask what is on the screen
+
+A test can tell which screen is up without comparing pixels. `Canvas::onText` is called with each string as it is drawn (titles, rows, values, the words of `busy` and `empty`), with its left edge `x` and its top `y`. Add this to `preview.cpp`, above `main`:
+
+```cpp
+#include <string>
+
+std::string seen;
+void hear(const char* text, int, int) { seen += text; seen += '\n'; }
+bool shows(const char* s) { return ("\n" + seen).find("\n" + std::string(s) + "\n") != std::string::npos; }
+```
+
+Then, in `main`, after the presses:
+
+```cpp
+shell.c.onText = hear;
+seen.clear();            // keep one frame
+shell.frame(16);
+bool editingVolume = shows("Volume") && !shows("Light");
+```
+
+- A string comes whole: a time is not split into digits, and a scrolling label comes once. Wrapped text comes line by line, and what is drawn letter by letter, such as the character wheel and the weekdays of a calendar, comes letter by letter.
+- Only strings that are at least partly inside the panel and the clip are told, so the rows of a list that are off the screen are not. A string cut short is told whole. A string that a toast or a transition covers is told all the same.
+- Icons and pictures are not told. The selected row is in `list.sel`, and `shell.asking()`, `shell.alerting()` and `shell.depth()` tell the rest.
+- `clear()` keeps the listener. Without one, the cost is one check for each string.
+
 ## Take screenshots of a running board
 
 Some screens only exist on the board: a measured battery, the result of a scan, what you see after waking up. A PC can save those as PNG files too, and press the buttons to get to them.

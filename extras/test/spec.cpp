@@ -1992,6 +1992,81 @@ TEST(hot_plate_after_a_week, "when the hot plate example is left for a week, its
   fastForward(frame, Week);
   const int n = picturesChangedInAMinute(app.c, frame, 16); CHECK(n >= 149 && n <= 151);
 }
+std::string heard;
+void hear(const char* s, int, int) { heard += s; heard += '|'; }
+void listen(Canvas& c) { heard.clear(); c.onText = hear; }
+bool told(const char* s) { return ("|" + heard).find("|" + std::string(s) + "|") != std::string::npos; }
+int times(const char* s) { int n = 0; const std::string all = "|" + heard, one = "|" + std::string(s) + "|"; for (size_t at = 0; (at = all.find(one, at)) != std::string::npos; at += one.size() - 1) n++; return n; }
+
+TEST(told_states, "when a screen is waiting, found nothing, failed or shows a list, the strings told say which") {
+  struct Search : Screen {
+    int state = 0; List list;
+    void draw(Shell& s) override {
+      static const Item found[] = {{"Kitchen"}, {"Porch"}};
+      header(s.c, "Search");
+      if (state == 0) busy(s.c, "Searching", s.ms);
+      else if (state == 1) list.draw(s.c, found, 2, s.dt);
+      else empty(s.c, Icon::Info, state == 2 ? "No devices" : "Search failed");
+    }
+  } search;
+  Shell s(search); listen(s.c);
+  const char* said[] = {"Searching", "Kitchen", "No devices", "Search failed"};
+  for (int state = 0; state < 4; state++) {
+    search.state = state; idle(s, 500); heard.clear(); s.frame(16);
+    for (int i = 0; i < 4; i++) CHECK(told(said[i]) == (i == state));
+    CHECK(told("Search"));
+  }
+}
+TEST(told_where, "when a string is told, x is its left edge and y its top, also when it is centred or right-aligned") {
+  static int at[2];
+  Canvas c; c.onText = [](const char*, int x, int y) { at[0] = x; at[1] = y; };
+  c.text(3, 20, "ab"); CHECK(at[0] == 3 && at[1] == 20);
+  c.textC(64, 30, "ab"); CHECK(at[0] == 64 - textWidth("ab") / 2 && at[1] == 30);
+  c.textR(127, 40, "ab"); CHECK(at[0] == 128 - textWidth("ab") && at[1] == 40);
+}
+TEST(told_clip, "when a string is wholly outside the clip or the panel, or is empty, it is not told, and one that shows in part is told whole") {
+  Canvas c; listen(c);
+  c.text(128, 0, "right"); c.text(0, 64, "below"); c.textR(-1, 0, "left"); c.text(0, 0, "");
+  c.clip(0, 16, 128, 48); c.text(0, 0, "above"); c.clip(10, 10, 0, 0); c.text(0, 5, "nowhere"); c.unclip();
+  CHECK(heard.empty());
+  c.clip(0, 0, 5, 64); c.text(0, 0, "partly"); CHECK(heard == "partly|");
+}
+TEST(told_list_rows, "when a list is longer than the screen, only the rows on screen are told") {
+  Item it[8] = {{"r0"}, {"r1"}, {"r2"}, {"r3"}, {"r4"}, {"r5"}, {"r6"}, {"r7"}};
+  Canvas c; listen(c); List l; l.draw(c, it, 8, 16);
+  CHECK(told("r0") && told("r3") && !told("r4") && !told("r7"));
+}
+TEST(told_marquee, "when a long label scrolls, it is told once a frame although it is drawn twice, and the listener stays") {
+  const char* s = "a label that does not fit";
+  for (float ms : {0.f, 3000.f}) {
+    Canvas c; listen(c); marquee(c, 0, 0, 30, s, ms);
+    CHECK(times(s) == 1 && c.onText == hear);
+  }
+}
+TEST(told_countdown, "when a time is counted down, it is told as one string and not digit by digit") {
+  Canvas c; listen(c); countdown(c, 75); CHECK(heard == "01:15|" && c.onText == hear);
+  listen(c); countdown(c, 75, 0, false, BodyH, 1); CHECK(heard == "00:07.5|");
+}
+TEST(told_big, "when a code or a tile is drawn at twice the size, it is told") {
+  Canvas c; listen(c); code(c, "4821", "Pair"); CHECK(told("Pair") && times("4821") == 1);
+  const Reading r[] = {{Icon::Temp, "Room", 235, "C", 1}};
+  listen(c); tiles(c, r, 1); CHECK(told("Room") && times("23.5") == 1 && told("C"));
+}
+TEST(told_fields, "when a time or an address is edited, each field is told as one number, and a hidden field is not told") {
+  Field t[] = {{7, 0, 23, 2}, {30, 0, 59, 2}};
+  Canvas c; listen(c); FieldEntry e; e.begin(t, 2, ":"); e.draw(c, 16);
+  CHECK(told("07") && told(":") && told("30") && !told("0") && c.onText == hear);
+  listen(c); e.begin(t, 2, ":", true); e.draw(c, 16); CHECK(told("07") && !told("30"));
+}
+TEST(told_nothing_changes, "when a listener is set, the pixels are the same as without one, and clear keeps it") {
+  Canvas a, b; listen(b);
+  Field t[] = {{7, 0, 23, 2}}; const Reading r[] = {{Icon::Temp, "Room", 235, "C", 1}};
+  for (Canvas* c : {&a, &b}) {
+    FieldEntry e; e.begin(t, 1, ""); e.draw(*c, 16);
+    c->clear(); countdown(*c, 75); marquee(*c, 0, 0, 30, "a label that does not fit", 3000); tiles(*c, r, 1);
+  }
+  CHECK(memcmp(a.buf, b.buf, sizeof a.buf) == 0 && !heard.empty()); b.clear(); CHECK(b.onText == hear);
+}
 }
 
 int main(int argc, char** argv) {
