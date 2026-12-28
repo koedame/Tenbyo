@@ -17,9 +17,9 @@ class App {
 
   void frame(float dt) {
     if (keys.any || keys.step) {
-      if (idle_ > IDLE && protect_) swallow_ = true;      // the press that wakes the screen does nothing else
-      idle_ = 0;
-    } else idle_ += dt;
+      if (idle_.ms > IDLE && protect_) swallow_ = true;      // the press that wakes the screen does nothing else
+      idle_.reset();
+    } else idle_.add(dt);
     if (swallow_) {
       if (keys.any || keys.step) quiet_ = 0;
       else if ((quiet_ += dt) > 300) swallow_ = false;
@@ -30,7 +30,7 @@ class App {
     handle(dt);
     if (s_ != was) wipe_.begin(c, rank(s_) < rank(was));
     c.clear();
-    if (idle_ > IDLE && protect_) { drift(c, idle_, (int)temp_, "℃"); return; }
+    if (idle_.ms > IDLE && protect_) { drift(c, idle_.pingPong(), (int)temp_, "℃"); return; }
     draw(dt);
     toast_.draw(c, dt);
     wipe_.apply(c, dt);
@@ -43,11 +43,12 @@ class App {
     return input == BUTTONS ? T("Up: back", "▲▼で戻る") : input == ENCODER ? T("Turn: back", "回して戻る") : T("Tap: back", "短押しで戻る");
   }
   enum Screen { HOME, CURVE, MENU, TARGET, CONFIRM, SETTINGS, INFO };
-  static constexpr float IDLE = 20000;       // ms until the burn-in guard starts
+  static constexpr uint32_t IDLE = 20000;    // ms until the burn-in guard starts
   static int rank(int s) { return s <= CURVE ? s : s == MENU ? 2 : 3; }
 
   int s_ = HOME, target_ = 240, edit_ = 240;
-  float editV_ = 240, temp_ = 27, sec_ = 0, idle_ = 0, acc_ = 0, quiet_ = 0;
+  float editV_ = 240, temp_ = 27, sec_ = 0, acc_ = 0, quiet_ = 0;
+  Elapsed idle_;
   bool heating_ = false, swallow_ = false, buzzer_ = true, protect_ = true, lock_ = false;
   uint8_t hist_[43];
   List menu_, set_; Hold hold_; Toast toast_; Wipe wipe_;

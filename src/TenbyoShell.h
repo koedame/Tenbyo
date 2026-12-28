@@ -47,7 +47,7 @@ class Shell {
   void level(Icon i, int v, int lo, int hi, const char* unit = nullptr, uint8_t decimals = 0);
   void dismiss() { alertTitle_ = nullptr; }
   bool alerting() const { return alertTitle_ != nullptr; }
-  void wake() { idle_ = 0; }
+  void wake() { idle_.reset(); }
   Power power() const;
   void frame(float dtMs);
   // Sends the frame and applies contrast and panel power. For the panels in TenbyoI2C.h / TenbyoSPI.h.
@@ -67,7 +67,8 @@ class Shell {
   static constexpr int Max = 8;
   static constexpr int Settle = 300;       // ms with nothing touched that tells one press from the next
   Screen* stack_[Max]; int8_t depth_ = 0; bool started_ = false, swallow_ = false, dropOk_ = false, anyKey_ = false, onTop_ = false;
-  float idle_ = 0, quiet_ = 0, alertMs_ = 0, untouched_ = Settle; int sent_ = -2;
+  Elapsed up_, idle_, alertMs_;
+  float quiet_ = 0, untouched_ = Settle; int sent_ = -2;
   Wipe wipe_; Toast toast_;
   const char *alertTitle_ = nullptr, *alertLine_ = nullptr; Icon alertIcon_ = Icon::Warn;
   void answer();

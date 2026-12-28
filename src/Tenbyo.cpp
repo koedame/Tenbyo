@@ -218,6 +218,19 @@ static float fmodF(float a, float b) {
   const float r = a - b * (int32_t)n;
   return r > 0 && r < b ? r : 0;
 }
+void Elapsed::add(float dt) {
+  if (!(dt > 0)) return;
+  underOneMs += dt;
+  const uint32_t whole = underOneMs < 4e9f ? (uint32_t)underOneMs : 4000000000u;
+  underOneMs = underOneMs < 4e9f ? underOneMs - whole : 0;
+  const uint32_t before = ms;
+  ms += whole;
+  if (ms < before) ms = (0u - PingPongPeriod) | (ms % PingPongPeriod);
+}
+float Elapsed::pingPong() const {
+  const uint32_t phase = ms % PingPongPeriod;
+  return (float)(ms < PingPongPeriod ? ms : phase < PingPongPeriod / 2 ? PingPongPeriod - phase : phase);
+}
 float approach(float cur, float target, float dt, float tau) {
   float k = dt / (tau + dt);
   cur += (target - cur) * k;
@@ -286,7 +299,8 @@ void List::draw(Canvas& c, Item (*at)(int, const void*), const void* ctx, int n,
   if (first_) { top_ = want; pos_ = sel; first_ = false; }
   top_ = approach(top_, want, dt); pos_ = approach(pos_, sel, dt);
 
-  still_ = sel == was_ ? still_ + dt : 0; was_ = sel;
+  if (sel == was_) still_.add(dt); else still_.reset();
+  was_ = sel;
   const bool marker = T.select == Theme::Select::Marker;
   const Canvas::Clip was = c.getClip();
   for (int i = 0; i < n; i++) {
@@ -305,7 +319,7 @@ void List::draw(Canvas& c, Item (*at)(int, const void*), const void* ctx, int n,
       if (it.value) r = c.textR(end, y + 1, it.value) - 2;
     }
     c.setClip(was); c.clipInside(0, HeadH, r, BodyH);   // the value wins over a long label
-    if (i == sel) marquee(c, x, y + 1, r - x - 1, it.label, still_);
+    if (i == sel) marquee(c, x, y + 1, r - x - 1, it.label, still_.wrapped());
     else c.text(x, y + 1, it.label);
   }
   c.setClip(was); c.clipInside(0, HeadH, Width, BodyH);

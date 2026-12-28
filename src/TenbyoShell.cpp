@@ -25,12 +25,12 @@ void Shell::home() {
 }
 void Shell::toast(const char* t, Icon i, bool onTop) { toast_.show(t, i); onTop_ = onTop; if (cue) cue(Cue::Toast); }
 void Shell::alert(const char* t, const char* l, Icon i, bool anyKey) {
-  alertTitle_ = t; alertLine_ = l; alertIcon_ = i; alertMs_ = 0; idle_ = 0; anyKey_ = anyKey;
+  alertTitle_ = t; alertLine_ = l; alertIcon_ = i; alertMs_.reset(); idle_.reset(); anyKey_ = anyKey;
   if (keys.waiting_) untouched_ = 0;
   if (cue) cue(Cue::Alert);
 }
 void Shell::ask(const char* title, const char* text, const char* no, const char* yes, void (*run)(Shell&)) {
-  askTitle_ = title; askText_ = text; answers_[0] = no; answers_[1] = yes; askRun_ = run; answer_ = 0; idle_ = 0;
+  askTitle_ = title; askText_ = text; answers_[0] = no; answers_[1] = yes; askRun_ = run; answer_ = 0; idle_.reset();
 }
 void Shell::answer() {
   if (keys.step) answer_ = (answer_ + keys.step) & 1;
@@ -41,19 +41,19 @@ void Shell::answer() {
 void Shell::level(Icon i, int v, int lo, int hi, const char* unit, uint8_t dec) { toast_.level(i, v, lo, hi, unit, dec); onTop_ = false; }
 Power Shell::power() const {
   if (alertTitle_) return Power::Active;
-  if (offMs && idle_ >= offMs) return Power::Off;
-  if (guardMs && idle_ >= guardMs) return Power::Guard;
-  if (dimMs && idle_ >= dimMs) return Power::Dim;
+  if (offMs && idle_.ms >= offMs) return Power::Off;
+  if (guardMs && idle_.ms >= guardMs) return Power::Guard;
+  if (dimMs && idle_.ms >= dimMs) return Power::Dim;
   return Power::Active;
 }
 void Shell::frame(float d) {
-  dt = d; ms += d;
+  dt = d; up_.add(d); ms = (float)up_.ms;
   if (!started_) { started_ = true; stack_[0]->enter(*this); }
   const bool touched = keys.any || keys.step || keys.ok || keys.back;
   if (touched) {
     if (power() >= Power::Guard) { swallow_ = true; quiet_ = 0; }   // the waking press does nothing else
-    idle_ = 0;
-  } else idle_ += d;
+    idle_.reset();
+  } else idle_.add(d);
   const bool fresh = touched && untouched_ >= Settle;   // not a button still down, nor the late tap of a single button
   untouched_ = touched ? 0 : untouched_ + d;
   if (dropOk_) { keys.ok = false; dropOk_ = keys.okHeld; }
@@ -64,7 +64,7 @@ void Shell::frame(float d) {
   if (cue) { if (keys.step) cue(Cue::Move); if (keys.ok) cue(Cue::Ok); if (keys.back) cue(Cue::Back); }
   const Power p = power();
   if (alertTitle_) {
-    alertMs_ += d;
+    alertMs_.add(d);
     if (anyKey_ ? fresh && !keys.chord : keys.ok || keys.back) {
       alertTitle_ = nullptr;
       if (anyKey_) { swallow_ = true; quiet_ = 0; keys.swallow(); }   // OK and a single button report after the press
@@ -83,12 +83,12 @@ void Shell::frame(float d) {
   }
   c.clear(); c.unclip();
   if (alertTitle_) {
-    alarm(c, alertIcon_, alertTitle_, alertLine_, alertMs_);
+    alarm(c, alertIcon_, alertTitle_, alertLine_, alertMs_.wrapped());
     if (onTop_) toast_.draw(c, d);
     return;
   }
   if (p == Power::Off) return;
-  if (p == Power::Guard) { stack_[0]->guard(*this, idle_); return; }
+  if (p == Power::Guard) { stack_[0]->guard(*this, idle_.pingPong()); return; }
   if (askText_) { header(c, askTitle_, status); dialog(c, askText_, answers_, 2, answer_); } else top().draw(*this);
   c.unclip();
   toast_.draw(c, d);
