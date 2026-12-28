@@ -5,6 +5,7 @@
 #include <TenbyoQR.h>
 #include <TenbyoRemote.h>
 #include <TenbyoShell.h>
+#include "../../examples/HotPlate/App.h"
 #include <initializer_list>
 #include <math.h>
 #include <string>
@@ -1907,6 +1908,89 @@ TEST(shell_chord_pushes, "when a screen pushes another on a chord, the new scree
   static Chords next; next = Chords();
   struct Opens : Screen { void input(Shell& s) override { if (s.keys.chord) s.push(next); } void draw(Shell&) override {} } root;
   Shell s(root); s.keys.chordMs = 80; four(s, 1000, 1, 1, 1, 1); four(s, 100, 0, 0, 1, 0); four(s, 400, 0, 0, 0, 0); CHECK(s.depth() == 1 && next.chords == 0 && next.keyed == 0);
+}
+
+template <class F> void fastForward(F frame, double ms, double step = 4096) { for (; ms > step; ms -= step) frame((float)step); frame((float)ms); }
+void leave(Shell& s, double ms, double step = 4096) { fastForward([&](float dt) { s.frame(dt); }, ms, step); }
+template <class F> int picturesChangedInAMinute(const Canvas& c, F frame, int dt) {
+  uint8_t was[sizeof c.buf]; int n = 0; frame((float)dt); memcpy(was, c.buf, sizeof was);
+  for (int t = 0; t < 60000; t += dt) { frame((float)dt); n += memcmp(was, c.buf, sizeof was) != 0; memcpy(was, c.buf, sizeof was); }
+  return n;
+}
+int picturesChangedInAMinute(Shell& s, int dt) { return picturesChangedInAMinute(s.c, [&](float d) { s.frame(d); }, dt); }
+const double Day = 86400000.0, Week = 7 * Day;
+const char* const LongLabel = "a label that is much too long to fit on one row of the panel";
+
+TEST(guard_after_a_week, "when nothing is touched for a week, the burn-in guard still moves a pixel every 0.4 seconds, with frames of 1, 16 or 20 ms") {
+  for (int dt : {1, 16, 20}) {
+    Blank b; Shell s(b); leave(s, Week); CHECK(s.power() == Power::Guard);
+    const int n = picturesChangedInAMinute(s, dt); CHECK(n >= 149 && n <= 151);
+  }
+}
+TEST(guard_time_no_jump, "when the idle time given to the burn-in guard turns back, after 9 hours and again after 14, the picture does not jump") {
+  Blank b; Shell s(b);
+  double at = 0;
+  for (double turn : {33554432.0, 50331648.0}) {
+    leave(s, turn - 4000 - at); at = turn + 4000;
+    int px = -1, py = -1, steps = 0;
+    for (int t = 0; t < 8000; t += 16) {
+      s.frame(16);
+      int x0 = Width, y0 = Height;
+      for (int y = 0; y < Height; y++) for (int x = 0; x < Width; x++) if (s.c.get(x, y)) { if (x < x0) x0 = x; if (y < y0) y0 = y; }
+      if (px >= 0) { CHECK(abs(x0 - px) <= 1 && abs(y0 - py) <= 1); steps += x0 != px || y0 != py; }
+      px = x0; py = y0;
+    }
+    CHECK(steps >= 17);
+  }
+}
+TEST(off_after_six_hours, "when frames are 1 ms apart and the off time is 6 hours, the panel switches off after 6 hours, not before") {
+  Blank b; Shell s(b); s.offMs = 6 * 3600000u;
+  leave(s, s.offMs - 60000.0);
+  for (int i = 0; i < 59999; i++) s.frame(1);
+  CHECK(s.power() == Power::Guard);
+  s.frame(1); CHECK(s.power() == Power::Off);
+}
+TEST(off_stays_off, "when a panel that switched off is left for 60 days, longer than the count of milliseconds holds, it stays off") {
+  Blank b; Shell s(b); s.offMs = 6 * 3600000u;
+  for (int i = 0; i < 60; i++) { leave(s, Day, 1e6); CHECK(s.power() == Power::Off); }
+}
+TEST(guard_after_60_days, "when nothing is touched for 60 days, the burn-in guard still moves") {
+  Blank b; Shell s(b); leave(s, 60 * Day, 1e6); const int n = picturesChangedInAMinute(s, 16); CHECK(n >= 149 && n <= 151);
+}
+TEST(fraction_of_a_ms, "when frames are a quarter of a millisecond apart, the quarters add up and the panel switches off at the set time") {
+  Blank b; Shell s(b); s.offMs = 1000;
+  for (int i = 0; i < 3999; i++) s.frame(0.25f);
+  CHECK(s.power() != Power::Off);
+  s.frame(0.25f); CHECK(s.power() == Power::Off);
+}
+TEST(uptime_after_a_week, "when a sketch has run for a week, the time since start still counts the frames") {
+  Blank b; Shell s(b); leave(s, Week);
+  const float from = s.ms; for (int i = 0; i < 60000; i++) s.frame(1);
+  CHECK(fabsf(s.ms - from - 60000) <= 128);
+}
+TEST(alarm_after_a_week, "when an alert is left for a week, it still blinks and its stripes still move") {
+  for (int dt : {1, 16}) {
+    Blank b; Shell s(b); s.alert("Overheat"); const int fresh = picturesChangedInAMinute(s, dt); leave(s, Week);
+    const int n = picturesChangedInAMinute(s, dt); CHECK(fresh >= 1000 && abs(n - fresh) <= 10);
+  }
+}
+TEST(long_label_after_a_week, "when a long label stays selected for a week, it still scrolls") {
+  Canvas c; List l; const Item it[] = {{LongLabel}};
+  auto frame = [&](float dt) { c.clear(); l.draw(c, it, 1, dt); };
+  frame(16); const int fresh = picturesChangedInAMinute(c, frame, 16); CHECK(fresh > 1000);
+  fastForward(frame, Week);
+  CHECK(picturesChangedInAMinute(c, frame, 16) > fresh - 100);
+}
+TEST(cursor_after_a_week, "when text entry is left open for a week, the cursor still blinks") {
+  Canvas c; TextEntry e; char text[8] = ""; e.begin(text, sizeof text);
+  auto frame = [&](float dt) { c.clear(); e.draw(c, dt); };
+  fastForward(frame, Week);
+  const int n = picturesChangedInAMinute(c, frame, 16); CHECK(n >= 132 && n <= 134);
+}
+TEST(hot_plate_after_a_week, "when the hot plate example is left for a week, its burn-in guard still moves") {
+  App app; auto frame = [&](float dt) { app.frame(dt); };
+  fastForward(frame, Week);
+  const int n = picturesChangedInAMinute(app.c, frame, 16); CHECK(n >= 149 && n <= 151);
 }
 }
 

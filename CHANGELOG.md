@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+- Fixed: a device left alone for about 3 days (at 16 ms a frame, sooner with shorter frames) stopped moving its burn-in guard, so the same pixels stayed lit. The blinking of alerts, the scrolling of long labels, the cursor of text entry and `shell.ms` stopped the same way, and with frames of 1 ms an off time of 6 hours was never reached. Elapsed times are now counted in whole milliseconds.
+- `shell.ms` is now written by every `frame()`, so setting it no longer restarts it: use an `Elapsed` of your own for that. After about 49 days it goes back by about 9 hours.
+- The time given to `Screen::guard` is still the idle time, but after 9 hours it goes back and forth between 4.7 and 9 hours, so that the picture moves on without a jump.
+- `Elapsed` counts a time added up frame by frame without stopping, for screens of your own. The `HotPlate` example uses it; if you copied its `idle_`, do the same.
+- If a sketch has `using namespace tenbyo;` and its own global named `Elapsed`, rename it or write `::` in front of it.
 - Buttons pressed together can be read apart from single presses: set `keys.chordMs`, and `keys.chord` names the buttons that went down together, for one frame, while none of them does what it does alone. It is 0 by default, and then buttons act as before, without waiting. It works with `buttons()`. With `Shell`, a chord does not close an alert.
 - `shell.toast` takes a third argument, `onTop`. With `true`, the toast is drawn over an alert, so the result of something that works on any screen is seen at once. Without it, a toast raised during an alert still waits until the alert is closed.
 - `extras/sheet.py` puts saved screens side by side in one picture, three to a row, each under its file name: `python3 extras/sheet.py shots sheet.png`. It takes the files of `savePNG` and `extras/remote.py` and needs no Python packages.

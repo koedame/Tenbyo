@@ -216,7 +216,8 @@ Decimals are implied: `235` with `decimals = 1` shows `23.5`. No `float` formatt
 - **Alerts and toasts** from anywhere: `shell.alert("Overheat")`, `shell.toast("Saved")`, `shell.level(Icon::Speaker, volume, 0, 10)`. A toast raised during an alert waits until the alert is closed. For one that must be seen at once, such as the result of something that works on any screen, use `shell.toast("Saved", Icon::Check, true)`. OK or Back closes an alert. For one that any button closes, like a finished timer, use `shell.alert("Timer", "Time is up", Icon::Bell, true)`.
 - **Questions** over any screen: `shell.ask("Wi-Fi", "Turn it off?", "Cancel", "Turn off", wifiOff)`. It starts on the first answer, and Back means the first answer too. For something that cannot be undone, use the hold to confirm instead.
 - **Status in every header**: set `shell.status.battery = 80;` and settings pages and questions show it at the right of their header. It is hidden until set. On your own screens pass it on: `header(s.c, "Home", s.status)`. Alerts use the whole screen and have no header.
-- **Idle**: dims, then shows the burn-in guard, then switches the panel off. Set `dimMs`, `guardMs`, `offMs`.
+- **Idle**: dims, then shows the burn-in guard, then switches the panel off. Set `dimMs`, `guardMs`, `offMs`. The time given to `guard` is the idle time; after 9 hours it goes back and forth between 4.7 and 9 hours, so that what moves with it keeps moving smoothly.
+- **Time of your own**: a `float` that you add `dt` to stops growing after about 3 days. `Elapsed` keeps counting: `t.add(dt)`, `t.ms`, and `t.pingPong()` or `t.wrapped(period)` for things that move.
 - **Sound or vibration**: set `shell.cue` to a function.
 - **Settings pages** come from a table. Each type opens its own editor:
 

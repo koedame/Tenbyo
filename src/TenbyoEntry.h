@@ -31,7 +31,8 @@ class TextEntry {
   void draw(Canvas& c, float dtMs);
  private:
   const Set* sets_; int count_; char* b_ = nullptr; int size_ = 0; int set_ = 0, at_ = 3; bool secret_ = false;
-  float pos_ = 3, blink_ = 0;
+  float pos_ = 3;
+  Elapsed blink_;
  public:
   TextEntry();
 };

@@ -70,7 +70,7 @@ static int count(const char* s) { int n = 0; while (*s) { s += u8len(s); n++; } 
 static const char* at(const char* s, int i) { while (i-- > 0 && *s) s += u8len(s); return s; }
 
 TextEntry::TextEntry() : sets_(kSets), count_(4) {}
-void TextEntry::begin(char* b, int size, bool secret) { b_ = b; size_ = size; secret_ = secret; set_ = 0; at_ = FIRST; pos_ = FIRST; blink_ = 0; }
+void TextEntry::begin(char* b, int size, bool secret) { b_ = b; size_ = size; secret_ = secret; set_ = 0; at_ = FIRST; pos_ = FIRST; blink_.reset(); }
 Entry TextEntry::update(const Keys& k) {
   if (!b_) return Entry::Cancelled;
   const int n = FIRST + count(sets_[set_].chars);
@@ -85,7 +85,7 @@ Entry TextEntry::update(const Keys& k) {
     const char* p = at(sets_[set_].chars, at_ - FIRST); int m = u8len(p);
     if (len + m < size_) { memcpy(b_ + len, p, m); b_[len + m] = 0; }
   }
-  blink_ = 0;
+  blink_.reset();
   return Entry::Editing;
 }
 static void space(Canvas& c, int x, int y, Ink k) { c.rect(x - 3, y + 8, 7, 1, k); c.rect(x - 3, y + 6, 1, 2, k); c.rect(x + 3, y + 6, 1, 2, k); }
@@ -101,8 +101,8 @@ void TextEntry::draw(Canvas& c, float dt) {
   if (secret_) { int n = count(b_); for (int i = 0; i + 1 < n; i++) c.rect(x + i * 6 + 1, y + 3, 4, 4); if (n) c.text(x + (n - 1) * 6, y, at(b_, n - 1)); }
   else c.text(x, y, b_);
   c.setClip(was);
-  blink_ += dt;
-  if ((int)(blink_ / 450) % 2 == 0) c.rect(x + w + 1, y - 1, 1, 12);
+  blink_.add(dt);
+  if (blink_.wrapped(900) < 450) c.rect(x + w + 1, y - 1, 1, 12);
   for (int i = 0; i < Width; i += 2) c.px(i, 32);
   if ((int)strlen(b_) + 1 >= size_) c.dither(122, HeadH + 3, 6, 10);   // full
   // the wheel

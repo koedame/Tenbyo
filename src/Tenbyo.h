@@ -163,6 +163,16 @@ class PressClock {
   bool down_ = false, armed_ = false, was_ = false;
 };
 
+struct Elapsed {
+  static constexpr uint32_t PingPongPeriod = 1u << 25;
+  uint32_t ms = 0;
+  float underOneMs = 0;
+  void add(float dtMs);
+  void reset() { ms = 0; underOneMs = 0; }
+  float wrapped(uint32_t periodMs = 14400000) const { return (float)(ms % periodMs); }
+  float pingPong() const;
+};
+
 // ---- Components ------------------------------------------------------------
 void header(Canvas& c, const char* title, const char* status = nullptr, Icon icon = Icon::None);
 struct Status {            // everything is optional; drawn right to left: busy, battery, signal, text
@@ -198,7 +208,8 @@ class List {
   void draw(Canvas& c, const Item* items, int count, float dtMs);
   void draw(Canvas& c, Item (*at)(int, const void*), const void* ctx, int count, float dtMs);   // a long list: asks only for the rows on screen
  private:
-  float pos_ = 0, top_ = 0, still_ = 0;   // a long selected label scrolls once it has rested
+  float pos_ = 0, top_ = 0;   // a long selected label scrolls once it has rested
+  Elapsed still_;
   int was_ = 0;
   bool first_ = true;
 };
