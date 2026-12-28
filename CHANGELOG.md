@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.10.0
 - Fixed: a device left alone for about 3 days (at 16 ms a frame, sooner with shorter frames) stopped moving its burn-in guard, so the same pixels stayed lit. The blinking of alerts, the scrolling of long labels, the cursor of text entry and `shell.ms` stopped the same way, and with frames of 1 ms an off time of 6 hours was never reached. Elapsed times are now counted in whole milliseconds.
 - `shell.ms` is now written by every `frame()`, so setting it no longer restarts it: use an `Elapsed` of your own for that. After about 49 days it goes back by about 9 hours.
 - The time given to `Screen::guard` is still the idle time, but after 9 hours it goes back and forth between 4.7 and 9 hours, so that the picture moves on without a jump.
