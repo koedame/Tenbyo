@@ -107,7 +107,7 @@
   "lead": "These steps use the Arduino IDE, for ESP32, Raspberry Pi Pico and Arduino boards. For ESP-IDF or a Raspberry Pi with Linux, follow <a href=\"https://github.com/koedame/Tenbyo#esp-idf-and-raspberry-pi\">the guide in the README</a>.",
   "steps": ["Download the <a href=\"https://github.com/koedame/Tenbyo/archive/refs/heads/main.zip\">ZIP of the library</a>.",
             "In the Arduino IDE, choose <b>Sketch → Include Library → Add .ZIP Library...</b> and select it.",
-            "Connect the panel to the board's I2C pins (SDA, SCL), 3.3 V and GND. Connect each button between a pin and GND. No resistors are needed.",
+            "Connect the panel to 3.3 V and GND. Connect an I2C panel to the board's I2C pins (SDA, SCL). Connect an SPI panel to the board's SPI pins (SCK, MOSI), and its CS, DC and RST to the pins in the sketch. Connect each button between a pin and GND. No resistors are needed.",
             "Choose your parts below, copy the sketch and set the pin numbers to match your wiring."],
   "panel": "Panel and connection", "input": "Input", "copy": "Copy the sketch",
   "panels": ["SSD1306, I2C (most 0.96-inch panels)", "SSD1306, SPI", "SH1106, I2C (most 1.3-inch panels)", "SH1106, SPI", "I already use U8g2", "I already use Adafruit_SSD1306"],
