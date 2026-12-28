@@ -10,6 +10,7 @@
 - `PressClock` holds the time a press began, noted by a pin-change interrupt, and reports a press that was over before the frame looked. On the Arduino core `timePresses(pin, clock)` in `TenbyoInput.h` attaches the interrupt; elsewhere call `edge()` from your own. See the `Stopwatch` example.
 - Fixed: with four buttons, letting go of OK after holding it to confirm a settings action closed the alert the action raised, or asked for the confirmation again. The same release no longer closes an alert or answers a question that a screen raised while OK was held.
 - If a sketch has `using namespace tenbyo;` and its own global named `PressClock` or `timePresses`, rename it or write `::` in front of it.
+- Website: the wiring step of Get started now says how to connect an SPI panel. It named only the I2C pins.
 - Website and `list_components`: the code for the read-only list now calls it `info` and says that it is an `InfoList`. It called it `list`, which in a sketch is usually a `List` and does not take rows.
 
 ## 0.9.0

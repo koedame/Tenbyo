@@ -107,7 +107,7 @@
   "lead": "ESP32、Raspberry Pi Pico、Arduinoの各ボードを、Arduino IDEで使う手順。ESP-IDFと、LinuxのRaspberry Piでの手順は<a href=\"https://github.com/koedame/Tenbyo/blob/main/README.ja.md#esp-idfとraspberry-pi\">README</a>にある。",
   "steps": ["<a href=\"https://github.com/koedame/Tenbyo/archive/refs/heads/main.zip\">ライブラリのZIP</a>をダウンロードする。",
             "Arduino IDEの<b>スケッチ → ライブラリをインクルード → .ZIP形式のライブラリをインストール...</b>で選ぶ。",
-            "パネルを基板のI2Cピン(SDA、SCL)、3.3V、GNDにつなぐ。ボタンはピンとGNDの間につなぐ。抵抗は要らない。",
+            "パネルを3.3VとGNDにつなぐ。I2Cのパネルは基板のI2Cピン(SDA、SCL)につなぐ。SPIのパネルは基板のSPIピン(SCK、MOSI)につなぎ、CS、DC、RSTはスケッチのピンにつなぐ。ボタンはピンとGNDの間につなぐ。抵抗は要らない。",
             "下で構成を選んでスケッチをコピーし、ピン番号を配線に合わせる。"],
   "panel": "パネルと接続", "input": "入力", "copy": "スケッチをコピー",
   "panels": ["SSD1306 / I2C(0.96インチの標準)", "SSD1306 / SPI", "SH1106 / I2C(1.3インチの標準)", "SH1106 / SPI", "U8g2を使っている", "Adafruit_SSD1306を使っている"],

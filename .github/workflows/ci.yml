@@ -47,8 +47,8 @@ jobs:
           for f in extras/web/*.js extras/web/*.mjs extras/web/worker/*.js extras/web/worker/*.mjs; do
             node --check "$f"
           done
-      - name: Test the MCP server and the colours of the code
-        run: node --test extras/web/worker/test.mjs extras/web/highlight.test.mjs extras/web/page.test.mjs
+      - name: Test the MCP server, the offered code and the colours of the code
+        run: node --test extras/web/worker/test.mjs extras/web/sketch.test.mjs extras/web/highlight.test.mjs extras/web/page.test.mjs
   raspberry-pi:
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 15
@@ -57,6 +57,10 @@ jobs:
         with:
           persist-credentials: false
       - run: g++ -std=c++17 -O2 -Wall -Wextra -Werror -Isrc src/*.cpp extras/raspberry-pi/main.cpp -o hello
+      - name: Build it for an SH1106 panel too, as the SH1106 starter of the MCP server is this program with the panel changed
+        run: |
+          sed 's/SSD1306_I2C/SH1106_I2C/' extras/raspberry-pi/main.cpp > "$RUNNER_TEMP/sh1106.cpp"
+          g++ -std=c++17 -O2 -Wall -Wextra -Werror -Isrc src/*.cpp "$RUNNER_TEMP/sh1106.cpp" -o hello-sh1106
   esp-idf:
     name: esp-idf (${{ matrix.idf }}, ${{ matrix.target }})
     runs-on: ubuntu-latest
@@ -81,6 +85,13 @@ jobs:
         run: |
           . "$IDF_PATH/export.sh"
           idf.py set-target ${{ matrix.target }}
+          idf.py build
+      - name: Build it for an SH1106 panel too, as the SH1106 starter of the MCP server is this program with the panel changed
+        shell: bash
+        working-directory: extras/esp-idf
+        run: |
+          . "$IDF_PATH/export.sh"
+          sed -i 's/SSD1306_I2C/SH1106_I2C/' main/main.cpp
           idf.py build
       - name: The build keeps the extra font up to date
         shell: bash
@@ -131,6 +142,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Write the website's sketch for every panel with every input (a theme changes only its name, see sketch.test.mjs)
+        run: node extras/web/boards.mjs site-sketches
       - uses: arduino/compile-sketches@3f3921bad94c706a153e6d7294445b49d7f76a63 # v1.1.4
         with:
           fqbn: ${{ matrix.fqbn }}
@@ -141,3 +154,4 @@ jobs:
             - name: Adafruit SSD1306
           sketch-paths: |
             - examples
+            - site-sketches
