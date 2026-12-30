@@ -65,6 +65,11 @@ const Theme& currentTheme();
 class Canvas {
  public:
   uint8_t buf[Width * Height / 8] = {};   // SSD1306 page format
+  // Set it to ask what is on the screen, in a test for example: it is called with each string as it is drawn,
+  // where x is the left edge and y the top. clear() keeps it. The string is valid only during the call.
+  void (*onText)(const char* s, int x, int y) = nullptr;
+  // For a component that draws one string in pieces: calls onText once, unless the clip hides the whole string.
+  void report(const char* s, int x, int y, const Font& f = font::body, int scale = 1) const;
   void clear();
   void clip(int x, int y, int w, int h);
   void unclip() { clip(0, 0, Width, Height); }

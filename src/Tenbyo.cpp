@@ -100,7 +100,12 @@ int textWidth(const char* s, const Font& f) {
   while (*s) { const Glyph* g = find(f, utf8(s), b); w += g ? g->adv : f.height / 2 + 1; }
   return w;
 }
+void Canvas::report(const char* s, int x, int y, const Font& f, int scale) const {
+  if (!onText || !*s) return;
+  if (imax(x, x0_) < imin(x + scale * textWidth(s, f), x1_) && imax(y, y0_) < imin(y + scale * f.height, y1_)) onText(s, x, y);
+}
 int Canvas::text(int x, int y, const char* s, const Font& f, Ink k) {
+  report(s, x, y, f);
   while (*s) {
     const uint8_t* b;
     const Glyph* g = find(f, utf8(s), b);
@@ -115,6 +120,7 @@ int Canvas::text(int x, int y, const char* s, const Font& f, Ink k) {
   return x;
 }
 static void bigText(Canvas& c, int x, int y, const char* s) {
+  c.report(s, x, y, font::body, 2);
   while (*s) {
     const uint8_t* b;
     const Glyph* g = find(font::body, utf8(s), b);
@@ -490,11 +496,14 @@ void marquee(Canvas& c, int x, int y, int w, const char* s, float ms, const Font
   c.clipInside(x, y, w, f.height + 1);
   if (tw - 1 <= w) c.text(x, y, s, f, k);
   else {
+    c.report(s, x, y, f);
+    const auto heard = c.onText; c.onText = nullptr;
     const int span = tw + 18;                              // gap before the text comes round again
     int d = (int)(fmodF(ms, 1000 + span * 28) - 1000) / 28;   // rests 1s, then 1px every 28ms
     if (d < 0) d = 0;
     c.text(x - d, y, s, f, k);
     c.text(x - d + span, y, s, f, k);
+    c.onText = heard;
   }
   c.setClip(was);
 }
@@ -1102,11 +1111,14 @@ void countdown(Canvas& c, int32_t sec, int32_t total, bool paused, int h, uint8_
     const int scale = x >= icon + 2 ? 2 : 1;
     c.icon((x - 8 * scale) / 2, y + f.height / 2 - 4 * scale, Icon::Pause, Ink::On, scale);
   }
+  c.report(t, x, y, f);
+  const auto heard = c.onText; c.onText = nullptr;
   for (const char* p = t; *p; p++) {
     const char one[] = {*p, 0}; const int cell = cellWidth(*p, f);
     c.text(x + (cell - textWidth(one, f)) / 2, y, one, f);
     x += cell;
   }
+  c.onText = heard;
   if (bar) {
     const int top = HeadH + h - imin(2, room / 4) - barH;
     c.clipInside(0, top, Width, barH);

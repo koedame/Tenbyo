@@ -193,6 +193,32 @@ python3 Tenbyo/extras/sheet.py . sheet.png settings volume   # この2つだけ�
 
 画面は3列に並び、それぞれ256×128で、上にファイル名が付く。`savePNG` と [`remote.py`](#実機の画面を画像にする) のファイルを、どの `scale` でも読める。フォルダーにそれ以外のPNGファイルがあると止まる。ファイル名は追加のフォントを使わずライブラリの内蔵フォントで書くので、かなと漢字は四角になる。
 
+### 画面に出ているものを調べる
+
+画素を比べなくても、どの画面が出ているかをテストから確かめられる。`Canvas::onText` は、文字列を描くたびに、その文字列(見出し、行、値、`busy` や `empty` の文言)と、左端の `x`、上端の `y` を受け取って呼ばれる。`preview.cpp` の `main` より前に、次を足す。
+
+```cpp
+#include <string>
+
+std::string seen;
+void hear(const char* text, int, int) { seen += text; seen += '\n'; }
+bool shows(const char* s) { return ("\n" + seen).find("\n" + std::string(s) + "\n") != std::string::npos; }
+```
+
+`main` では、キーを押したあとに次を書く。
+
+```cpp
+shell.c.onText = hear;
+seen.clear();            // 1フレーム分だけを残す
+shell.frame(16);
+bool editingVolume = shows("Volume") && !shows("Light");
+```
+
+- 文字列はまとめて渡る。時刻は数字ごとに分かれず、流れる長いラベルは1回だけ渡る。折り返した文章は行ごと、文字入力の文字の輪やカレンダーの曜日のように1文字ずつ描くものは1文字ずつ渡る
+- 渡るのは、画面と切り抜き(clip)の中に一部でも入る文字列だけで、画面の外にある一覧の行は渡らない。途中で切れた文字列は全体が渡る。`softkeys`、通知、画面の切り替えのように、あとから描いたもので隠れた文字列も渡る
+- アイコンと絵は渡らない。選んでいる行は `list.sel`、ほかの状態は `shell.asking()`、`shell.alerting()`、`shell.depth()` で分かる
+- `clear()` しても受け取り先は残る。設定しないときの負担は、文字列ごとに1回の判定だけ
+
 ## 実機の画面を画像にする
 
 測った電池の残量、スキャンの結果、スリープから復帰したあとの表示など、基板の上にしか無い画面がある。そうした画面もPCからPNGファイルに保存でき、ボタンを押してたどることもできる。

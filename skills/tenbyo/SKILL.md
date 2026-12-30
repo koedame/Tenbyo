@@ -84,6 +84,9 @@ Look at the screens before writing to the board. Build the screen code on the PC
 saves each screen. To compare many at once, `python3 extras/sheet.py <folder> sheet.png` from the library folder puts them in one
 picture under their names (no packages needed).
 
+To test which screen is up, set `shell.c.onText` (or `onText` of your `Canvas`): it is called with each string as it is
+drawn. Do not compare pixels for this. See "Ask what is on the screen" in the README.
+
 For screens that only exist on a running board, add `Remote` (`TenbyoRemote.h`, example `RemoteScreen`) and run
 `python3 extras/remote.py <port> home.png down ok next.png` from the library folder. It needs `pyserial`.
 
