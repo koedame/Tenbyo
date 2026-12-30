@@ -2058,6 +2058,11 @@ TEST(told_fields, "when a time or an address is edited, each field is told as on
   CHECK(told("07") && told(":") && told("30") && !told("0") && c.onText == hear);
   listen(c); e.begin(t, 2, ":", true); e.draw(c, 16); CHECK(told("07") && !told("30"));
 }
+TEST(told_no_digits, "when a field of no digits holds a negative value, nothing is told for it") {
+  Field t[] = {{-1, -5, 5, 0}};
+  Canvas c; listen(c); FieldEntry e; e.begin(t, 1, ""); e.draw(c, 16);
+  CHECK(heard.empty());
+}
 TEST(told_nothing_changes, "when a listener is set, the pixels are the same as without one, and clear keeps it") {
   Canvas a, b; listen(b);
   Field t[] = {{7, 0, 23, 2}}; const Reading r[] = {{Icon::Temp, "Room", 235, "C", 1}};
