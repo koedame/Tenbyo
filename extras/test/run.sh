@@ -6,6 +6,7 @@ I="-Iextras/test/mock -Isrc"
 $CXX -std=c++17 -Wall -Wextra -O1 -g -fsanitize=address,undefined -fno-sanitize-recover $I src/*.cpp extras/test/test.cpp -o "$B"
 "$B" "$@"
 if [ $# -eq 0 ]; then
+  sh extras/test/report.sh extras/test/test.cpp extras/test/golden.txt
   $CXX -std=c++17 -Wall -Wextra -Werror -O1 -g -fsanitize=address,undefined -fno-sanitize-recover $I src/*.cpp extras/test/spec.cpp -o "$B-spec"
   "$B-spec"
   for s in HelloMenu Gallery HotPlate Station RotaryEncoder OneButton Stopwatch SpiPanel RemoteScreen WithU8g2 WithAdafruit; do   # sketches must at least compile
@@ -25,7 +26,9 @@ if [ $# -eq 0 ]; then
     $CXX $W -Iextras/test/mock -g -U_FORTIFY_SOURCE -fsanitize=address,undefined -fno-sanitize-recover \
       -Wl,--wrap=open,--wrap=close,--wrap=ioctl,--wrap=write $CORE extras/test/linux.cpp -o "$B-linux"
     "$B-linux"
+    sh extras/test/report.sh extras/test/linux.cpp
     $CXX $W src/*.cpp extras/raspberry-pi/main.cpp -o "$B-pi"
     echo "build ok: raspberry-pi"
   fi
+  sh extras/test/report.sh extras/test/run.sh
 fi
