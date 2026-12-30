@@ -2074,12 +2074,34 @@ TEST(told_nothing_changes, "when a listener is set, the pixels are the same as w
 }
 }
 
+std::string attr(const char* s) {
+  std::string out;
+  for (; *s; s++) {
+    if (*s == '&') out += "&amp;"; else if (*s == '<') out += "&lt;"; else if (*s == '"') out += "&quot;"; else out += *s;
+  }
+  return out;
+}
+
+bool report(const std::string& results) {
+  const char* dir = getenv("TENBYO_REPORTS");
+  if (!dir || !*dir) return true;
+  const std::string path = std::string(dir) + "/spec.xml";
+  FILE* f = fopen(path.c_str(), "w");
+  if (!f) { perror(path.c_str()); return false; }
+  fprintf(f, "<testsuite>\n%s</testsuite>\n", results.c_str());
+  return fclose(f) == 0;
+}
+
 int main(int argc, char** argv) {
   int ran = 0;
+  std::string results;
   for (int i = 0; i < count; i++) {
     if (argc > 1 && !strstr(cases[i].name, argv[1])) continue;
+    const int before = failures;
     current = cases[i].name; cases[i].run(); ran++;
+    results += "<testcase name=\"" + attr(current) + "\" file=\"extras/test/spec.cpp\">";
+    results += failures == before ? "</testcase>\n" : "<failure/></testcase>\n";
   }
   if (failures) printf("%d checks failed in %d cases\n", failures, ran); else printf("all %d behaviour cases passed\n", ran);
-  return failures != 0;
+  return !report(results) || failures != 0;
 }
