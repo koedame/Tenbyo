@@ -4,7 +4,7 @@
   "type": "module",
   "description": "Deploys the website. Only the deploy tool is here.",
   "scripts": { "deploy": "python3 site.py && wrangler deploy" },
-  "devDependencies": { "wrangler": "4.172.1" },
+  "devDependencies": { "wrangler": "4.177.0" },
   "//overrides": "GHSA-w7p6-25gg-jppr: the miniflare that wrangler brings pins ws 8.23.1. Remove this once it asks for ws 8.23.2 or later.",
   "overrides": { "miniflare": { "ws": "^8.23.2" } }
 }
