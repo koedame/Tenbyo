@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
   pull_request:
+  # The logs and the test reports of a run are kept for seven days only, so main is also run twice a week.
+  schedule:
+    - cron: "23 3 * * 1,4"
   workflow_dispatch:
 
 permissions:
