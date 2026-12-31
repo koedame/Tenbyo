@@ -8,6 +8,10 @@ when you redistribute it.
 
 Everything else, including the numerals and icons, is covered by `LICENSE` (MIT).
 
+`extras/web/kit.js`, the compiled code behind the screens on the website, also contains code from musl, Zig, wasi-libc,
+Rust compiler-builtins, Binaryen and LLVM libc++. Their notices and licenses are in
+`extras/web/static/THIRD-PARTY.txt`.
+
 # Trademarks
 
 Arduino is a trademark of Arduino S.r.l. Raspberry Pi is a trademark of Raspberry Pi Ltd. ESP32 is a trademark of

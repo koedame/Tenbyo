@@ -133,10 +133,10 @@
  },
  "facts": {"title": "前提", "items": [
   ["RAM 約2〜4KB", "部品だけなら約2KB、画面遷移まで使うと約3.3KBと各画面の分。Arduino Uno R3(2KB)では動かない。"],
-  ["フラッシュ 最大 約32KB", "全機能と欧文フォントの合計。Cortex-M0+向けにコンパイルした値で、使わない機能は通常リンク時に除かれる。"],
+  ["フラッシュ 最大 約50KB", "全機能と欧文フォント、それに伴う浮動小数点演算などの合計。Cortex-M0+向けにコンパイルした値で、使わない機能は通常リンク時に除かれる。"],
   ["ESP32、Raspberry Pi、Arduino", "ESP32(Arduino環境とESP-IDF)、LinuxのRaspberry Pi、Raspberry Pi Pico、ESP8266、Arduino MKR Zero、Arduino Uno R4 WiFi向けにビルドを確認。SPI接続のパネルはArduino環境のみ。"],
   ["欧文を内蔵、日本語は追加", "スケッチで使った文字だけを抜き出す生成ツールが付く。"]]},
- "footer": {"license": "コードは<a href=\"https://github.com/koedame/Tenbyo/blob/main/LICENSE\">MITライセンス</a>。8px・10pxの字形はFusion Pixel Font(TakWolf、<a href=\"/OFL.txt\">SIL OFL 1.1</a>)を変換したもの。製品例の計測値と通信はすべて模擬。ArduinoはArduino S.r.l.、Raspberry PiはRaspberry Pi Ltd、ESP32はEspressif Systems (Shanghai) Co., Ltd.の商標。QR CodeはDENSO WAVE INCORPORATEDの登録商標。Tenbyoはこれらの会社と提携しておらず、承認も受けていない。",
+ "footer": {"license": "コードは<a href=\"https://github.com/koedame/Tenbyo/blob/main/LICENSE\">MITライセンス</a>。8px・10pxの字形はFusion Pixel Font(TakWolf、<a href=\"/OFL.txt\">SIL OFL 1.1</a>)を変換したもの。このページの画面を動かすコードには<a href=\"/THIRD-PARTY.txt\">第三者のコード</a>も含まれる。製品例の計測値と通信はすべて模擬。ArduinoはArduino S.r.l.、Raspberry PiはRaspberry Pi Ltd、ESP32はEspressif Systems (Shanghai) Co., Ltd.の商標。QR CodeはDENSO WAVE INCORPORATEDの登録商標。Tenbyoはこれらの会社と提携しておらず、承認も受けていない。",
   "name": "名前は「点描」から。", "by": "制作 <a href=\"https://koeda.me/\">koedame</a>"},
  "copied": "コピーした", "selected": "選択した。Ctrl+Cでコピー"
 }

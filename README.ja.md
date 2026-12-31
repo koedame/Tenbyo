@@ -321,7 +321,7 @@ python3 extras/mkfont.py --check -o MySketch/ExtraFont.h MySketch/MySketch.ino
 ## 必要な資源
 
 - RAM: 部品だけなら約2KB。画面遷移の仕組み(`Shell`)を使うと約3.3KBと各画面の分。Arduino Uno R3(2KB)では動かない
-- フラッシュ: 全機能と欧文フォントで最大約32KB(Cortex-M0+での実測)。使わない機能は通常リンク時に除かれる
+- フラッシュ: 全機能と欧文フォント、それに伴う浮動小数点演算などで最大約50KB(Cortex-M0+での実測)。使わない機能は通常リンク時に除かれる
 
 対象外: 128×64以外のパネル、カラーと階調、タッチ操作。
 

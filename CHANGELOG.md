@@ -2,6 +2,8 @@
 
 ## Unreleased
 - A test can ask what is on the screen: set `c.onText`, and it is called with each string as it is drawn, with its place. A time and each field of a time editor come whole, a scrolling label comes once, and strings outside the panel or the clip are left out. Pixels are drawn as before.
+- READMEs and website: with every feature and the Latin fonts, the library takes up to about 50 KB of flash on a Cortex-M0+, not the 32 KB they said.
+- Website: the third-party code that the compiler puts into `kit.js` is listed with its licenses in `THIRD-PARTY.txt`, linked from the footer.
 
 ## 0.10.0
 - Fixed: a device left alone for about 3 days (at 16 ms a frame, sooner with shorter frames) stopped moving its burn-in guard, so the same pixels stayed lit. The blinking of alerts, the scrolling of long labels, the cursor of text entry and `shell.ms` stopped the same way, and with frames of 1 ms an off time of 6 hours was never reached. Elapsed times are now counted in whole milliseconds.

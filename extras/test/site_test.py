@@ -28,6 +28,14 @@ class Site(unittest.TestCase):
         r = self.build(); self.assertEqual(r.returncode, 0, r.stderr); self.assertNotIn("Extend Expires", r.stdout)
         self.assertTrue((self.copy / "extras/web/dist/index.html").exists() and (self.copy / "extras/web/dist/ja/index.html").exists())
 
+    def test_when_the_site_is_built_the_notices_kit_js_names_are_in_the_site_and_linked_from_both_pages(self):
+        r = self.build(); self.assertEqual(r.returncode, 0, r.stderr); dist = self.copy / "extras/web/dist"
+        head = "\n".join((dist / "kit.js").read_text("utf-8").split("\n", 3)[:3])
+        for name in ("THIRD-PARTY.txt", "OFL.txt"):
+            with self.subTest(name):
+                self.assertIn(name, head); self.assertTrue((dist / name).is_file())
+                for page in ("index.html", "ja/index.html"): self.assertIn(f'href="/{name}"', (dist / page).read_text("utf-8"))
+
     def test_when_the_japanese_text_lacks_an_entry_of_the_english_text_the_build_stops_and_builds_nothing(self):
         def drop(t): d = json.loads(t); del d["lead"]; return json.dumps(d, ensure_ascii=False)
         self.edit("extras/web/text/ja.json", drop)

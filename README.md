@@ -484,7 +484,7 @@ python3 extras/mkfont.py --check -o MySketch/ExtraFont.h MySketch/MySketch.ino
 
 - RAM: about 2 KB for the canvas and the panel driver. `Shell` brings it to about 3.3 KB, plus your screens. An Arduino Uno R3 (2 KB) cannot run it.
 - Boards: CI compiles the examples with the Arduino core for ESP32, ESP8266 (NodeMCU), Raspberry Pi Pico (two cores), Arduino MKR Zero and Arduino Uno R4 WiFi, with ESP-IDF for ESP32 (5.3) and ESP32-S3 (6.1), and for 64-bit Arm Linux.
-- Flash: up to about 32 KB for everything, including the Latin fonts (measured for Cortex-M0+). The linker normally drops what you do not call.
+- Flash: up to about 50 KB for everything, including the Latin fonts and the floating-point routines they pull in (measured for Cortex-M0+). The linker normally drops what you do not call.
 - Speed: a full redraw takes about 26 ms at 400 kHz I2C (calculated).
 
 Not covered: panels other than 128×64, colour or grey, touch.
