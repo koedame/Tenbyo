@@ -133,10 +133,10 @@
  },
  "facts": {"title": "Requirements", "items": [
   ["2 to 4 KB of RAM", "About 2 KB for the components, or about 3.3 KB plus your screens with transitions. An Arduino Uno R3 (2 KB) cannot run it."],
-  ["Up to about 32 KB of flash", "Every feature and the Latin fonts, compiled for Cortex-M0+. The linker normally drops what you do not use."],
+  ["Up to about 50 KB of flash", "Every feature, the Latin fonts and the floating-point routines they pull in, compiled for Cortex-M0+. The linker normally drops what you do not use."],
   ["ESP32, Raspberry Pi and Arduino", "Compiled for ESP32 (Arduino core and ESP-IDF), Raspberry Pi with Linux, Raspberry Pi Pico, ESP8266, Arduino MKR Zero and Arduino Uno R4 WiFi. SPI panels need the Arduino core."],
   ["Japanese and other scripts are added", "The Latin fonts are built in. A font tool adds just the characters your sketch uses."]]},
- "footer": {"license": "The code is under the <a href=\"https://github.com/koedame/Tenbyo/blob/main/LICENSE\">MIT license</a>. The 8px and 10px glyphs are converted from Fusion Pixel Font (TakWolf) under the <a href=\"/OFL.txt\">SIL OFL 1.1</a>. Readings and network activity in the samples are simulated. Arduino is a trademark of Arduino S.r.l., Raspberry Pi of Raspberry Pi Ltd and ESP32 of Espressif Systems (Shanghai) Co., Ltd.; QR Code is a registered trademark of DENSO WAVE INCORPORATED. Tenbyo is not affiliated with or endorsed by them.",
+ "footer": {"license": "The code is under the <a href=\"https://github.com/koedame/Tenbyo/blob/main/LICENSE\">MIT license</a>. The 8px and 10px glyphs are converted from Fusion Pixel Font (TakWolf) under the <a href=\"/OFL.txt\">SIL OFL 1.1</a>. The code that runs the screens on this page also contains <a href=\"/THIRD-PARTY.txt\">third-party code</a>. Readings and network activity in the samples are simulated. Arduino is a trademark of Arduino S.r.l., Raspberry Pi of Raspberry Pi Ltd and ESP32 of Espressif Systems (Shanghai) Co., Ltd.; QR Code is a registered trademark of DENSO WAVE INCORPORATED. Tenbyo is not affiliated with or endorsed by them.",
   "name": "The name comes from 点描 (“ten-byo”), Japanese for pointillism: pictures made of dots.", "by": "Made by <a href=\"https://koeda.me/\">koedame</a>"},
  "copied": "Copied", "selected": "Selected. Press Ctrl+C to copy"
 }
