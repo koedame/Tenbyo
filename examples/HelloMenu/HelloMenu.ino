@@ -5,7 +5,7 @@ using namespace tenbyo;
 
 const int PIN_UP = 25, PIN_DOWN = 26, PIN_OK = 27;   // change to match your board
 
-SSD1306_I2C oled;      // I2C address 0x3C. For 0x3D: SSD1306_I2C oled(Wire, 0x3D);
+SSD1306_I2C oled;      // I2C address 0x3C. For 0x3D, write oled(Wire, 0x3D);
 Canvas c;
 Keys keys;
 List list;

@@ -47,7 +47,7 @@ These steps use the Arduino IDE. You need a board with more than 2 KB of RAM (se
 2. In the Arduino IDE, choose **Sketch → Include Library → Add .ZIP Library...** and select it.
 3. Connect the panel to the board's I2C pins (SDA, SCL), 3.3 V and GND. Connect three buttons between a pin and GND; no resistors are needed.
 4. Open **File → Examples → Tenbyo → HelloMenu** and set `PIN_UP`, `PIN_DOWN` and `PIN_OK` to the button pins.
-5. For an SH1106 panel, change `SSD1306_I2C` to `SH1106_I2C`. If the panel stays dark, check the wiring, then try the other address: `SSD1306_I2C oled(Wire, 0x3D);`.
+5. For an SH1106 panel, change `SSD1306_I2C` to `SH1106_I2C`. If the panel stays dark, check the wiring, then try the other address: change `oled;` to `oled(Wire, 0x3D);`.
 
 The smallest sketch, without buttons:
 
