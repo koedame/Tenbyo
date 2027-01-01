@@ -47,7 +47,7 @@
   ["Show", [
    [0, "Header", "Title and status in one row. Its look follows the theme.", "header(c, \"Wiring\", \"3/8\", Icon::Bolt)"],
    [13, "Status and rows", "Battery, charging and signal strength. Below, labels joined to their values by dots.", "header(c, \"Status\", Status(\"12:34\", 80, 3));\nrow(c, 0, \"Uptime\", \"3d 4h\")"],
-   [49, "Read-only list", "Names and values that do not fit on one screen. One row moves at a time, and a rail at the right says where you are. It is an InfoList, not a List.", "info.move(k.step, 7);\nheader(c, \"About\");\ninfo.draw(c, rows, 7, dt);"],
+   [49, "Read-only list", "Names and values that do not fit on one screen. One row moves at a time, and a rail at the right says where you are. It is an InfoList, not a List. With info.wrap = true, a value too long to fit beside its name goes on the lines below it, and one line moves at a time. Row(\"Sensors\").heading() heads a group of rows.", "info.move(k.step, 7);\nheader(c, \"About\");\ninfo.draw(c, rows, 7, dt);"],
    [4, "Readout and trend", "A large number with a sparkline. The dotted line is the reference value.", "readout(c, 1, 18, ppm, \"ppm\");\nspark(c, 1, 49, 125, 14, hist, 32, 170)"],
    [30, "Tiles", "Two or three readings at once. A clock marks an old one, a tile that stands out one that is out of range, and -- one that could not be measured.", "Reading r[] = {{Icon::Temp, \"Temp\", 236, \"℃\", 1}, …};\ntiles(c, r, 2);"],
    [22, "Gauges", "Top: a value against its target range. Bottom: how far it is from the centre.", "gauge(c, 1, 27, 126, v, .35, .65);\nbalance(c, 1, 54, 126, pan)"],
@@ -59,7 +59,7 @@
   ["Chart", [
    [31, "Trend", "Takes the measured values and finds the scale by itself. Missing ones leave a gap, and a dotted line shows a limit that lies within the scale.", "trend(c, 0, 18, 128, 45, v, 48, 1, 240)"],
    [44, "Two lines", "Two series on one scale. The second is dashed, and missing values leave a gap.", "compare(c, 0, 17, 128, 47,\n  in, out, 48, 1, \"Indoor\", \"Outdoor\");"],
-   [21, "Bars", "One bar is solid and the rest are chequered.", "bars(c, 1, 20, 126, 43, v, 12, sel)"],
+   [21, "Bars", "One bar is solid and the rest are chequered. Pass the largest value of each bar as peak, an array like the data, to keep a short line at that height.", "bars(c, 1, 20, 126, 43, v, 12, sel)"],
    [42, "Ranking", "Names, bars and values in up to four rows. For names that do not fit under upright bars.", "Amount a[] = {{\"Living\", 412}, {\"Kitchen\", 286}, …};\nhbars(c, a, 4);"],
    [40, "Pie", "Up to four slices, told apart by pattern. With five or more, the fourth holds the rest. With a text in the middle it is a ring.", "Amount a[] = {{\"Heat\", 52}, {\"Water\", 27}, …};\npie(c, a, 4);\npie(c, a, 4, \"8.4\");"],
    [41, "Box plot", "The spread of many measurements: the middle half in the box, its line at the median, whiskers to the lowest and highest.", "q[0] = Quartiles::of(\"M\", hours, 24);\nboxes(c, 0, 17, 128, 47, q, 7, 1);"],

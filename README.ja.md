@@ -24,7 +24,7 @@ ESP32、Raspberry Pi、Arduinoで使える、128×64の1bit OLED(0.96インチSS
 
 ## 始め方
 
-[このリポジトリのZIP](https://github.com/koedame/Tenbyo/archive/refs/heads/main.zip)をダウンロードし、Arduino IDEの **スケッチ → ライブラリをインクルード → .ZIP形式のライブラリをインストール...** で選ぶ。次に **ファイル → スケッチ例 → Tenbyo → HelloMenu** を開き、ピン番号を基板に合わせる。日本語の完成例は `HotPlate`。
+[このリポジトリのZIP](https://github.com/koedame/Tenbyo/archive/refs/heads/main.zip)をダウンロードし、Arduino IDEの **スケッチ → ライブラリをインクルード → .ZIP形式のライブラリをインストール...** で選ぶ。次に **ファイル → スケッチ例 → Tenbyo → HelloMenu** を開き、ピン番号を基板に合わせる。SH1106のパネルは、スケッチの `SSD1306_I2C` を `SH1106_I2C` に変える。何も映らないときは配線を確かめ、次に `oled;` を `oled(Wire, 0x3D);` にする。日本語の完成例は `HotPlate`。
 
 ## ESP-IDFとRaspberry Pi
 
